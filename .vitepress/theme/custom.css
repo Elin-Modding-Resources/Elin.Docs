@@ -833,34 +833,6 @@
   &.dark .NotFound .link {
     border-image: url("./assets/button-dark.png") 24 fill / 12px;
   }
-
-  /* ══════════════════════════════════════════════════════════════════════════
-     插件
-     ══════════════════════════════════════════════════════════════════════════ */
-
-  /* 回到顶部按钮：插件把底色写死成纯白 / #1e1e1e 内联变量，只能用 !important 盖 */
-  .back-to-top-button {
-    background-color: var(--elin-paper-raised) !important;
-    color: var(--vp-c-text-2) !important;
-    box-shadow:
-      0 0 0 1px var(--elin-line),
-      var(--vp-shadow-2) !important;
-  }
-
-  .back-to-top-button .progress-bg {
-    stroke: var(--elin-line-soft) !important;
-  }
-
-  .back-to-top-button .progress-bar {
-    stroke: var(--elin-gold) !important;
-  }
-
-  .back-to-top-button .progress-text,
-  .back-to-top-button .progress-icon,
-  .back-to-top-button .progress-icon svg {
-    color: var(--vp-c-text-2) !important;
-    font-variant-numeric: tabular-nums;
-  }
 }
 
 /* ══════════════════════════════════════════════════════════════════════════

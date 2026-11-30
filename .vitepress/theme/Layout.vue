@@ -3,6 +3,9 @@
     <template #doc-before>
       <component v-for="id in docTips" :key="id" :is="TIP_COMPONENTS[id]" />
     </template>
+    <template #layout-bottom>
+      <BackToTop />
+    </template>
   </DefaultTheme.Layout>
 </template>
 
@@ -14,6 +17,7 @@ import data from "../data/redirects.json";
 import { LANG_STORAGE_KEY, normalizeRoute, splitLocalePath } from "../data/lang";
 import { resolveDocTips, type DocTipId } from "../data/docTips";
 import ModMakerTip from "../components/ModMakerTip.vue";
+import BackToTop from "../components/BackToTop.vue";
 import type { ModMakerTipKind } from "../data/modmaker";
 
 type Language = "en" | "zh" | "ja" | string;

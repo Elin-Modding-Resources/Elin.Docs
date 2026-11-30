@@ -178,9 +178,6 @@ importers:
       '@fontsource-variable/source-sans-3':
         specifier: ^5.3.1
         version: 5.3.1
-      '@miletorix/vitepress-back-to-top-button':
-        specifier: ^1.0.3
-        version: 1.0.3(vitepress@2.0.0-alpha.20(@types/node@26.6.5)(jiti@2.7.0)(postcss@8.5.29))(vue@3.5.43)
       '@tailwindcss/vite':
         specifier: ^4.3.3
         version: 4.3.3(vite@8.3.4(@types/node@26.6.5)(jiti@2.7.0))
@@ -289,12 +286,6 @@ packages:
 
   '@lit/reactive-element@2.1.2':
     resolution: {integrity: sha512-pbCDiVMnne1lYUIaYNN5wrwQXDtHaYtg7YEFPeW+hws6U47WeFvISGUWekPGKWOP1ygrs0ef0o1VJMk1exos5A==}
-
-  '@miletorix/vitepress-back-to-top-button@1.0.3':
-    resolution: {integrity: sha512-TFmLXOrHXKB/e75XS/mQTSAIx5YzCESYVrJIyg2Qbudkxi0RTueOQny0CVBui9hmMJSh6oxdZbLrENN/OZLD/Q==}
-    peerDependencies:
-      vitepress: ^1.6.3
-      vue: ^3.0.0
 
   '@oxc-minify/binding-android-arm-eabi@0.153.0':
     resolution: {integrity: sha512-BoPozTdCm5TYX/HH+b0nmXNRKBTAayj2PTH2c6KItDRbu73bpE3iXDLg2G0APMwVc418U4s2/IDm76GxFajKGA==}
@@ -1334,11 +1325,6 @@ snapshots:
   '@lit/reactive-element@2.1.2':
     dependencies:
       '@lit-labs/ssr-dom-shim': 1.6.0
-
-  '@miletorix/vitepress-back-to-top-button@1.0.3(vitepress@2.0.0-alpha.20(@types/node@26.6.5)(jiti@2.7.0)(postcss@8.5.29))(vue@3.5.43)':
-    dependencies:
-      vitepress: 2.0.0-alpha.20(@types/node@26.6.5)(jiti@2.7.0)(postcss@8.5.29)
-      vue: 3.5.43
 
   '@oxc-minify/binding-android-arm-eabi@0.153.0':
     optional: true

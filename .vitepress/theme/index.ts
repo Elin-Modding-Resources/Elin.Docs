@@ -5,7 +5,6 @@ import DefaultTheme from "vitepress/theme-without-fonts";
 import Layout from "./Layout.vue";
 import "viewerjs/dist/viewer.min.css";
 import "@cssnr/vitepress-plugin-copybutton/style.css";
-import "@miletorix/vitepress-back-to-top-button/style.css";
 import "@fontsource-variable/source-sans-3/wght.css";
 // 经典皮肤的正文字体；@font-face 只在用到时才下载，Elin 皮肤下不会请求
 import "@fontsource-variable/inter/wght.css";
@@ -25,7 +24,6 @@ import TilesetViewer from "../components/TilesetViewer.vue";
 import ModMakerTip from "../components/ModMakerTip.vue";
 import ModMakerSpotlight from "../components/ModMakerSpotlight.vue";
 import CopyButton from "@cssnr/vitepress-plugin-copybutton";
-import BackToTopButton from "@miletorix/vitepress-back-to-top-button";
 import imageViewer from "vitepress-plugin-image-viewer";
 import vImageViewer from "vitepress-plugin-image-viewer/lib/vImageViewer.vue";
 import giscusTalk from "vitepress-plugin-comment-with-giscus";
@@ -57,7 +55,6 @@ export default {
     app.component("ModMakerSpotlight", ModMakerSpotlight);
     app.component("vImageViewer", vImageViewer);
     app.component("C", CopyButton);
-    BackToTopButton(app, { progressColor: "var(--elin-gold)" });
   },
   setup() {
     // useData() 返回的是由 ref 组成的普通对象，frontmatter 本身就是插件要的 Ref；
