@@ -204,4 +204,4 @@ internal class MakeFoodPatch
 }
 ```
 
-如果游戏的 stable 和 nightly 分支参数不同，参见[找 patch 目标](../5_Elin%20API/dynamic.md#找-patch-目标)。
+如果游戏的 stable 和 nightly 分支参数不同，参见[找 patch 目标]。

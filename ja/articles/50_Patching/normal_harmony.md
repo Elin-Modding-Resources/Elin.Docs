@@ -204,4 +204,4 @@ internal class MakeFoodPatch
 }
 ```
 
-ゲームの stable ブランチと nightly ブランチでパラメータが異なる場合は、[パッチ対象を探す](../5_Elin%20API/dynamic.md#パッチ対象を探す)を参照してください。
+ゲームの stable ブランチと nightly ブランチでパラメータが異なる場合は、[パッチ対象を探す]を参照してください。

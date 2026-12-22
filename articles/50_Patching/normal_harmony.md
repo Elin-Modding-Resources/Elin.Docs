@@ -204,4 +204,4 @@ internal class MakeFoodPatch
 }
 ```
 
-If the parameters differ between the stable and nightly branches of the game, see [Finding a patch target](../5_Elin%20API/dynamic.md#finding-a-patch-target).
+If the parameters differ between the stable and nightly branches of the game, see [Finding a patch target].
