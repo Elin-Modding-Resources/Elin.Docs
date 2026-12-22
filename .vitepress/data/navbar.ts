@@ -67,6 +67,10 @@ export function makeNavBar(
           text: "Elin MCP",
           link: "https://mcp.elin-modding.net/",
         },
+        {
+          text: "Ylvapedia",
+          link: "https://ylvapedia.wiki/",
+        },
       ],
     },
     {
