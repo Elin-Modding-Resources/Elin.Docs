@@ -11,22 +11,22 @@ Examples are taken from mod `Lose Karma On Caught` with modifications.
 :::
 
 ::: warning `Karma`
-The literal meaning of word `karma` is not the same as `crime/bounty/notoriety`, it's a self inspected, self reflected, state of consequences from ones' actions. However, Elin simply used the word `karma` for its crime level system, so we'll take it that way.
+Elin uses the word `karma` for its crime level system. Crimes lower the player's karma, and the player becomes a criminal when it drops below `0`.
 :::
 
 # No Karma Loss
 
-Sometimes you want a method call to be skipped inside another method, and sometimes you want to add your own call at certain places. 
+Sometimes you want to skip a method call inside another method, and sometimes you want to add your own call at a certain place.
 
-You could achieve that by using **`Prefix`** workaround which sets up a state before the method executes, and a skipping **`Prefix`** to return `false` when it's called inside the target method. 
+You could do this with two **`Prefix`** patches: one sets a state before the target method runs, and the other returns `false` to skip the call when that state is set.
 
-Let's see if we can do it the **`Transpiler`** way.
+This article does it with a **`Transpiler`** instead.
 
 ## Target Methods
 
-Say our first step is to make players not lose karma when digging up thief's guild, which involves two actions, `TaskDig` and `TaskMine`. 
+The first step is to make players not lose karma when digging up the Thieves Guild, which involves two actions, `TaskDig` and `TaskMine`.
 
-Here's the target method to patch for both classes:
+Both actions run this code when they complete:
 ```cs{5}
 public override void OnProgressComplete()
 {
@@ -38,11 +38,15 @@ public override void OnProgressComplete()
 }
 ```
 
-The logic explains itself: if this action(`TaskDig`/`TaskMine`) is considered a crime in current zone, then player will lose karma.
+If this action (`TaskDig`/`TaskMine`) is considered a crime in the current zone, the player loses karma.
 
-## Workaround(?)
+In `TaskMine`, this code is directly in `OnProgressComplete()`. In `TaskDig`, it is in `Dig(Point p)`, a local function declared inside `OnProgressComplete()`. The compiler turns a local function into a separate method, and this one is named `<OnProgressComplete>g__Dig|22_0`.
 
-We can make a **`Prefix`** for `IsCrime()`, and check its 2nd parameter for being `TaskDig` or `TaskMine`:
+The part `g__Dig|` comes from the source code: `g__` marks a local function, and `Dig` is its name. The compiler assigns the numbers after `|`, and they can change when the game updates, so we look for the method by the fragment `g__Dig|`. To see the full name in ILSpy, select `IL with C#` in the language list, then expand `TaskDig`.
+
+## Workaround
+
+We can make a **`Prefix`** for `IsCrime()`, and check if its 2nd parameter is `TaskDig` or `TaskMine`:
 ```cs
 [HarmonyPrefix]
 [HarmonyPatch(typeof(Zone), nameof(Zone.IsCrime))]
@@ -52,14 +56,15 @@ internal static bool OnCheckingDwarf(Act act, ref bool __result)
         __result = false;
         return false;
     }
+    return true;
 }
 ```
 
-If the act is `TaskDig` or `TaskMine`, then we return and set the result to `false` to make it not a crime. Simple! Who needs **`Transpiler`** for that?
+If the act is `TaskDig` or `TaskMine`, we set the result to `false` and skip the original method, so it is not a crime.
 
-## Another Workaround(?)
+## Another Workaround
 
-What if we also want to make stealing not a crime? This is the snippet from `AI_Steal.Run()`:
+Say we also want to make stealing not lose karma. This is the snippet from `AI_Steal.Run()`:
 ```cs{8,11}
 onProgressComplete = delegate {
     if (target.isThing && target.IsInstalled) {
@@ -78,64 +83,91 @@ onProgressComplete = delegate {
         target.isStolen = true;
     }
     owner.Pick(target.Thing);
-    owner.elements.ModExp(281, 50);
+    owner.elements.ModExp(281, 50f);
     if (EClass.rnd(2) == 0) {
         EClass.pc.stamina.Mod(-1);
     }
 }
 ```
 
-To setup a similar workaround for this patch, now we need to **`Prefix`** `Player.ModKarma()` instead, and also wrap this delegate in `AI_Steal.Run()` with a **`Prefix`** and **`Postfix`** to setup a `bool` state to indicate that we are executing the `AI_Steal.Run()` code:
+There is no `IsCrime()` check here, so we need to **`Prefix`** `Player.ModKarma()` instead. We also wrap this delegate with a **`Prefix`** and a **`Postfix`** that set a `bool` state while it is running.
+
+The delegate is compiled into a separate method, `<Run>b__3` in the nested class `<>c__DisplayClass9_0`. Patching `AI_Steal.Run()` itself does not work, because the delegate runs later, after `Run()` has returned. This is how to find such a method in your decompiler:
+
+<LinkCard t="Patching Delegate" u="/articles/50_Patching/patch_delegate#delegate"/>
+
+The part `<Run>b__` means a delegate written inside `Run()`. The numbers in `DisplayClass9_0` and `b__3` can change when the game updates. `Run()` contains several delegates with this fragment in their names, and only one of them calls `Player.ModKarma()`, so we check both conditions:
 ```cs
-internal static bool ShouldSkip;
-
-[HarmonyPrefix]
-[HarmonyPatch(typeof(AI_Steal), nameof(AI_Steal.Run))]
-internal static void OnStealingCrime()
+[HarmonyPatch]
+internal class StealCompletePatch
 {
-    ShouldSkip = true;
+    internal static bool ShouldSkip;
+
+    internal static MethodInfo TargetMethod() => typeof(AI_Steal)
+        .GetNestedTypes(AccessTools.all)
+        .SelectMany(AccessTools.GetDeclaredMethods)
+        .Single(m => m.Name.Contains("<Run>b__") && CallsModKarma(m));
+
+    internal static bool CallsModKarma(MethodInfo method) => PatchProcessor
+        .GetOriginalInstructions(method)
+        .Any(i => i.Calls(AccessTools.Method(typeof(Player), nameof(Player.ModKarma))));
+
+    [HarmonyPrefix]
+    internal static void OnStealingCrime()
+    {
+        ShouldSkip = true;
+    }
+
+    [HarmonyPostfix]
+    internal static void OnStealingCrimeFinish()
+    {
+        ShouldSkip = false;
+    }
 }
 
-[HarmonyPostfix]
-[HarmonyPatch(typeof(AI_Steal), nameof(AI_Steal.Run))]
-internal static void OnStealingCrimeFinish()
+[HarmonyPatch]
+internal class ModKarmaPatch
 {
-    ShouldSkip = false;
-}
-
-[HarmonyPrefix]
-[HarmonyPatch(typeof(Player), nameof(Player.ModKarma))]
-internal static bool OnModKarma()
-{
-    return !ShouldSkip;
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(Player), nameof(Player.ModKarma))]
+    internal static bool OnModKarma()
+    {
+        return !StealCompletePatch.ShouldSkip;
+    }
 }
 ```
 
+::: warning No Match or Several Matches
+`Single()` requires exactly one match. If no method matches, it throws `Sequence contains no matching element`. If several methods match, it throws `Sequence contains more than one matching element`. In both cases this patch class is not applied, and `PatchAll()` stops without applying the patch classes after it. Check the current methods in your decompiler, then change the condition.
+
+`SelectMany()`, `Single()` and `Any()` need `using System.Linq;`.
+:::
+
 ## The Transpiler Way
 
-It's already getting a bit ugly with workarounds now, and what if the actual code is even more complicated? Let's do it the **`Transpiler`** way then.
+The workarounds now take several patches, and more complicated code would need even more. A **`Transpiler`** can handle all three actions the same way.
 
 ### IL with C#
 
-We already know all these actions will call `Player.ModKarma()`, so we just need to find the IL instructions for the call, and remove it or replace it with other operations.
+We already know all these actions call `Player.ModKarma()`, so we just need to find the IL instructions for the call, and remove it or replace it with other operations.
 
-Let's take a look at the IL instructions of `OnProgressComplete`:
+Let's take a look at the IL instructions of the call:
 ```cs:no-line-numbers
 // EClass.player.ModKarma(-1);
 call class Player EClass::get_player()
 ldc.i4.m1
-callvirt inst void Player::ModKarma(int32)
+callvirt instance void Player::ModKarma(int32)
 ```
 
-First it calls the getter method of property `EClass.player`, which returns our `Player` instance onto the stack. Because `ModKarma` is a class bound method, not a static method, which a `this` instance will be the 1st hidden parameter.
+First it calls the getter method of the property `EClass.player`, which pushes our `Player` instance onto the stack. `ModKarma` is not static, so it needs this instance as its hidden 1st argument, `this`.
 
-Then it **loads constant 4-byte-int(int32) of minus 1**, which is just a `int -1`, onto the stack as the 2nd parameter.
+Then it **loads constant 4-byte-int (int32) of minus 1**, which is `int -1`, onto the stack as the 2nd argument.
 
-Finally with the instance and the parameter on the stack, it calls the method `ModKarma(-1)` from instance `EClass.player`.
+Finally, with the instance and the argument on the stack, it calls `ModKarma(-1)`.
 
 ### Solution
 
-When the `callvirt inst void Player::ModKarma(int32)` executes, there are 2 values on the stack, `Player` instance and `int -1` value. If we simply remove the call, then we are left with an unbalanced stack, so they also need to be removed from the stack.
+When `callvirt instance void Player::ModKarma(int32)` executes, there are 2 values on the stack: the `Player` instance and `int -1`. If we only remove the call, both values stay there and the stack is unbalanced, so we also need to remove them.
 
 ```cs:no-line-numbers
 call class Player EClass::get_player()
@@ -146,28 +178,25 @@ pop // <- removes Player instance
 
 ## Implement
 
-First we use attribute `[HarmonyTargetMethods]` or special method `TargetMethods()` to apply the patch to multiple methods:
+First we use the attribute `[HarmonyTargetMethods]` or the special method name `TargetMethods()` to apply the patch to multiple methods:
 ```cs
 // in a patch class
 internal static IEnumerable<MethodInfo> TargetMethods() => [
-    AccessTools.Method(typeof(TaskDig), nameof(TaskDig.OnProgressComplete)),
+    AccessTools.GetDeclaredMethods(typeof(TaskDig))
+        .Single(m => m.Name.Contains("g__Dig|")),
     AccessTools.Method(typeof(TaskMine), nameof(TaskMine.OnProgressComplete)),
-    AccessTools.Method(typeof(AI_Steal), nameof(AI_Steal.Run)),
+    typeof(AI_Steal)
+        .GetNestedTypes(AccessTools.all)
+        .SelectMany(AccessTools.GetDeclaredMethods)
+        .Single(m => m.Name.Contains("<Run>b__") && CallsModKarma(m)),
 ];
+
+internal static bool CallsModKarma(MethodInfo method) => PatchProcessor
+    .GetOriginalInstructions(method)
+    .Any(i => i.Calls(AccessTools.Method(typeof(Player), nameof(Player.ModKarma))));
 ```
 
-::: warning AI_Steal.Run
-The target patch for `AI_Steal` is actually a delegate, for demo purpose we used `AI_Steal.Run` for simplicity.
-::: details MethodInfo for `AI_Steal.Run.MoveNext.onProgressComplete`
-```cs
-var closure = AccessTools.FirstInner(
-    typeof(AI_Steal), 
-    t => t.Name.Contains("DisplayClass9_0"));
-return AccessTools.Method(closure, $"<{nameof(AI_Steal.Run)}>b__3");
-```
-:::
-
-Then a **`Transpiler`** patch, note that we don't use `[HarmonyPatch]` attribute here because we already used `TargetMethods()` to define the method info.
+Then a **`Transpiler`** patch. The patch class still needs `[HarmonyPatch]`, but this attribute does not name a target method, because `TargetMethods()` already provides them.
 ```cs
 internal static IEnumerable<CodeInstruction> Transpiler(
     IEnumerable<CodeInstruction> instructions)
@@ -191,50 +220,64 @@ return new CodeMatcher(instructions)
 
 This is a match for:
 ```cs
-callvirt inst void Player::ModKarma(int32)
+callvirt instance void Player::ModKarma(int32)
 ```
 
 ### Remove & Pop
 
-After matching, we can remove this instruction, then insert two more `Pop` to balance the stack:
+After matching, we remove this instruction, then insert two `Pop` to balance the stack. The stealing delegate calls `ModKarma()` in two places, so we wrap these steps in `Repeat()`, which runs them for every match:
 ```cs
 return new CodeMatcher(instructions)
     .MatchEndForward(
         new CodeMatch(OpCodes.Callvirt, AccessTools.Method(
             typeof(Player),
             nameof(Player.ModKarma))))
-    .RemoveInstruction() // [!code focus]
-    .InsertAndAdvance( // [!code focus]
-        new CodeInstruction(OpCodes.Pop), // [!code focus]
-        new CodeInstruction(OpCodes.Pop)) // [!code focus]
+    .Repeat(match => match // [!code focus]
+        .RemoveInstruction() // [!code focus]
+        .InsertAndAdvance( // [!code focus]
+            new CodeInstruction(OpCodes.Pop), // [!code focus]
+            new CodeInstruction(OpCodes.Pop))) // [!code focus]
     .InstructionEnumeration();
 ```
 
-## Voilà
+## Complete Patch
 
-The complete patch:
 ```cs
-// in a patch class
-internal static IEnumerable<MethodInfo> TargetMethods() => [
-    AccessTools.Method(typeof(TaskDig), nameof(TaskDig.OnProgressComplete)),
-    AccessTools.Method(typeof(TaskMine), nameof(TaskMine.OnProgressComplete)),
-    AccessTools.Method(typeof(AI_Steal), nameof(AI_Steal.Run)),
-];
-
-internal static IEnumerable<CodeInstruction> Transpiler(
-    IEnumerable<CodeInstruction> instructions)
+[HarmonyPatch]
+internal class NoKarmaLossPatch
 {
-    return new CodeMatcher(instructions)
-        .MatchEndForward(
-            new CodeMatch(OpCodes.Callvirt, AccessTools.Method(
-                typeof(Player),
-                nameof(Player.ModKarma))))
-        .RemoveInstruction()
-        .InsertAndAdvance(
-            new CodeInstruction(OpCodes.Pop),
-            new CodeInstruction(OpCodes.Pop))
-        .InstructionEnumeration();
+    internal static IEnumerable<MethodInfo> TargetMethods() => [
+        AccessTools.GetDeclaredMethods(typeof(TaskDig))
+            .Single(m => m.Name.Contains("g__Dig|")),
+        AccessTools.Method(typeof(TaskMine), nameof(TaskMine.OnProgressComplete)),
+        typeof(AI_Steal)
+            .GetNestedTypes(AccessTools.all)
+            .SelectMany(AccessTools.GetDeclaredMethods)
+            .Single(m => m.Name.Contains("<Run>b__") && CallsModKarma(m)),
+    ];
+
+    internal static bool CallsModKarma(MethodInfo method) => PatchProcessor
+        .GetOriginalInstructions(method)
+        .Any(i => i.Calls(AccessTools.Method(typeof(Player), nameof(Player.ModKarma))));
+
+    internal static IEnumerable<CodeInstruction> Transpiler(
+        IEnumerable<CodeInstruction> instructions)
+    {
+        return new CodeMatcher(instructions)
+            .MatchEndForward(
+                new CodeMatch(OpCodes.Callvirt, AccessTools.Method(
+                    typeof(Player),
+                    nameof(Player.ModKarma))))
+            .Repeat(match => match
+                .RemoveInstruction()
+                .InsertAndAdvance(
+                    new CodeInstruction(OpCodes.Pop),
+                    new CodeInstruction(OpCodes.Pop)))
+            .InstructionEnumeration();
+    }
 }
 ```
 
-That's it! You have removed the `Player.ModKarma()` call from three actions. If you want to apply to more actions, simply add the target method info to the `TargetMethods()` collection.
+This removes the `Player.ModKarma()` calls from all three actions. To cover more actions, add their methods to `TargetMethods()`.
+
+In [pt.2](./example_karma_on_caught_pt2), we add the karma loss back for digging and mining, but only when a witness catches the player.

@@ -1,28 +1,27 @@
 ---
-title: VSCode Specific Instructions
+title: VSCode 向けの手順
 author: hi117
-description: Specific steps that are helpful for VSCode development
+description: VSCode で Mod を開発するときに役立つ手順
 date: 2025/09/04 22:02
 tags: Guide/VSCode/C#
 ---
 
-# VSCode Specific Stuff
+# VSCode 向けの手順
 
-While Rider is the recomended IDE, some might prefer VSCode. To get Elin development running smoothly in VScode, these instructions might be helpful.
+推奨する IDE は Rider ですが、VSCode のほうが好みの人もいるでしょう。このページでは、Elin の Mod 開発に使えるように VSCode を設定する方法を説明します。
 
-## Extensions
+## 拡張機能
 
-The following extensions aid in developing mods for Elin on VSCode:
+VSCode で Elin の Mod を開発するときは、次の拡張機能が役立ちます。
 
-1. [C# for Visual Studio Code](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) - basic C# support
-2. [Unity for Visual Studio Code](https://marketplace.visualstudio.com/items?itemName=VisualStudioToolsForUnity.vstuc) - Enables debugging running code
+1. [C# for Visual Studio Code](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp)：C# の基本的なサポート
+2. [Unity for Visual Studio Code](https://marketplace.visualstudio.com/items?itemName=VisualStudioToolsForUnity.vstuc)：実行中のコードのデバッグ
 
+## デバッグ
 
-## Debugging
+VSCode でのデバッグ手順は、Rider とは少し異なります。[VSCode 公式の Unity ドキュメント](https://code.visualstudio.com/docs/other/unity)（英語）も参照してください。
 
-Instructions for debugging differ slightly compared to Rider. Upstram documentation is available [here](https://code.visualstudio.com/docs/other/unity).
-
-Follow the instructions in [debugging](./debugging) to replace the mono dll with the debug version. Then create the following `.vscode/launch.json` file:
+[プラグインのデバッグ](./debugging)の手順に従って、mono の DLL をデバッグ版に置き換えます。次に、プロジェクトフォルダに `.vscode/launch.json` を作成し、次の内容を記述します。
 
 ```json
 {
@@ -37,4 +36,4 @@ Follow the instructions in [debugging](./debugging) to replace the mono dll with
 }
 ```
 
-You can now attach to a running instance of Elin using the normal menu for VSCode under the debugging tab (CTRL+Shift+D).
+実行中の Elin にアタッチするには、「実行とデバッグ」ビュー（Ctrl+Shift+D）を開き、`Attach to Elin` を選択してデバッグを開始します（F5）。

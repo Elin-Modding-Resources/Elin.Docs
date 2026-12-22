@@ -1,22 +1,20 @@
 ---
-title: Edge Cases
+title: 特殊情况
 author: DK
-description: Some useful patching techniques.
+description: 给枚举器、委托和泛型方法打补丁。
 date: 2024/11/27 04:00
 tags: Guide/Patch/C#
 ---
 
-# Harmony Patch
+# Harmony 补丁
 
-... is very well documented here:
+本页介绍怎样给枚举器、委托和泛型方法打补丁。普通方法请先看[常用补丁](./normal_harmony.md)。官方文档介绍了 Harmony 的全部功能：
 
 <LinkCard t="Harmony Patching" u="https://harmony.pardeike.net/articles/patching.html"/>
 
-But sometimes we encounter edge cases, let's break them down today.
+## 枚举器
 
-## Enumerator
-
-An enumerator is a method that returns `IEnumerable<T>` or `IEnumerator` and contains yield statement. They are also used as coroutines in Unity.
+枚举器（enumerator）是返回 `IEnumerable<T>` 或 `IEnumerator`、并包含 `yield` 语句的方法。Unity 的协程也是枚举器。
 ```cs
 public override IEnumerable<Status> Run()
 {
@@ -24,37 +22,43 @@ public override IEnumerable<Status> Run()
 }
 ```
 
-Even though they look like normal methods in decompiler, they are actually wrapped up as a compiler generated nested class within `MoveNext()` method. When we iterate the enumerator, it's in fact invoking the `MoveNext()` method for us, until the yield state exhausts. 
+它们在反编译器里看起来和普通方法一样，但编译器会把方法体移到一个隐藏嵌套类的 `MoveNext()` 方法里。直接给 `Run()` 打补丁，补丁只在创建枚举器时运行，此时方法体里的代码还没有执行。
 
-### Patch
+### 打补丁
 
-To patch these methods, supply `MethodType.Enumerator` argument to the `[HarmonyPatch]` attribute, as follows:
+要给 `MoveNext()` 打补丁，就在 `[HarmonyPatch]` 特性里加上 `MethodType.Enumerator`：
 ```cs
-// in a patch class
-[HarmonyPostfix]
-[HarmonyPatch(typeof(AI_Fuck), nameof(AI_Fuck.Run), MethodType.Enumerator)]
-internal static void OnRunMoveNext();
+[HarmonyPatch]
+internal class RunPatch
+{
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(AI_Fuck), nameof(AI_Fuck.Run), MethodType.Enumerator)]
+    internal static void OnRunMoveNext(bool __result)
+    {
+        // 枚举器结束时，__result 为 false
+    }
+}
 ```
 
-However, here's the catch: `MoveNext()` is invoked repeatly until the yield state exhausts, so within the original method, each time it yields, the patch will get called once. 
+`MoveNext()` 会被反复调用，每次执行到下一个 `yield` 为止。所以每个 `yield` 都会触发一次补丁，方法体执行到末尾时还会再触发一次。
 
-## Delegate
+## 委托
 
-A delegate can be an `Action`, a `Func<T>`, an anonymous method, a lambda, a local method...you name it. Delegates are very convenient and you probably have written countless of them too:
+委托（delegate）是可以当作对象传递的一段代码，例如 `Action` 或 `Func<T>`。平时多以 lambda、匿名方法或局部方法的形式书写：
 ```cs
 myArray.ForEach(item => item.DoSomething());
 myList.Where(item => {
-    // do something else
+    // 在这里写代码
     return item.IsSomething();
 });
 var validated = myFiles.All(File.Exists);
 ```
 
-It's just a chunk of code snippet that can be used as an object and pass around. Now you want to patch such code snippet, how?
+`File.Exists` 是普通方法，可以照常打补丁。lambda 在源码里没有名字，所以要先查出编译器给它起的名字。
 
-### Snippet from Elin 
+### Elin 中的代码片段
 
-This is a snippet from `AI_Steal.Run`, that assigns a delegate to field `onProgressComplete` which will get invoked when `AI_Steal.Run` completes.
+这段代码来自 `AI_Steal.Run`。它把一个委托赋给字段 `onProgressComplete`，游戏在偷窃进度完成时调用这个委托。
 ```cs
 onProgressComplete = delegate {
     if (target.isThing && target.IsInstalled) {
@@ -72,7 +76,7 @@ onProgressComplete = delegate {
         target.isStolen = true;
     }
     owner.Pick(target.Thing);
-    owner.elements.ModExp(281, 50);
+    owner.elements.ModExp(281, 50f);
     if (EClass.rnd(2) == 0) {
         EClass.pc.stamina.Mod(-1);
     }
@@ -81,74 +85,92 @@ onProgressComplete = delegate {
 
 ### DisplayClass
 
-In C#, all delegates are compiled separately into compiler generated hidden nested class `DisplayClass`, and wrapped in their own methods.
+编译器会把每个 lambda 变成一个单独的方法。如果 lambda 用到了外层方法的局部变量（例如这里的 `chara`），这个方法就在名为 `<>c__DisplayClass` 加数字的隐藏嵌套类里。如果没有用到外部的任何东西，它在嵌套类 `<>c` 里。如果只用到了 `this` 的成员，它就在外层方法所在的类里。
 
-First we check the IL instruction for this method `IEnumerable<Status> AI_Steal.Run`, since it's an enumerator, we actually check the `MoveNext()` in the nested class:
+要查出名字，就在反编译器里打开外层方法的 IL 代码。`AI_Steal.Run` 是枚举器，所以要看嵌套类里的 `MoveNext()`：
 ![movenext](./assets/move_next.png)
 
-Search for `onProgressComplete` and we find these:
+搜索 `onProgressComplete`，可以找到：
 ```cs:no-line-numbers
-ldftn inst void AI_Steal/'<>c__DisplayClass9_0'::'<Run>b__3'()
-newobj inst void System.Action::.ctor(object, native int)
+ldftn instance void AI_Steal/'<>c__DisplayClass9_0'::'<Run>b__3'()
+newobj instance void System.Action::.ctor(object, native int)
 stfld class System.Action Progress_Custom::onProgressComplete
 ```
 
-This simply loads the function pointer (aka the delegate object) `<Run>b__3` from nested class `<>c__DisplayClass9_0`, and constructs a `System.Action` then assigns it to field `onProgressComplete`. If you are interested, you can also checkout the actual function there and will find it's the same as the delegate snippet shown above:
+赋给 `onProgressComplete` 的就是嵌套类 `<>c__DisplayClass9_0` 里的方法 `<Run>b__3`。打开这个方法，确认代码与上面的片段一致：
 ![nested](./assets/nested_dele.png)
 
-### Patch
+### 打补丁
 
-We found this specific method, to patch it, we need to use `[HarmonyTargetMethod]` attribute or `TargetMethod()` special method to designate the delegate.
+名字里的 `<Run>b__` 表示写在 `Run()` 里的 lambda。`DisplayClass9_0` 和 `b__3` 中的数字可能随游戏更新改变。`Run()` 里有多个 lambda 的名字包含这个片段，其中只有赋给 `onProgressComplete` 的那个调用 `Player.ModKarma()`，所以按这两个条件查找方法，不写完整的名字。
+
+写一个名为 `TargetMethod()` 的特殊方法，或任意一个带 `[HarmonyTargetMethod]` 特性的方法，用它返回目标：
 ```cs
-// in a patch class
-internal static MethodInfo TargetMethod()
+[HarmonyPatch]
+internal class StealCompletePatch
 {
-    var closures = AccessTools.FirstInner(
-        typeof(AI_Steal), 
-        t => t.Name.Contains("DisplayClass9_0"));
-    return AccessTools.Method(closures, "<Run>b__3");
-}
+    internal static MethodInfo TargetMethod() => typeof(AI_Steal)
+        .GetNestedTypes(AccessTools.all)
+        .SelectMany(AccessTools.GetDeclaredMethods)
+        .Single(m => m.Name.Contains("<Run>b__") && CallsModKarma(m));
 
-[HarmonyPostfix]
-internal static void OnProgressComplete()
-{
-    // do something
+    internal static bool CallsModKarma(MethodInfo method) => PatchProcessor
+        .GetOriginalInstructions(method)
+        .Any(i => i.Calls(AccessTools.Method(typeof(Player), nameof(Player.ModKarma))));
+
+    [HarmonyPostfix]
+    internal static void OnProgressComplete()
+    {
+        // 在这里写代码
+    }
 }
 ```
 
-As you can see, we didn't use `[HarmonyPatch]` attribute - that's because the method info for the delegate is found at runtime, and we can only supply constants to the attribute.
+`TargetMethod()` 检查 `AI_Steal` 的嵌套类里的每个方法。`CallsModKarma()` 读取方法的 IL 代码，如果方法调用了 `Player.ModKarma()`，就返回 `true`。要查找别的 lambda，请换成只有那个 lambda 满足的条件，例如它调用的某个方法、它的参数或返回类型。如果 lambda 就在外层方法所在的类里，请对这个类调用 `AccessTools.GetDeclaredMethods()`，不用查找嵌套类。
 
-## Generics
+类上仍然要加一个空的 `[HarmonyPatch]`，这样 `PatchAll()` 才能找到它。这个类和类里的方法都不要再用 `[HarmonyPatch]` 指定目标，与 `TargetMethod()` 混用时 Harmony 会抛出异常。
 
-Patching generic methods require you to specialize the template type, otherwise it overwrites all of them or none of them:
+::: warning 没有匹配或有多个匹配
+`Single()` 要求正好有一个匹配。没有方法匹配时，它抛出 `Sequence contains no matching element`。有多个方法匹配时，它抛出 `Sequence contains more than one matching element`。两种情况下这个补丁类都不会生效，`PatchAll()` 也会中止，不再处理后面的补丁类。这时在反编译器中查看当前的方法，再修改条件。
 
-Given a target generic method:
+`SelectMany()`、`Single()` 和 `Any()` 需要 `using System.Linq;`。
+:::
+
+## 泛型
+
+`ToEnum<T>` 这样的泛型方法不能一次对所有类型打补丁。必须为 `T` 选定一个类型，否则 Harmony 会抛出异常。
+
+假设目标是这个泛型方法：
 ```cs
-class Layer
+static class ClassExtension
 {
-    public static Layer Create<T>(string, string);
+    public static T ToEnum<T>(this string value, bool ignoreCase = true);
 }
 ```
 
-To patch the method `Layer.Create<T>(string, string)` when `T` is of type `int`, we need to specialize the generic template, as shown below:
+要在 `T` 为 `Rarity` 时给 `ToEnum<T>(string, bool)` 打补丁，就把这个类型传给 `MakeGenericMethod`：
 ```cs
-// In the patch class
-internal static MethodInfo TargetMethod()
+[HarmonyPatch]
+internal class ToRarityPatch
 {
-    return AccessTools.Method(
-            typeof(Layer), 
-            nameof(Layer.Create),
-            [
-                typeof(string), 
-                typeof(string),
-            ])
-        .MakeGenericMethod(typeof(int));
-}
+    internal static MethodInfo TargetMethod()
+    {
+        return AccessTools.Method(
+                typeof(ClassExtension), 
+                nameof(ClassExtension.ToEnum),
+                [
+                    typeof(string), 
+                    typeof(bool),
+                ])
+            .MakeGenericMethod(typeof(Rarity));
+    }
 
-[HarmonyPrefix]
-internal static void OnLayerCreateInt();
+    [HarmonyPrefix]
+    internal static void OnToRarity(string value)
+    {
+        // 在这里写代码
+    }
+}
 ```
 
-This code ensures the patch applies exclusively to the `Layer.Create<int>(string, string)`.
-
-Note: Using `TargetMethod()` or `[HarmonyTargetMethod]` means you do not need to (and cannot) use `[HarmonyPatch(typeof, nameof...)]` for specifying the target method info.
+`Rarity` 是枚举，属于值类型（`int` 和各种 struct 也是），所以补丁只对 `ToEnum<Rarity>` 生效。所有的类共用同一份编译后的代码。如果为某个类给泛型方法打补丁，`T` 是其他类时补丁也会运行。这时请在补丁里检查参数或 `__result`。

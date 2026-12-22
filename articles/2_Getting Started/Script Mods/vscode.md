@@ -8,21 +8,20 @@ tags: Guide/VSCode/C#
 
 # VSCode Specific Stuff
 
-While Rider is the recomended IDE, some might prefer VSCode. To get Elin development running smoothly in VScode, these instructions might be helpful.
+Rider is the recommended IDE, but some might prefer VSCode. These instructions help you set up VSCode for Elin development.
 
 ## Extensions
 
 The following extensions aid in developing mods for Elin on VSCode:
 
 1. [C# for Visual Studio Code](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) - basic C# support
-2. [Unity for Visual Studio Code](https://marketplace.visualstudio.com/items?itemName=VisualStudioToolsForUnity.vstuc) - Enables debugging running code
-
+2. [Unity for Visual Studio Code](https://marketplace.visualstudio.com/items?itemName=VisualStudioToolsForUnity.vstuc) - enables debugging running code
 
 ## Debugging
 
-Instructions for debugging differ slightly compared to Rider. Upstram documentation is available [here](https://code.visualstudio.com/docs/other/unity).
+Debugging in VSCode differs slightly from Rider. See also the [official VSCode documentation for Unity](https://code.visualstudio.com/docs/other/unity).
 
-Follow the instructions in [debugging](./debugging) to replace the mono dll with the debug version. Then create the following `.vscode/launch.json` file:
+Follow the instructions in [debugging](./debugging) to replace the mono dll with the debug version. Then create the following `.vscode/launch.json` file in your project folder:
 
 ```json
 {
@@ -37,4 +36,4 @@ Follow the instructions in [debugging](./debugging) to replace the mono dll with
 }
 ```
 
-You can now attach to a running instance of Elin using the normal menu for VSCode under the debugging tab (CTRL+Shift+D).
+To attach to a running instance of Elin, open the Run and Debug view (Ctrl+Shift+D), select `Attach to Elin` and start debugging (F5).

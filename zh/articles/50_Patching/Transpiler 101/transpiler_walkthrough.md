@@ -1,75 +1,78 @@
 ---
-title: Transpiler Walkthrough
+title: Transpiler 入门
 author: DK
-description: Let's talk about transpilers.
+description: 用 Harmony 的 transpiler 补丁修改方法的 IL 指令。
 date: 2024/11/27 01:00
 tags: Guide/Transpiler
 ---
 
 # Harmony Transpiler
 
-Before reading ahead, this article assumes you have some basic knowledge of patching:
+阅读本文需要了解补丁的基础知识：
 
 <LinkCard t="Harmony Patching" u="https://harmony.pardeike.net/articles/patching.html"/>
 
-## What is Transpiler
+## Transpiler 的作用
 
-**`Transpiler`** is a powerful patch type that allows you to alter and modify method IL instructions. If you don't know what that means, think it as the actual source code of any method that runs in .NET environment, akin to assembly of natively compiled applications.
+构建插件时，C# 代码会编译成 IL 指令，也就是 .NET 运行时执行的底层指令。游戏的方法也以这种形式保存在 `Elin.dll` 中。
 
-When you build your plugin, it gets compiled into IL instructions instead of C# that you wrote it with. When your plugin executes, the IL instructions are then transpiled by .NET runtime to native assembly that can be executed by the CPU.
+`Transpiler` 补丁接收一个方法的 IL 指令，返回修改后的指令。用它可以在方法内的任意位置修改、删除或插入代码。
 
-This is where **`Transpiler`** applies the patch, it manipulates the IL instructions before they are transpiled, allowing you to completely alter the behaviour of a method.
+transpiler 方法在打补丁时运行，例如调用 `Harmony.PatchAll()` 时。游戏每次调用目标方法时，不会再运行它。
 
-**`Transpiler`** patches happen when you call `Harmony.PatchAll()`. 
+## 什么时候使用 Transpiler
 
-## But...why?
+要修改的行为在方法中间，或者只是其中一行代码时，使用 transpiler。`Prefix` 和 `Postfix` 只能在整个方法之前或之后运行。
 
-Sometimes you may need to modify a method's behaviour that happens in the middle of the method body, and a conventional **`Prefix`**/**`Postfix`** won't be able to achieve that. Or there's no method at all, just a line of code.
+也有一些变通办法：
++ 用 `Prefix` 跳过原方法，并重写整个方法。
++ 用一个 `Prefix` 设置状态，再给方法中间调用的另一个方法加 `Prefix`，在其中检查这个状态。
++ 用 `Postfix` 重做方法的一部分。
 
-Some workarounds include but not limited to:
-+ A skipping **`Prefix`** that completely rewrite the method
-+ A **`Prefix`** to setup a state and another **`Prefix`** for the method invoked in the middle to determine "code executes here"
-+ A **`Postfix`** that rewrite part of the method
+这些办法能用，但重写的方法要跟着游戏的改动更新，共享状态也会随着代码增多变得难以理清。
 
-Regardless, workarounds may get the job done, but you want it done right.
+## 补丁
 
-## Patch
-
-When we declare a **`Transpiler`** patch, it's mostly the same as other patches, except that our patch method needs to take `IEnumerable<CodeInstruction>` as argument for the stream of IL instructions, and return the `IEnumerable<CodeInstruction>` too.
+`Transpiler` 补丁的声明方式和其他补丁基本相同，区别是补丁方法要用 `IEnumerable<CodeInstruction>` 参数接收 IL 指令，并返回 `IEnumerable<CodeInstruction>`：
 ```cs
-// in a patch class
+// 写在补丁类中
 [HarmonyTranspiler]
 [HarmonyPatch(typeof(CertainClass), nameof(CertainClass.CertainMethod))]
 internal static IEnumerable<CodeInstruction> OnCertainMethodIl(
     IEnumerable<CodeInstruction> instructions)
 {
-    // do nothing, just log the instructions
+    // 不做修改，只输出指令
     instructions.Do(Debug.Log);
-    // return the same instructions
+    // 返回原来的指令
     return instructions;
 }
 ```
 
-You can also name it simply as `Transpiler()` and omit the attribute `[HarmonyTranspiler]`.
+方法名为 `Transpiler()` 时，可以省略 `[HarmonyTranspiler]` 特性（Attribute）。
 
-## Calling Convention
+## 调用约定
 
-IL instructions use the **stack** to store local variables, and there's no register like assembly. 
+IL 指令通过**栈**传递值：一条指令把值压入栈，后面的指令再把值取走。
 
-When calling a method, the parameters are pushed onto the stack from left to right in order. For class methods(that are not static and are bound to the instance), a hidden **`this`** class instance will be passed as the 1st argument, extending index of the rest of parameters by `1`. After calling a method, all parameters will be popped and the return value(if any), will be left on the stack.
+调用方法时，参数按从左到右的顺序压入栈。非静态方法会先压入类的实例（`this`），作为隐藏参数，因此其余参数的序号都加 `1`。调用会取走全部参数，如果有返回值，就把返回值留在栈上。
 
-## Stack Balance
+## 栈平衡
 
-A common mistake people make is not keeping the stack balanced, even if the code logic seems correct, and this will result confusing IL exceptions thrown by Harmony.
+修改后的指令必须保持栈平衡：每个压入栈的值都要被使用或移除。否则即使逻辑看起来正确，Harmony 也会在打补丁时抛出 `IL Compile Error`。
 
-For example, you replaced a stack-manipulating instruction with an unconditional branch to the end of the method, which effectively skips the entire execution. Harmony does a single pass test for stack balance before it transpiles, and the line we replaced will cause the instruction region that we branched over to unbalance the stack - even if these instructions will never be executed. 
+例如，你把一条方法调用换成了跳转到方法末尾的无条件跳转。这次调用的参数已经压入栈，现在没有指令取走它们，补丁就会失败。应先用 `pop` 移除这些参数，再跳转。
 
 ## Code Matcher
 
-`CodeMatcher` is a useful utility class for manipulating IL instructions during a transpiler patch, [read it here](./codematcher).
+`CodeMatcher` 是在 transpiler 中查找和编辑 IL 指令的工具类，见 [CodeMatcher](./codematcher)。
 
-## Code Examples
+## 代码示例
 
-I'll be updating some random transpiler examples from time to time, or feel free to check out my repository, all of my mods make use of transpilers.
+以下文章逐步编写一个 transpiler：
++ [跳过方法调用](../Transpiler%20Examples/example_karma_on_caught_pt1)
++ [替换方法调用](../Transpiler%20Examples/example_karma_on_caught_pt2)
++ [修改参数](../Transpiler%20Examples/example_succubus_potential)
+
+我自己的模组也使用了 transpiler：
 
 <LinkCard t="gottyduke/Elin.Plugins" u="https://github.com/gottyduke/Elin.Plugins"/>

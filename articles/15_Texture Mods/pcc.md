@@ -8,19 +8,17 @@ tags: Texture/PCC
 
 # PCC
 
-The player's sprite is a PCC. Clothing, pants, eyes, and other accessories are all PCC parts.  Mounts are also stored in the PCC folder.
-
-You can create not only clothes, but also mermaid tails, fox tails, or even turn the protagonist into a slime.
+The player's sprite is a PCC, made of layered parts such as clothes, pants and eyes. Besides clothes, you can make parts such as a mermaid tail or a fox tail, or turn the player into a slime. Mounts are also PCC images.
 
 ## PCC Canvas
 
-A PCC is a sprite sheet made of 32×48 tiles. Each row represents a direction, and each column represents a frame.
+A PCC part is a sprite sheet of 4x4 tiles, each 32×48 pixels, so the whole image is 128×192. Each row is a direction (front, left, right and back, from top to bottom), and each column is a frame.
 
 ![](./assets/pcc_body_1.png)
 
 ## Layers & Path
 
-PCC parts use the following layer order:
+PCC parts are drawn in this order. Later layers cover earlier ones:
 
 * hairbk
 * mantle
@@ -40,7 +38,7 @@ PCC parts use the following layer order:
 * etc
 * mantlebk
 
-`hairbk` and `mantlebk` are the back views of their respective layers.
+`hairbk` is the part of `hair` that is drawn behind the body. `mantlebk` is the part of `mantle` that is drawn in front of everything else.
 
 ## Naming
 
@@ -49,20 +47,38 @@ PCC parts must follow this format:
 
 Examples:
 
-* `pcc_face_mypccmod01`
-* `pcc_cloth_customwardrobe3`
+* `pcc_face_mypccmod01.png`
+* `pcc_cloth_customwardrobe3.png`
 
 The `uniqueId` must:
 
-* be unique to avoid conflicts
+* be unique to avoid conflicts. The exceptions are `hairbk` and `mantlebk`, which use the same `uniqueId` as the `hair` or `mantle` they belong to
 * not contain underscores (`_`)
+
+English letters and digits are recommended.
 
 ## File Location
 
-Place PCC files in `Actor/PCC/female` folder inside your [mod package](../2_Getting%20Started/basic_mod). Note that this path always contains female, regardless of whether the character is male or female. 
+Place PCC files in the `Actor/PCC/female` folder inside your [mod package](../2_Getting%20Started/basic_mod): `<ElinGamePath>/Package/<ModName>/Actor/PCC/female`. The folder is always `female`, for male characters too.
 
-Mount PCC files should be placed in the `Actor/PCC/ride` folder inside your [mod package](../2_Getting%20Started/basic_mod).
+## Mounts
+
+Place mount images in the `Actor/PCC/ride` folder and name them `pcc_body_uniqueId.png`. Mounts can use tiles larger than 32×48. The mounts of the base game use 40×60 and larger.
+
+To choose the image in the game, place the mount on a hitching post, click it and select **Change Mount Skin**. The slider shows the `uniqueId`.
+
+To adjust the position of the rider, add offsets in pixels to the filename: `pcc_body_uniqueId-y-jump-x.png`.
+
+* `y` raises the rider
+* `jump` raises the rider further on every second frame
+* `x` moves the rider backwards when facing left or right
+* An optional fourth number draws the rider further to the front
+* Write a negative number with `m`, such as `m2` for -2
+
+For example, the base game has `pcc_body_3-m2-6-0.png`. Without the first three offsets, they all count as 0. Don't use `-` in the `uniqueId` of a mount.
 
 ## Oversized Canvas
 
-To create tiles other than 32×48, install the [Variable Sprite Support](https://steamcommunity.com/sharedfiles/filedetails/?id=3369451909) mod.
+The game stretches a part to the canvas of the body, so a part with tiles other than 32×48 looks distorted. To use other sizes, install the [Variable Sprite Support](https://steamcommunity.com/sharedfiles/filedetails/?id=3369451909) mod and see its description.
+
+The mod is for added parts such as hats. It cannot turn the body itself into a giant.

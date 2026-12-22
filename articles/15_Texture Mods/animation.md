@@ -8,11 +8,14 @@ tags: Texture/Animation
 
 # Preparation
 
-Both characters and items can use animated sprites.
+Characters and items that use their own `.png` (`@chara` or `@obj` in the `_idRenderData` column) can be animated.
 
-To convert your still image into an animated sprite, you'll need to provide a horizontal sprite sheet and an `.ini` file.
+Put these two files in the **Texture** folder of your mod:
 
-The filename of the .ini file, the filename of the horizontal sprite sheet, and the id column in the mod-loading Excel sheet must all match.
++ `id.png`, a horizontal sprite sheet with all frames in one row, each frame the same width
++ `id.ini`, the animation settings
+
+`id` must match the `id` column in the mod's Excel file exactly.
 
 ![](./assets/boxchicken.png)
 
@@ -23,7 +26,10 @@ frame = 6
 time = 0.066
 ```
 
-This defines an animation with 6 frames at a 66 ms interval.
++ `frame` is the number of frames in the sprite sheet
++ `time` is how long each frame stays on screen, in seconds. The default is `0.2` and the minimum is `0.016`
+
+This example is an animation with 6 frames at a 66 ms interval.
 
 ## Example
 
@@ -33,20 +39,19 @@ This defines an animation with 6 frames at a 66 ms interval.
 
 ## Variation
 
-You can use [variations](./variation) with animated sprites for automatic switching.
-
+Animated sprites can have [variations](./variation) that switch automatically, such as a snow version. Give each animated variation its own `.ini`, such as `id_snow.ini`.
 
 ## Switching at Runtime
 
-To give one character a different sprite, animated or not, set a sprite override with the id of another texture in your **Texture** folder:
+To give one character a different sprite, animated or not, set a sprite override. Use the filename of another texture in your **Texture** folder as its id:
 
 ```cs
 chara.SetSpriteOverride("my_chara_alt");   // my_chara_alt.png, optional .ini and .pref
 chara.SetSpriteOverride();                 // back to the normal sprite
 ```
 
-In drama sheets, use `set_sprite`.
+In drama sheets, use [`set_sprite`](../10_Source%20Sheets/drama).
 
-+ `my_chara_alt_snow.png` works as its snow variation. Without a `.pref`, the override uses the character's.
++ `my_chara_alt_snow.png` works as its snow variation. Without its own `.pref`, the override uses the character's.
 + The override is saved with the character and takes priority over a [custom skin](./skins).
-+ It only works on characters using standalone textures (`@chara` in `_idRenderData`). Tile-sheet and PCC characters, including vanilla NPCs, keep their map sprite.
++ It only works on characters with `@chara` in `_idRenderData`. Characters drawn from sprite sheets or PCC parts, including all base game NPCs, keep their sprite on the map.

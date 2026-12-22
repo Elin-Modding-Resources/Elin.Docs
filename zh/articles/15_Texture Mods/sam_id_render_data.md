@@ -1,21 +1,21 @@
 ---
 title: Sam 的 _idRenderData 笔记
 author: SamInJapan
-description: _idRenderData 对控制物品在游戏中的放置至关重要。
+description: 图示 _idRenderData 里 @obj 的各种后缀如何摆放物品。
 date: 2024/12/20 22:00
 tags: Texture/Color
 ---
 
 # obj _idRenderData
 
-制作自定义物品时，在 obj 后面使用 _idRenderData 字符串对控制物品在游戏中的放置方式至关重要。
+自定义物品在游戏中的摆放方式由 `_idRenderData` 列里 `@obj` 后面的词决定，例如 `@obj door`。
 
-以下是具有独特显示效果的 _idRenderData（截至 2024/12/20）及其显示示例。
+以下是显示效果各不相同的几种（截至 2024/12/20）及其示例。
 
 术语说明：
 + **焦点列（Focus Column）：** 物品（放置时显示的亮色菱形）所放置的地面网格主列。
 + **焦点行（Focus Row）：** 物品所放置的地面网格主行。
-+ **物体中心（obj center）：** 三条线组成的向下的箭头，表示物体在没有任何修饰符时默认放置在地面网格上的位置。
++ **物体中心（obj center）：** 三条线组成的向下的箭头，表示物体在没有任何后缀时默认放置在地面网格上的位置。
 + **裁剪行（Clipping Row）：** 地面网格中裁剪物品边缘的行，使物品看起来像是放在地面上。从放置位置向下编号。
 + **常规（Regular）：** 物品默认的放置方式。
 + **替代（Alternate）：** 旋转或翻转物品后的显示方式。
@@ -38,7 +38,7 @@ tags: Texture/Color
 
 ## @obj door
 
-这是最常用的设置之一，因此理解它很重要。
+这是最常用的设置之一。
 
 ![r-door](https://i.postimg.cc/66YYG50F/r-door.gif)
 
@@ -65,7 +65,7 @@ tags: Texture/Color
 
 ## @obj doorframe
 
-这个放置方式曾让我做了最多的噩梦，也是我启动整个研究的起因。我至今仍不太理解它为什么会这样处理。
+这种放置方式最让我头疼，也是我做这份笔记的起因。我至今仍不太理解它为什么会这样。
 
 ![r-doorframe](https://i.postimg.cc/sf64gHfr/r-doorframe.gif)
 
@@ -77,7 +77,7 @@ tags: Texture/Color
 
 ## @obj eq
 
-这是为手持物品设计的，因此它在精灵图上对齐得很好，除非有特殊的用途，否则一般不用于放置物体。
+这是为手持物品设计的，所以能与角色的精灵图对齐，一般不用于摆放的物体。
 
 |eq-常规|eq|
 |-|-|
@@ -93,7 +93,7 @@ tags: Texture/Color
 
 ## @obj hangboard
 
-这个比我预想的更有趣，潜力很大，但要注意裁剪发生的位置。
+使用这个时要注意裁剪发生的位置。
 
 |hangboard|hangboard-位置|
 |-|-|
@@ -102,7 +102,7 @@ tags: Texture/Color
 |hangboard-常规|hangboard-替代|
 |-|-|
 |![](https://i.postimg.cc/0NnJHrbs/r-hangboard-regular.png)|![](https://i.postimg.cc/Z5k3W111/r-hangboard-alternate.png)|
-|物体左移 16px，下移到"第 2 行"上|物体略微上移但保持中心与常规相同|
+|物体左移 16px，下移到第 2 行上|物体略微上移但保持中心与常规相同|
 |**裁剪于第 3 行**|**裁剪于第 1 行**|
 
 ## @obj hangroof
@@ -138,9 +138,9 @@ tags: Texture/Color
 |物体右移约 8px、上移约 8px|物体左移约 8px、下移约 8px|
 |**裁剪于第 1 行**|**裁剪于第 2 行**|
 
-## 最后一点
+## 对照自己的物品
 
-对于你自己的物品，你可以将这张图片叠加到游戏截图上，帮助你了解物品的位置，从而微调你的设计。
+想知道自己的物品落在网格的哪个位置，可以把这张图叠加到游戏截图上，再据此调整设计。
 
 ![Sprite](https://i.postimg.cc/FR11WZMy/Sprite-0010a.png)
 

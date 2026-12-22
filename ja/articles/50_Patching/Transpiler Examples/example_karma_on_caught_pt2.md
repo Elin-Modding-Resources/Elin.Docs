@@ -1,28 +1,22 @@
 ---
-title: "Example: Karma On Caught pt.2"
+title: "例：見つかったときだけカルマが下がる（後編）"
 author: DK
-description: "Transpiler example: how to add additional check on caught."
+description: "Transpiler の例：犯罪が見つかるかどうかの判定を追加する方法"
 date: 2024/12/5 22:00
 tags: Guide/Transpiler
 ---
 
 ::: info
-Examples are taken from mod `Lose Karma On Caught` with modifications.
+このページの例は、Mod `Lose Karma On Caught` のコードを一部変更したものです。
 :::
 
-::: warning `Karma`
-The literal meaning of word `karma` is not the same as `crime/bounty/notoriety`, it's a self inspected, self reflected, state of consequences from ones' actions. However, Elin simply used the word `karma` for its crime level system, so we'll take it that way.
-:::
+# スキル判定の追加
 
-# Additional Skill Check
+[前編](./example_karma_on_caught_pt1)では、盗賊ギルドでの穴掘りや採掘などの犯罪行為で、カルマが下がらないようにしました。後編では、プレイヤーが見つかるかどうかを決めるスキル判定を追加し、見つかったときだけカルマを下げます。
 
-Sometimes you want a method call to be skipped inside another method, and sometimes you want to add your own call at certain places...It has been said in the previous [pt.1](./example_karma_on_caught_pt1). 
+## 対象メソッド
 
-In Elin, if you get caught during some crime actions, like digging up the thief's guild, **again**, you'll lose karma. But what if no one sees you? Let's see how to add an additional skill check whether players get caught or not committing crime, and apply actions accordingly.
-
-## Target Method
-
-Stealing in Elin already has a skill check, which tests player's DEX + pickpocket skill against the witnesses' DEX, line of sight, and  the loot rarity:
+Elin の盗みには、すでにスキル判定があります。プレイヤーの器用（DEX）と窃盗スキルの合計を、目撃者の感覚（PER）と比べる判定です。視線、盗む物、目撃者が誰かも結果に影響します。
 ```cs
 if (owner.pos.TryWitnessCrime(owner, chara, 4, delegate(Chara c) {
     int num = ((!c.CanSee(owner)) ? 30 : 0);
@@ -40,20 +34,23 @@ if (owner.pos.TryWitnessCrime(owner, chara, 4, delegate(Chara c) {
     if (c.IsUnique) {
         num2 *= 2;
     }
+    if (negate) {
+        num2 *= 2;
+    }
     return EClass.rnd(num2) > owner.Evalue(281) + owner.DEX + num;
 })) {
     p.Cancel();
 }
 ```
 
-However, for other crime actions like digging & mining(**dwarfing**) NPC owned property, players get a default check with `TryWitnessCrime` which is a flat `10%` chance.
+NPC の所有地で穴掘りや採掘をすると、ゲームはデフォルトの判定で `TryWitnessCrime` を呼び出します（以下のコードでは、この 2 つの行動をまとめて `Dwarf` と呼びます）。この判定では、4 マス以内の目撃者が、それぞれ一律 `10%` の確率で気づきます。判定は、行動の進行中に繰り返されます。
 ```cs
 p.onProgress = delegate {
     SourceMaterial.Row row = (pos.cell.HasBridge ? pos.cell.matBridge : pos.cell.matFloor);
     owner.PlaySound(row.GetSoundImpact());
     row.PlayHitEffect(pos);
     row.AddBlood(pos);
-    owner.elements.ModExp(230, 5);
+    owner.elements.ModExp(230, 5f);
     owner.renderer.NextFrame();
     if (EClass._zone.IsCrime(owner, this)) { // [!code focus]
         owner.pos.TryWitnessCrime(owner); // [!code focus]
@@ -61,26 +58,38 @@ p.onProgress = delegate {
 };
 ```
 
-Here's the target method to patch for both classes:
-```cs{5}
+`onProgress` はデリゲートなので、コンパイラはそのコードを別のメソッドに入れ、名前を自動で生成します。どちらのクラスでも、`<>c__DisplayClass19_0` のようなネストされたクラスにある `<OnCreateProgress>b__1` がそのメソッドです。デコンパイラでこのメソッドを探す方法は、次のページを参照してください。
+
+<LinkCard t="デリゲートにパッチを当てる" u="/ja/articles/50_Patching/patch_delegate#delegate"/>
+
+`<OnCreateProgress>b__` は、`OnCreateProgress()` の中に書かれたデリゲートであることを示します。名前に含まれる数字は、ゲームの更新で変わることがあります。`OnCreateProgress()` には、名前に `<OnCreateProgress>b__` を含むデリゲートが 2 つあります。そのうち `TryWitnessCrime` を呼び出すのは 1 つだけなので、両方の条件を確認します。
+```cs
 internal static IEnumerable<MethodInfo> TargetMethods() => [
-    AccessTools.Method(
-        AccessTools.FirstInner(typeof(TaskDig), t => t.Name.Contains("DisplayClass18_0")), 
-        "<OnCreateProgress>b__1"),
-    AccessTools.Method(
-        AccessTools.FirstInner(typeof(TaskMine), t => t.Name.Contains("DisplayClass22_0")), 
-        "<OnCreateProgress>b__1"),
+    FindOnProgress(typeof(TaskDig)),
+    FindOnProgress(typeof(TaskMine)),
 ];
+
+internal static MethodInfo FindOnProgress(Type type) => type
+    .GetNestedTypes(AccessTools.all)
+    .SelectMany(AccessTools.GetDeclaredMethods)
+    .Single(m => m.Name.Contains("<OnCreateProgress>b__") && CallsWitness(m));
+
+internal static bool CallsWitness(MethodInfo method) => PatchProcessor
+    .GetOriginalInstructions(method)
+    .Any(i => i.Calls(AccessTools.Method(typeof(Point), nameof(Point.TryWitnessCrime))));
 ```
 
-Wonder why are the methodinfos like this?
-<LinkCard t="Patching Delegate" u="https://elin-modding-resources.github.io/Elin.Docs/articles/4_Patching/patch_delegate#delegate"/>
+::: warning 一致するメソッドがない場合と複数ある場合
+`Single()` が値を返すのは、一致するメソッドがちょうど 1 つのときだけです。一致するメソッドがない場合は `Sequence contains no matching element`、複数ある場合は `Sequence contains more than one matching element` という例外を投げます。どちらの場合も、このパッチクラスは適用されません。`PatchAll()` も途中で止まるので、後に続くパッチクラスも適用されません。この例外が出たら、デコンパイラで現在のメソッドを確認し、条件を修正してください。
+
+`SelectMany()`、`Single()`、`Any()` には `using System.Linq;` が必要です。
+:::
 
 ## C#
 
-What we are trying to do here, is adding an additional custom skill check to the `TryWitnessCrime` call, and reduce player's karma if they are caught - because in [pt.1](./example_karma_on_caught_pt1) we removed the unconditional karma loss.
+`TryWitnessCrime` の呼び出しに独自のスキル判定を渡し、見つかった場合はプレイヤーのカルマを下げます。
 
-In theory we are expecting this:
+C# で書くと、次のようになります。
 ```cs
 if (EClass._zone.IsCrime(owner, this)) {
     var caught = owner.pos.TryWitnessCrime(owner, funcWitness: ourCustomCheck);
@@ -90,54 +99,54 @@ if (EClass._zone.IsCrime(owner, this)) {
 } 
 ```
 
-## IL with C#
+## IL と C# の対応
 
-Take a look at this code snippet's IL instructions(truncated for brevity):
+元の呼び出しの IL 命令は、次のとおりです（一部省略）。
 ```cs
-// owner.pos.TryWitnessCrime(<>4__this.owner);
-ldfld Point Card::pos
-ldfld Chara AIAct::owner
+// owner.pos.TryWitnessCrime(owner);
+ldfld class Point Card::pos
+ldfld class Chara AIAct::owner
 ldnull
 ldc.i4.4
 ldnull
-callvirt bool Point::TryWitnessCrime(Chara, Chara, int32, Func<Chara, bool>)
+callvirt instance bool Point::TryWitnessCrime(class Chara, class Chara, int32, class Func<class Chara, bool>)
 pop
 ```
 
-That's quite a bit of IL instructions, let's analyze this backwards, starting from bottom:
-+ `pop`, it removes the value from stack top, which is the return value of `TryWitnessCrime`, discarded.
-+ `callvirt`, the mthod call of `Point.TryWitnessCrime`.
-+ `ldnull`, parameters are pushed from left to right, so this is the rightmost parameter of `Func<Chara, bool>`, the custom skill predicate. `null` by default.
-+ `ldc.i4.4`, pushes an `int 4` onto the stack, which is the 3rd parameter `radius`, `4` by default.
-+ `ldnull`, 2nd parameter `Chara target`, which is `null` by default.
-+ `ldfld Chara ::owner`, 1st parameter, the `Chara owner`, which is the `AIAct::owner`.
-+ `ldfld Point ::pos`, the hidden `this` parameter because `TryWitnessCrime` is a class bound method of `Point`.
+一番下の行から上に向かって読んでいきます。
++ `pop` は、スタックの一番上の値を取り除きます。この値は、使われていない `TryWitnessCrime` の戻り値です。
++ `callvirt` は、`Point.TryWitnessCrime` の呼び出しです。
++ `ldnull` は、一番右のパラメータ `Func<Chara, bool> funcWitness`、つまり独自のスキル判定です。引数は左から右の順に積まれるので、最後に積まれます。デフォルトは `null` です。
++ `ldc.i4.4` は、3 番目のパラメータ `radius` として `int 4` を積みます。デフォルトは `4` です。
++ `ldnull` は、2 番目のパラメータ `Chara target` です。デフォルトは `null` です。
++ `ldfld class Chara AIAct::owner` は、1 番目のパラメータ `Chara criminal` です。
++ `ldfld class Point Card::pos` は、隠れた引数 `this` です。`TryWitnessCrime` は `Point` の static でないメソッドなので、この引数があります。
 
-This is equivalent of:
+これは、次のコードと同じです。
 ```cs
 bool _ = pos.TryWitnessCrime(owner, null, 4, null);
 ```
 
-## Solution
+## 解決方法
 
-The simple solution would be replacing the method call of `Point::TryWitnessCrime` with our own method call, so it changes to:
+`Point::TryWitnessCrime` の呼び出しを、自分のメソッドの呼び出しに置き換えるのが簡単です。
 ```cs
-ldfld Point Card::pos
-ldfld Chara AIAct::owner
+ldfld class Point Card::pos
+ldfld class Chara AIAct::owner
 ldnull
 ldc.i4.4
 ldnull
-call bool TryWitnessCustomCrime(Point, Chara, Chara, int32, Func)
+call bool TryWitnessCustomCrime(class Point, class Chara, class Chara, int32, class Func<class Chara, bool>)
 pop
 ```
 
-Notice the difference in the method signatures, the hidden `this Point` instance becomes the 1st parameter, because our own `TryWitnessCustomCrime` method is static and not class bound, which does not require a class instance to call. But we also cannot leave the `this Point` instance on the stack, so we take it in as 1st parameter to maintain the stack balance.
+`TryWitnessCustomCrime` は、スタックから同じ値を取り出し、同じ型の値をスタックに残す必要があります。
++ このメソッドは static で、隠れた `this` がありません。そのため、スタック上の `Point` インスタンスが 1 番目の引数になります。
++ 次の `pop` には、スタック上の値が 1 つ必要です。そのため、値を使わない場合でも `bool` を返さなければなりません。
 
-Because the next `pop` instruction is expecting a return value on the stack after the `call`, so our own `TryWitnessCustomCrime` method will also return a `bool` value, even if it's discarded, to maintain the stack balance.
+## 実装
 
-## Implement
-
-A basic **`Transpiler`** patch, in an annotated patch class, note that we don't use `[HarmonyPatch]` attribute here because we already used `TargetMethods()` to define the method info.
+まず、基本的な **`Transpiler`** パッチを書きます。パッチクラスには `[HarmonyPatch]` が必要です。ただし、対象メソッドは `TargetMethods()` が返すので、このアトリビュート（属性）には指定しません。
 ```cs
 internal static IEnumerable<CodeInstruction> Transpiler(
     IEnumerable<CodeInstruction> instructions)
@@ -147,9 +156,9 @@ internal static IEnumerable<CodeInstruction> Transpiler(
 }
 ```
 
-### Match
+### 検索
 
-We use `MatchEnd` to set the IL cursor at the line `callvirt Point::TryWitnessCrime`:
+`MatchEndForward` を使って、`callvirt Point::TryWitnessCrime` の行にカーソルを置きます。
 ```cs
 return new CodeMatcher(instructions)
     .MatchEndForward( // [!code focus]
@@ -159,16 +168,16 @@ return new CodeMatcher(instructions)
     .InstructionEnumeration();
 ```
 
-### Replace Call
+### 呼び出しの置き換え
 
-Declare our own custom method, that adds a basic check of player's mining skill against witness's perception and line of sight status:
+自分のメソッドを宣言します。このメソッドは、目撃者の感覚と視線の有無から求めた値を、プレイヤーの採掘スキルと比べて判定します。
 ```cs
 internal static bool TryWitnessCustomCrime(
     Point pos, 
     Chara owner, 
     Chara? target, 
     int radius, 
-    Func<Chara, bool> funcWitness)
+    Func<Chara, bool>? funcWitness)
 {
     var caught = pos.TryWitnessCrime(owner, funcWitness: w => {
         var los = w.CanSee(owner) ? 0.5f : 0f;
@@ -178,10 +187,11 @@ internal static bool TryWitnessCustomCrime(
     if (caught) {
         EClass.player.ModKarma(-1);
     }
+    return caught;
 }
 ```
 
-After matching, we use `SetInstruction` to change this IL line to our method call:
+一致する命令が見つかったら、`SetInstruction` を使って、この IL の行を自分のメソッドの呼び出しに変更します。
 ```cs
 return new CodeMatcher(instructions)
     .MatchEndForward(
@@ -193,43 +203,57 @@ return new CodeMatcher(instructions)
     .InstructionEnumeration();
 ```
 
-## Voilà
+## 完成したパッチ
 
-The complete patch:
 ```cs
-// in a patch class
-internal static bool TryWitnessCustomCrime(Point pos, Chara owner, Chara? target, int radius, Func<Chara, bool> funcWitness)
+[HarmonyPatch]
+internal class DwarfWitnessPatch
 {
-    var caught = pos.TryWitnessCrime(owner, funcWitness: w => {
-        var los = w.CanSee(owner) ? 0.5f : 0f;
-        var perception = w.PER / (2f - los);
-        return EClass.rnd((int)perception) > owner.Evalue("mining");
-    });
-    if (caught) {
-        EClass.player.ModKarma(-1);
+    internal static IEnumerable<MethodInfo> TargetMethods() => [
+        FindOnProgress(typeof(TaskDig)),
+        FindOnProgress(typeof(TaskMine)),
+    ];
+
+    internal static MethodInfo FindOnProgress(Type type) => type
+        .GetNestedTypes(AccessTools.all)
+        .SelectMany(AccessTools.GetDeclaredMethods)
+        .Single(m => m.Name.Contains("<OnCreateProgress>b__") && CallsWitness(m));
+
+    internal static bool CallsWitness(MethodInfo method) => PatchProcessor
+        .GetOriginalInstructions(method)
+        .Any(i => i.Calls(AccessTools.Method(typeof(Point), nameof(Point.TryWitnessCrime))));
+
+    internal static IEnumerable<CodeInstruction> Transpiler(
+        IEnumerable<CodeInstruction> instructions)
+    {
+        return new CodeMatcher(instructions)
+            .MatchEndForward(
+                new CodeMatch(OpCodes.Callvirt, AccessTools.Method(
+                    typeof(Point),
+                    nameof(Point.TryWitnessCrime))))
+            .SetInstruction(
+                Transpilers.EmitDelegate(TryWitnessCustomCrime))
+            .InstructionEnumeration();
     }
-}
 
-internal static IEnumerable<MethodInfo> TargetMethods() => [
-    AccessTools.Method(
-        AccessTools.FirstInner(typeof(TaskDig), t => t.Name.Contains("DisplayClass18_0")), 
-        "<OnCreateProgress>b__1"),
-    AccessTools.Method(
-        AccessTools.FirstInner(typeof(TaskMine), t => t.Name.Contains("DisplayClass22_0")), 
-        "<OnCreateProgress>b__1"),
-];
-
-internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-{
-    return new CodeMatcher(instructions)
-    .MatchEndForward(
-        new CodeMatch(OpCodes.Callvirt, AccessTools.Method(
-            typeof(Point),
-            nameof(Point.TryWitnessCrime))))
-    .SetInstruction(
-        Transpilers.EmitDelegate(TryWitnessCustomCrime))
-    .InstructionEnumeration();
+    internal static bool TryWitnessCustomCrime(
+        Point pos, 
+        Chara owner, 
+        Chara? target, 
+        int radius, 
+        Func<Chara, bool>? funcWitness)
+    {
+        var caught = pos.TryWitnessCrime(owner, funcWitness: w => {
+            var los = w.CanSee(owner) ? 0.5f : 0f;
+            var perception = w.PER / (2f - los);
+            return EClass.rnd((int)perception) > owner.Evalue("mining");
+        });
+        if (caught) {
+            EClass.player.ModKarma(-1);
+        }
+        return caught;
+    }
 }
 ```
 
-That's it! You have added an additional skill check when players dig and mine illegal properties and can determine whether or not they should get caught and lose karma.
+[前編](./example_karma_on_caught_pt1)のパッチと組み合わせると、NPC の所有地での穴掘りと採掘では、目撃者がこの判定に成功したときだけカルマが下がるようになります。判定は行動の進行中に繰り返されるので、1 回の行動でカルマが 2 回以上下がることもあります。

@@ -8,11 +8,11 @@ tags: Guide/General
 
 # Part 5 - Custom trait and Functionality
 
-We are nearing the finish line for our new feature/mod, all that is left is giving our gun the ability to shoot, applying the existing Enchantment that our Gun carries to the target while ensuring the target contains a `GrowSystem` and finally we will embellish our work a bit by playing sound and visual effects during our actions.
+In this last part the gun gets the ability to shoot. It checks that the target is a plant and applies the enchantment that the gun carries. At the end we add sound and visual effects.
 
 ## Creating a new Trait
 
-We are going to start off by making ourselves a new Trait. Create a new .cs file with the name of our trait, in this case `TraitGeneGun.cs`, we'll make a class with the same name and we are going to be deriving it from `TraitTool`, because we are a tool, and tools can't be stacked.
+A trait is the class that gives an item its behavior. Create a new .cs file named after our trait, `TraitGeneGun.cs`, with a class of the same name. Derive it from `TraitTool`, because the gun is a tool and tools can't be stacked.
 
 ```cs
 class TraitGeneGun : TraitTool
@@ -20,17 +20,17 @@ class TraitGeneGun : TraitTool
 }
 ```
 
-That's it, we now have a new trait, we can go to our Thing sheet and add `GeneGun` to the trait column, yes, without the "Trait" part.
+Then go to the Thing sheet and put `GeneGun` in the `trait` column of `gene_gun`, without the "Trait" part.
 
 ## Adding functionality
 
-Before we continue, I'd like to recommend that if you want to have a better understanding of a fair chunk of how the game works, that you take your time to read the base classes of most common things in the game that we've been interacting so far, such as the `Card` and `Thing` class and in this case, the `Trait` class. This is knowledge that we'll be making use right now as we override a very "obvious" function:
+I recommend reading the base classes of the things we've been working with, such as `Card`, `Thing` and `Trait`. They explain a fair chunk of how the game works. In `Trait` you'll find the method we need to override now:
 
 ```cs
 public override void TrySetHeldAct(ActPlan p)
 ```
 
-This will allow us to execute specific actions while holding our item, the first one we need to do as mentioned earlier is make sure that our target has a `GrowSystem`, additionally let's also make it so that we can only our gun on our territory.
+It adds the actions that are available while the item is held. The first thing to do here is to make sure the target can grow, which means that it has a `GrowSystem`. The gun should also only work on our own territory:
 
 ```cs
 class TraitGeneGun : TraitTool
@@ -42,13 +42,12 @@ class TraitGeneGun : TraitTool
 }
 ```
 
-Now, we'll add our actual action with [TrySetAct()](https://elin-modding-resources.github.io/Elin-Decompiled/classActPlan.html#ae4547e83c1eaea57c11c2991b0752987) and just so we can go in game to test our trait, we are going to add the disposability part of our item by destroying it on use.
+Now add the action itself below that line with [TrySetAct()](https://elin-modding-resources.github.io/Elin-Decompiled/classActPlan.html#ae4547e83c1eaea57c11c2991b0752987). So that we can already test it in game, the action only destroys the gun for now:
 
 ```cs
-
 p.TrySetAct("Shoot Gene", delegate
 {
-    if (owner.c_charges <= 0) // we've never have any charges to item, so it will be by default 0
+    if (owner.c_charges <= 0) // we never gave the item any charges, so this is 0 by default
     {
         EClass.pc.Say("spellbookCrumble", owner);
         owner.Destroy();
@@ -57,30 +56,30 @@ p.TrySetAct("Shoot Gene", delegate
 }, this.owner, CursorSystem.IconRange, 1);
 ```
 
+Hold the gun and point at a tree next to you:
+
 ![Shoot!](Assets/shoot.png)
 ![Begone](Assets/dispose.png)
-Awesome, feels a bit bland right now as it doesn't have any visual or auditory feedback but we'll fix that in a bit. Let's move on to applying the new Enchantments to our target.
 
-But first, a small fix is in order, instead of checking if the growth is null, we will use the `TryGetPlant` method for our check, since we can't really put our enchantment on a plant that wasn't planted by us, because the enchantments are actually on the seed. Then remove the existing `FoodTrait`'s from our target, and add the ones from our gun.
+Next, apply the enchantments to the target. The enchantments of a plant are stored on the seed it was planted with, so a plant that wasn't planted from a seed has nowhere to put them. Instead of checking `growth`, get the seed with `TryGetPlant` and return if there is none. Then remove the existing food traits from the target and add the ones from our gun. The body of `TrySetHeldAct` becomes:
 
 ```cs
-if (p.pos.cell.TryGetPlant() == null || !EClass._zone.IsPCFaction) return;
 Thing targetPlant = p.pos.cell.TryGetPlant()?.seed;
+if (targetPlant == null || !EClass._zone.IsPCFaction) return;
 Thing gun = owner.Thing;
 
 p.TrySetAct("Shoot Gene", delegate
 {
-
-    foreach (int k in targetPlant.elements.dict.Keys)
+    foreach (int k in targetPlant.elements.dict.Keys.ToList()) // ToList needs using System.Linq;
     {
-        if (targetPlant.elements.dict[k].IsFoodTraitMain || targetPlant.elements.dict[k].IsFoodTrait)
+        if (targetPlant.elements.dict[k].IsFoodTrait)
         {
             targetPlant.elements.dict.Remove(k);
         }
     }
     foreach (int k in gun.elements.dict.Keys)
     {
-        if (gun.elements.dict[k].IsFoodTraitMain || gun.elements.dict[k].IsFoodTrait)
+        if (gun.elements.dict[k].IsFoodTrait)
         {
             targetPlant.elements.dict.Add(k, gun.elements.dict[k]);
         }
@@ -95,31 +94,30 @@ p.TrySetAct("Shoot Gene", delegate
 }, this.owner, CursorSystem.IconRange, 1);
 ```
 
-Alright, testing time, we are going to sacrifice this beautiful +20 apple tree to test our gun.
+Don't leave out the `ToList()` in the first loop. Removing entries from a dictionary while looping over its own keys throws an exception.
 
-::: tip Shameless plug
-I'm inspecting the seed of an already planted and grown tree, this is not possible in the base game. It is a feature of [FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733). You should subscribe to it! _wink wink_
+To test the gun, we are going to sacrifice this beautiful +20 apple tree.
+
+::: tip Inspecting a planted seed
+I'm inspecting the seed of a tree that is already planted and grown. This is not possible in the base game. It is a feature of [FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733).
 :::
-
-<!-- put these to images in a markdown table -->
 
 |             Before             |             After             |
 | :----------------------------: | :---------------------------: |
 | ![alt text](Assets/before.png) | ![alt text](Assets/after.png) |
 
-Look at us, we successfully ruined a perfectly fine apple tree!
+The tree now has the enchantment of the gun: CHA Potency went from Lv.7 to Lv.2.
 
 ## Polish
 
-It's our victory lap, let's add our finishing touches. Audio and animations, for that head over to your decompiler(or [Elin-Decompiled](https://elin-modding-resources.github.io/Elin-Decompiled/)) and search for "play", that should give us the answer on how to play sounds and animations. Knowledge is power, again I already have the answer. Because FarmDoctor patches the `TraitFertilizer` and it utilizes these guys:
+To find out how to play sounds and effects, open your decompiler (or [Elin Decompiled](https://elin-modding-resources.github.io/Elin-Decompiled/)) and search for "play". I already knew one place that uses them, because FarmDoctor patches `TraitFertilizer`:
 
 ```cs
 PlaySound("mutation");
 PlayEffect("mutation");
 ```
 
-Perfect fit, sound and effect for the plant? Check. Now we need one for the gun.  
-After a bit of searching, using "gun" as our search term, we also have our sound and effect for the gun. Add them in and head to testing.
+These fit the plant. Searching for "gun" also turns up a sound and an effect for the gun. Add all four right before the `if (owner.c_charges <= 0)` check:
 
 ```cs
 gun.PlayEffect("bullet").Emit(1);
@@ -128,31 +126,28 @@ targetPlant.PlaySound("mutation");
 targetPlant.PlayEffect("mutation");
 ```
 
-Well, you'll excuse me now, but I'm not recording a video nor timing a screenshot with the effect in action, you'll just have to trust me, our sounds and effects work!
-
-~~We are finally done!~~ Hold on, one more thing, remember how our gun shows its little action tool tip?
+One more thing. While we hold the gun, a small action tooltip appears:
 ![Shoot!](Assets/shoot.png)
-I'd like to make clear to the player what Enchantment the gun he is holding contains, before the shoots that innocent plant.
+It should also tell the player which enchantment the gun contains before they shoot.
 
 ## The final touch
 
-This little detail should be in the `Act` class, based on the fact that we were fiddling with `TrySetAct` on our Trait.  
-A quick little search lands us on `GetTextSmall(Card c)`, quick and easy, awesome, let's postfix this and alter the `__result`, remember to add `ref` keyword to it so we can edit it, and replicate the null checks, while also adding ours. Again to make sure we don't affect other mods and the base game itself we'll also return if it's not our gene gun we're dealing with. Everything else you are already familiar with.
+`TrySetAct` creates an `Act`, so the text is probably made in the `Act` class. A quick search there lands us on [`GetTextSmall(Card c)`](https://elin-modding-resources.github.io/Elin-Decompiled/classAct.html#ac7b2338760bdf4f253e1591ebcd3ce92). Postfix it and change `__result`, which needs the `ref` keyword because we assign a new value to it. The card `c` can be null, so check for that. Also return if the item isn't our gene gun, so that nothing else is affected. As before, the patch goes in a class marked with `[HarmonyPatch]`:
 
 ```cs
 [HarmonyPostfix, HarmonyPatch(typeof(Act), "GetTextSmall")]
 public static void GetTextSmall(Card c, ref string __result)
 {
-    if (c == null || c.trait == null || c.trait is not TraitGeneGun) return;
+    if (c == null || c.trait is not TraitGeneGun) return;
 
     foreach (int k in c.elements.dict.Keys)
     {
         Element e = c.elements.dict[k];
         if (e.IsFoodTrait)
         {
-            int num3 = e.Value / 10;
-            num3 = (e.Value < 0) ? (num3 - 1) : (num3 + 1);
-            __result = "<size=28>" + c.Name + ": Lv." + num3 + " " + e.source.GetText("textExtra") + "</size>";
+            int level = e.Value / 10;
+            level = (e.Value < 0) ? (level - 1) : (level + 1);
+            __result = "<size=28>" + c.Name + ": Lv." + level + " " + e.source.GetText("textExtra") + "</size>";
         }
     }
 }
@@ -160,11 +155,9 @@ public static void GetTextSmall(Card c, ref string __result)
 
 ![finish](Assets/done.png)
 
-And there we have it, all steps complete and it only took a 5 part guide.
+All steps are complete. I hope this guide helps you start, continue or finish your own modding project.
 
-Jokes aside, if you have weathered though this whole guide I truly hope it has been of any educational value to you and that you are moving on with the knowledge you needed to either start, continue or finish your modding project.
-
-Once again, this whole guide is based on [FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733), and you can find the complete finished code for all that was done during this guide on github along with the rest of the code of FarmDoctor and all my other ~~messes~~ projects.
+The guide is based on [FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733). The complete code of this feature is on GitHub, along with the rest of FarmDoctor and my other projects.
 
 ::: tip [Drakeny's github](https://github.com/Drakeny?tab=repositories&q=Elin)
 [FarmDoctor repo](https://github.com/Drakeny/Elin.FarmDoctor)

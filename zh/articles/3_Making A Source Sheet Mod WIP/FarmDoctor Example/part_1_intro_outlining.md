@@ -1,47 +1,49 @@
 ---
-title: Part 1 - Intro and Outlining
+title: 第 1 部分 - 简介与规划
 author: Drakeny
-description: A Generalist guide on making mods - part 1
+description: 模组制作通用教程 - 第 1 部分
 date: 2024/12/06 01:01
 tags: Guide/General
 ---
 
-# Making a mod; A generalist walkthrough
+# 制作模组：通用流程教程
 
 ::: info
-This article is based on the process of adding the Gene transfer feature for [FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733).
+本文以我为 [FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733) 添加基因转移功能的过程为例。
 :::
 
-This is a walkthough of the steps that I've taken while developing a new feature, from the beginning to the end, including aspects such as defining what is needed to be patched and what is needed for it to work in general.
+这篇教程记录我从头到尾开发一个新功能的步骤，包括如何确定这个功能需要什么，以及需要给游戏的哪些部分打补丁。
 
 ::: warning
 
-This article also assumes you already have basic knowledge on how to make atleast a basic mod. If you don't, go read this: [Basic Elin mod Package](https://elin-modding-resources.github.io/Elin.Docs/articles/2_Getting%20Started/basic_mod) and this: [Setting up script mods](https://elin-modding-resources.github.io/Elin.Docs/articles/2_Getting%20Started/Script%20Mods/script_mod)
+阅读本文前，你需要会制作基础的模组。如果还不会，请先看[Elin基础Mod包](../../2_Getting%20Started/basic_mod)和[创建脚本模组项目](../../2_Getting%20Started/Script%20Mods/script_mod)。
 
 :::
 
-## Outlining
+## 规划
 
-First things first, lets take note of what we want to achieve. In this specific case I'm looking into adding a new feature for FarmDoctor that enables you to transfer enchantments from one plant to another. So lets figure out our tentative steps:
+首先写下想要实现的目标。我想给 FarmDoctor 添加一个功能，把一株植物的附魔转移到另一株植物上。初步的步骤是：
 
--   Extract the enchantment from the plant.
--   Store said enchantment somewhere.
--   Reapply the enchantment using the storage we've used.
+-   从植物中提取附魔。
+-   把附魔存放在某个地方。
+-   用这个存放附魔的东西，把附魔重新附加到目标上。
 
-Simple enough, now, how you would do that in-game will come from your own creativity and designs, for me, as I'd like to keep balance in play when designing my changes and addition to mechanics, I've decided that instead of removing the enchantments directly from plants, I'm going to take them from the seeds, this way i can add a cost of multiple seeds in a destructive way (meaning that the player HAS to spend a resource). For storing the enchantments, well, Genetic Guns are an actual thing so why not go with that, that makes our last step even easier, we just need to shoot to apply the enchantments to a target. Additionally, I want for the weapon to be craftable using a brand new crafting station. (Why? Future proofing and wanted to do it.)
+游戏里具体怎么呈现由你自己设计。我希望改动保持平衡，所以决定从种子里提取附魔，不直接从植物上提取。这样玩家每次转移都要消耗若干种子。
 
-::: tip Enchantment
-For clarity, going forward in this article you'll notice that the word `Enchantment` does not appear at all in code blocks, that is because an `Enchantment` is actually an Element and Elements casts a wide net over several things they can be such as feats, skills, attributes and others so bear this in mind.
+现实中有基因枪这种东西，所以我用一把枪来存放附魔。最后一步也因此变得简单：朝目标开枪，就能附加附魔。这把枪在一个全新的制作台上制作，以后添加其他内容时也能用到这个制作台。
+
+::: tip 附魔
+本教程的代码块里不会出现 `Enchantment`（附魔）这个词。在代码中，附魔是一种 `Element`（元素）。元素还包括专长、技能、主能力等，详见[元素](../../10_Source%20Sheets/element)页面。
 :::
 
-Now that we've figured out how we want to do things we should update our steps to reflect the newly decided details:
+现在按这些决定更新步骤：
 
--   Add a new crafting station `Thing`.
-    -   Choose a sprite for it while we are at it.
--   Add a new craftable `Thing` and set its recipe to use seeds.
-    -   Its sprite its pretty obvious what we are using, we just have to find the correct spritesheet and tile number
--   Make the new craftable `Thing` inherit the enhancement from the seed ingredients when crafted
--   Add the ability for our new item to "shoot" plants with their new enchantment
-    -   Add Sound and effects for the action
+-   添加一个新的制作台 `Thing`（物品）。
+    -   顺便为它选一张精灵图。
+-   添加一个可制作的新 `Thing`，配方使用种子。
+    -   它的精灵图是一把枪，只需要找到正确的精灵图集和图块编号。
+-   让这个新 `Thing` 在制作时继承种子材料的附魔。
+-   让这个新物品能向植物“射击”，附加新的附魔。
+    -   为这个动作添加音效和特效。
 
-Next up, we start executing our planned steps.
+[第 2 部分](./Part_2_new_items)从这两个新物品开始。

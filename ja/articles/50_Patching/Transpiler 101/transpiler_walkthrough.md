@@ -1,75 +1,78 @@
 ---
-title: Transpiler Walkthrough
+title: Transpiler 入門
 author: DK
-description: Let's talk about transpilers.
+description: Harmony の Transpiler パッチでメソッドの IL 命令を変更する方法
 date: 2024/11/27 01:00
 tags: Guide/Transpiler
 ---
 
 # Harmony Transpiler
 
-Before reading ahead, this article assumes you have some basic knowledge of patching:
+この記事を読むには、パッチの基礎知識が必要です。
 
 <LinkCard t="Harmony Patching" u="https://harmony.pardeike.net/articles/patching.html"/>
 
-## What is Transpiler
+## Transpiler の役割
 
-**`Transpiler`** is a powerful patch type that allows you to alter and modify method IL instructions. If you don't know what that means, think it as the actual source code of any method that runs in .NET environment, akin to assembly of natively compiled applications.
+プラグインをビルドすると、C# コードは IL 命令にコンパイルされます。IL 命令は、.NET ランタイムが実行する低レベルの命令です。ゲームのメソッドも、同じ形式で `Elin.dll` に入っています。
 
-When you build your plugin, it gets compiled into IL instructions instead of C# that you wrote it with. When your plugin executes, the IL instructions are then transpiled by .NET runtime to native assembly that can be executed by the CPU.
+`Transpiler` パッチは、メソッドの IL 命令を受け取り、変更した命令を返します。これにより、メソッド内のどの位置でも、コードを変更、削除、挿入できます。
 
-This is where **`Transpiler`** applies the patch, it manipulates the IL instructions before they are transpiled, allowing you to completely alter the behaviour of a method.
+Transpiler メソッドは、`Harmony.PatchAll()` を呼び出したときなど、パッチを当てるときに実行されます。ゲームが対象メソッドを呼び出すたびに実行されるわけではありません。
 
-**`Transpiler`** patches happen when you call `Harmony.PatchAll()`. 
+## Transpiler を使う場面
 
-## But...why?
+変更したい動作がメソッドの途中にある場合や、1 行のコードだけを変更したい場合に、Transpiler を使います。`Prefix` と `Postfix` は、メソッド全体の前か後にしか実行されません。
 
-Sometimes you may need to modify a method's behaviour that happens in the middle of the method body, and a conventional **`Prefix`**/**`Postfix`** won't be able to achieve that. Or there's no method at all, just a line of code.
+次のような回避策もあります。
++ `Prefix` で元のメソッドをスキップし、メソッド全体を書き直す。
++ `Prefix` で状態を設定し、メソッドの途中で呼び出される別のメソッドにも `Prefix` を当てて、その状態を確認する。
++ `Postfix` で、メソッドの処理の一部をやり直す。
 
-Some workarounds include but not limited to:
-+ A skipping **`Prefix`** that completely rewrite the method
-+ A **`Prefix`** to setup a state and another **`Prefix`** for the method invoked in the middle to determine "code executes here"
-+ A **`Postfix`** that rewrite part of the method
+これらの方法でも目的は達成できます。ただし、全体を書き直した場合は、ゲーム側でメソッドが変更されるたびに更新が必要です。状態を共有する方法では、コードが増えるにつれて処理の流れを追いにくくなります。
 
-Regardless, workarounds may get the job done, but you want it done right.
+## パッチ
 
-## Patch
-
-When we declare a **`Transpiler`** patch, it's mostly the same as other patches, except that our patch method needs to take `IEnumerable<CodeInstruction>` as argument for the stream of IL instructions, and return the `IEnumerable<CodeInstruction>` too.
+`Transpiler` パッチの宣言方法は、ほかのパッチとほぼ同じです。違いは、パッチメソッドが IL 命令を `IEnumerable<CodeInstruction>` 型の引数で受け取り、`IEnumerable<CodeInstruction>` を返すことです。
 ```cs
-// in a patch class
+// パッチクラスの中に書く
 [HarmonyTranspiler]
 [HarmonyPatch(typeof(CertainClass), nameof(CertainClass.CertainMethod))]
 internal static IEnumerable<CodeInstruction> OnCertainMethodIl(
     IEnumerable<CodeInstruction> instructions)
 {
-    // do nothing, just log the instructions
+    // 何も変更せず、命令をログに出力するだけ
     instructions.Do(Debug.Log);
-    // return the same instructions
+    // 元の命令をそのまま返す
     return instructions;
 }
 ```
 
-You can also name it simply as `Transpiler()` and omit the attribute `[HarmonyTranspiler]`.
+メソッド名を `Transpiler()` にすると、`[HarmonyTranspiler]` アトリビュート（属性）を省略できます。
 
-## Calling Convention
+## 呼び出し規約
 
-IL instructions use the **stack** to store local variables, and there's no register like assembly. 
+IL 命令は、**スタック**を使って値を受け渡します。ある命令が値をスタックに積み、後の命令がその値を取り出します。
 
-When calling a method, the parameters are pushed onto the stack from left to right in order. For class methods(that are not static and are bound to the instance), a hidden **`this`** class instance will be passed as the 1st argument, extending index of the rest of parameters by `1`. After calling a method, all parameters will be popped and the return value(if any), will be left on the stack.
+メソッドを呼び出すときは、引数が左から右の順にスタックに積まれます。static でないメソッドでは、クラスのインスタンス（`this`）が隠れた引数として最初に積まれるので、ほかの引数のインデックスは `1` ずつ増えます。呼び出しが実行されると、すべての引数がスタックから取り出され、戻り値があればスタックに残ります。
 
-## Stack Balance
+## スタックのバランス
 
-A common mistake people make is not keeping the stack balanced, even if the code logic seems correct, and this will result confusing IL exceptions thrown by Harmony.
+変更後の命令は、スタックのバランスを保つ必要があります。スタックに積まれた値は、すべて使うか取り除いてください。バランスが崩れていると、ロジックが正しく見えても、パッチを当てるときに Harmony が `IL Compile Error` を投げます。
 
-For example, you replaced a stack-manipulating instruction with an unconditional branch to the end of the method, which effectively skips the entire execution. Harmony does a single pass test for stack balance before it transpiles, and the line we replaced will cause the instruction region that we branched over to unbalance the stack - even if these instructions will never be executed. 
+たとえば、メソッドの呼び出しを、メソッドの末尾への無条件分岐に置き換えるとします。呼び出しの引数はすでにスタックに積まれていますが、それを取り出す命令がなくなるので、パッチは失敗します。分岐の前に `pop` で引数を取り除いてください。
 
 ## Code Matcher
 
-`CodeMatcher` is a useful utility class for manipulating IL instructions during a transpiler patch, [read it here](./codematcher).
+`CodeMatcher` は、Transpiler で IL 命令を検索、編集するためのユーティリティクラスです。[CodeMatcher](./codematcher)を参照してください。
 
-## Code Examples
+## コード例
 
-I'll be updating some random transpiler examples from time to time, or feel free to check out my repository, all of my mods make use of transpilers.
+次の記事では、Transpiler を順を追って作成します。
++ [メソッドの呼び出しをスキップする](../Transpiler%20Examples/example_karma_on_caught_pt1)
++ [メソッドの呼び出しを置き換える](../Transpiler%20Examples/example_karma_on_caught_pt2)
++ [引数を変更する](../Transpiler%20Examples/example_succubus_potential)
+
+筆者の Mod でも Transpiler を使っています。
 
 <LinkCard t="gottyduke/Elin.Plugins" u="https://github.com/gottyduke/Elin.Plugins"/>

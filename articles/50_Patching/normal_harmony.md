@@ -8,18 +8,20 @@ tags: Guide/Patch/C#
 
 # Harmony Patch
 
-... is very well documented here:
+Harmony changes what a game method does at runtime by running your own method before or after it. Every feature is described in the official documentation:
 
 <LinkCard t="Harmony Patching" u="https://harmony.pardeike.net/articles/patching.html"/>
 
-But how do you actually use it?
+This page shows the parts you will use most, with examples from Elin.
 
 > note: the code here may be personal flavored.
 
 ## Patch Class
 
-First, you'll need to define a patch class to hold the patches:
+First, define a patch class to hold the patches:
 ```cs
+using HarmonyLib;
+
 [HarmonyPatch]
 internal class MakeTwoEggsPatch
 {
@@ -29,11 +31,19 @@ internal class MakeTwoEggsPatch
 }
 ```
 
-The `[HarmonyPatch]` attribute makes Harmony able to find this class during `*PatchAll()`. If you omit this attribute, you'll need to use `CreateAndPatchAll(typeof(MakeTwoEggsPatch))` manually.
+Then apply the patches in the `Awake()` method of your plugin:
+```cs
+private void Awake()
+{
+    new Harmony("your.unique.modguid").PatchAll();
+}
+```
+
+`PatchAll()` applies every class in your DLL that has the `[HarmonyPatch]` attribute. If you omit the attribute, apply the class yourself with `Harmony.CreateAndPatchAll(typeof(MakeTwoEggsPatch))`.
 
 ## Target Method
 
-Once you find the method you want to patch, you may use another `[HarmonyPatch]` to set this information. In this example, we want to patch `Card.MakeEgg()` to always drop 2 eggs instead of 1.
+Once you find the method you want to patch, use another `[HarmonyPatch]` to point at it. In this example, we want to patch `Card.MakeEgg()` to always drop 2 eggs instead of 1.
 
 Target method:
 ```cs
@@ -59,26 +69,26 @@ internal class MakeTwoEggsPatch
 }
 ```
 
-We pass the method declaring type, which is `typeof(Card)`, and method name, which is `nameof(Card.MakeEgg)` to another `[HarmonyPatch]` attribute on our patch method here. Our patch method should be `static`. 
+The `[HarmonyPatch]` on the patch method takes the type that declares the target method, `typeof(Card)`, and the method name, `nameof(Card.MakeEgg)`. The patch method must be `static`. It does nothing yet, because it still needs a patch type.
 
 ::: tip
-Note that the usage of `nameof(Card.MakeEgg)` is optional as you can also use literal string `"MakeEgg"` directly, however, using `nameof()` ensures compile time correctness - if the target method changes name, then you won't be able to compile and know immediately.  
+You can also write the name as a string, `"MakeEgg"`. With `nameof()`, your project stops compiling when the target method is renamed, so you notice the change right away.
 
-`nameof()` also requires the target method's access level to be public.
+`nameof()` only works if your code can access the target method. Use a string for private methods.
 :::
 
 ## Patch Type
 
-There are two types of patching here:
+This page covers two types of patches:
 
 ### Prefix Patch
 
-A **Prefix** patch runs **before** the original method is executed.  
-* Altering the parameters passed into the original method.
-* Skipping the original method entirely by returning `false`.
-* Setting a custom return value by the original method.
+A Prefix patch runs before the original method. Use it to:
+* Change the arguments passed to the original method.
+* Skip the original method by returning `false`.
+* Set the return value yourself when you skip the original method.
 
-You can create a **Prefix** patch by defining a method with the `[HarmonyPrefix]` attribute. You can access the original method's arguments by including parameters with matching names and exact types or derived types in your prefix method.
+Mark the patch method with the `[HarmonyPrefix]` attribute. To read an argument of the original method, add a parameter with the same name and the same type (or a base type) to the patch method.
 
 Here's an example where we change the parameter `int num` to `2` instead of `1`.
 
@@ -90,43 +100,46 @@ internal class MakeTwoEggsPatch
     [HarmonyPatch(typeof(Card), nameof(Card.MakeEgg))]
     internal static void DropTwoEggsInstead(ref int num)
     {
-        num = 2;   
+        num = 2;
     }
 }
 ```
 
-In this example, the `ref int num` parameter gices us the original parameter `int num`. Since we are **assigning** a new value for it, we need to use `ref` to pass it as reference.
+`num` is the original parameter `int num`. We assign a new value to it, so it needs `ref`. Without `ref`, only the local copy changes.
 
 -----
 
-Another type of **Prefix** patch is skipping the original method execution. Let's return a tax bill instead of eggs:
+A Prefix patch can also skip the original method. Let's drop a tax bill instead of eggs:
 
 ```cs
 [HarmonyPatch]
-internal class MakeTwoEggsPatch
+internal class DropTaxBillPatch
 {
     [HarmonyPrefix]
     [HarmonyPatch(typeof(Card), nameof(Card.MakeEgg))]
-    internal static bool DropTaxBillInstead(ref Thing __result)
+    internal static bool DropTaxBillInstead(Card __instance, bool effect, bool addToZone, ref Thing __result)
     {
-        __result = ThingGen.Create("bill_tax");
+        var bill = ThingGen.Create("bill_tax");
+        __result = addToZone ? __instance.GiveBirth(bill, effect) : bill;
         return false;
     }
 }
 ```
 
-By returning `false`, we are skipping the original method. You can also return `true` to resume.
+Returning `false` skips the original method. Return `true` to let it run.
+
+`__instance` is the object the method was called on, here the `Card` that lays the egg. `__result` is the return value that the caller receives. Nothing in the skipped method runs, so the patch has to put the bill on the map itself. `GiveBirth` is the method `MakeEgg` uses for that.
 
 ### Postfix Patch
 
-A **Postfix** patch runs **after** the original method has executed.  
-* Reading or modifying the return value of the original method.
-* Running code after the original method's logic has completed.
-* Accessing the original parameters after the method has finished.
+A Postfix patch runs after the original method. Use it to:
+* Read or change the return value of the original method.
+* Run code after the original method has finished.
+* Read the arguments of the original method.
 
-You create a **Postfix** patch using the `[HarmonyPostfix]` attribute. To access the return value, you include a parameter named `__result` with the same type as the original method's return value.
+Mark the patch method with the `[HarmonyPostfix]` attribute. To access the return value, add a parameter named `__result` with the return type of the original method.
 
-Here's an example of a postfix patch that sets the egg created number to `2`.
+Here's a Postfix patch that sets the number of eggs to `2`.
 
 ```cs
 [HarmonyPatch]
@@ -141,35 +154,39 @@ internal class MakeTwoEggsPatch
 }
 ```
 
-In this example, `Thing __result` gives us access to the return value of the original method, which is the egg. Since we are not **assigning** a new value to it, and `Thing` is a `class` which is passed by reference, we can safely access and modifies its members without needing to use `ref`.
+`__result` is the egg that the original method returned. `Thing` is a class, so you can change its members without `ref`.
+
+By this time the egg is already on the map. If it was added to a stack of eggs on the same tile, `__result` no longer exists there and `SetNum(2)` has no visible effect. The Prefix version works in both cases.
 
 -----
 
-To achieve the same effect of `DropTaxBillInstead` with a **Postfix**, we can also do it like this:
+You can also replace the return value in a Postfix patch:
 ```cs
 [HarmonyPatch]
-internal class MakeTwoEggsPatch
+internal class DropTaxBillPatch
 {
     [HarmonyPostfix]
     [HarmonyPatch(typeof(Card), nameof(Card.MakeEgg))]
-    internal static void DropTaxBillInstead(ref Thing __result)
+    internal static void DropTaxBillInstead(Card __instance, bool addToZone, ref Thing __result)
     {
-        __result = ThingGen.Create("bill_tax");
+        __result.Destroy();
+        var bill = ThingGen.Create("bill_tax");
+        __result = addToZone ? __instance.GiveBirth(bill, false) : bill;
     }
 }
 ```
 
-Because we are **assigning** a new value to the original value, we use `ref` here, this is regardless of it being a reference type or not.
+Assigning a new value to `__result` needs `ref`, even if its type is a class. The original method has already dropped the egg, so the patch removes it first. An egg that was added to a stack stays on the map. To prevent the egg entirely, use the Prefix version.
 
-## Ambigous Patch
+## Ambiguous Patch
 
-Methods can have overloads, which means by using only the type and method name may not work for some methods that have overloads.  
+A class can have several methods with the same name, called overloads. The type and method name are then not enough to find the target, and Harmony throws `Ambiguous match` when it applies the patch.
 
-For example, `Card.MakeFoodFrom(string)` and `Card.MakeFoodFrom(Card)` are two overloads that have the same declaring type and method name. In this case, when we define the `[HarmonyPatch]` attribute, we need to pass the parameter types array to distinguish them:
+For example, `Card` has both `MakeFoodFrom(string)` and `MakeFoodFrom(Card, bool)`. Pass the parameter types to `[HarmonyPatch]` to pick one. List all of them, including the ones with default values:
 
 ```cs
 [HarmonyPatch]
-internal class MakeTwoEggsPatch
+internal class MakeFoodPatch
 {
     [HarmonyPostfix]
     [HarmonyPatch(typeof(Card), nameof(Card.MakeFoodFrom), typeof(string))]
@@ -177,5 +194,14 @@ internal class MakeTwoEggsPatch
     {
         // do something
     }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(Card), nameof(Card.MakeFoodFrom), typeof(Card), typeof(bool))]
+    internal static void MakeFoodFromCard(Card c)
+    {
+        // do something
+    }
 }
 ```
+
+If the parameters differ between the stable and nightly branches of the game, see [Finding a patch target](../5_Elin%20API/dynamic.md#finding-a-patch-target).

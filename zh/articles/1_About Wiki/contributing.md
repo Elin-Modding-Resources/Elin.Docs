@@ -1,154 +1,182 @@
 ---
-title: Contributing Guidelines
+title: 投稿指南
 author: DK
-description: Thank you for being a part of the modding community!
+description: 如何为本 Wiki 撰写并提交文章。
 date: 2024/11/26 11:00
 tags: Wiki
 ---
 
-# Welcome to the Wiki!
+# 投稿指南
 
-If you're interested in sharing your guides, write-ups, notes, modding ideas, thought processes, learning experiences, or anything else you find worth sharing with the community, I encourage you to contribute here!
+教程、心得、笔记、模组点子、学习经历，或者其他你觉得值得分享给社区的内容，都可以投稿到这里。
 
-The wiki is built with [vitepress](https://github.com/vuejs/vitepress) and currently hosted on Elin Modding Resources using GitHub Pages. To join and contribute, you'll need to have a GitHub account.
+本 Wiki 使用 [VitePress](https://github.com/vuejs/vitepress) 构建，通过 GitHub Pages 托管在 Elin Modding Resources 组织下。投稿需要一个 GitHub 账号。
 
 <LinkCard t="Elin Modding Resources" u="https://github.com/Elin-Modding-Resources"/>
 
-**Markdown** is the primary syntax used with the wiki, you could also use **HTML**, or the combination of both.
+文章用 Markdown 或 HTML 编写，两者也可以混用。
 
-## Setup Wiki Dev Environment
+## 搭建 Wiki 开发环境
 
-If you do not need to live preview your page locally before commiting, or have worked with vitepress/static sites before, you can skip to [Wiki Layout](#wiki-layout).
+有了开发环境，就能在提交前在本地预览页面。如果你不需要预览，只要安装 Git 或 GitHub Desktop 和代码编辑器，[克隆 Wiki](#克隆-wiki) 后直接看 [Wiki 目录结构](#wiki-目录结构)。
 
-### Install Tools
+### 安装工具
 
-You need to have some necessary tools installed on your PC.
-+ [Git/GitHub desktop](https://git-scm.com/downloads)
-+ [Node.JS](https://nodejs.org/en)
+在电脑上安装以下工具：
++ [Git](https://git-scm.com/downloads) 或 [GitHub Desktop](https://desktop.github.com/download/)
++ [Node.js](https://nodejs.org/en)，版本为 20.x（20.19 及以上），或 22.12 及以上
 + [pnpm](https://pnpm.io/installation)
-+ A code editor, like [Visual Studio Code](https://code.visualstudio.com/)
++ 代码编辑器，例如 [Visual Studio Code](https://code.visualstudio.com/)
 
 ### GitHub Codespace
 
-Instead of manually installing above kits, you could also use GitHub Codespace, that comes with everything pre-packed. Each GitHub free account includes a monthly allocation of 120 core-hours, which roughly equals to 60 real-world hours when using a default GitHub image. This should be more than sufficient for wiki editing purposes.
+如果不想安装上面的工具，可以使用 GitHub Codespace。它是一个在线开发环境，已经带有这些工具。每个免费 GitHub 账号每月有 120 核心小时的额度，使用默认的 2 核机器大约能用 60 小时。
 
-::: details One Click Setup
-Go to the wiki's repository page, and start your codespace.
+::: details 一键启动
+打开 [Wiki 的仓库页面](https://github.com/Elin-Modding-Resources/Elin.Docs)，启动你的 codespace。
 ![codespace](./assets/codespace_click.png)
 :::
 
-### Clone the Wiki
+### 克隆 Wiki
 
-Use GitHub desktop application or Git in your favorite terminal, clone the wiki repository onto your local environment. You can skip this step if you are using a GitHub Codespace.
+使用 GitHub Codespace 时跳过这一步。如果你没有写入权限，提交时 GitHub 会把 codespace 关联到你自己的 fork；终端里要求确认时输入 `y`。
+
+如果你没有 Wiki 仓库的写入权限，先打开它的 [GitHub 页面](https://github.com/Elin-Modding-Resources/Elin.Docs)，点击 `Fork` 创建一份自己的副本。
+
+然后用 GitHub Desktop，或在终端里用 Git，把仓库克隆到本地。如果克隆的是 fork，把网址中的 `Elin-Modding-Resources` 换成你的 GitHub 用户名：
 ```ps
 git clone https://github.com/Elin-Modding-Resources/Elin.Docs.git
 ```
 
-### Install Dependencies
+### 安装依赖
 
-At the repo's root directory, use `pnpm` to install dependencies:
+在仓库根目录用 `pnpm` 安装依赖：
 ```ps
 pnpm i
 ```
 
-### Start Local Site
+### 启动本地站点
 
-You have finished setting up the dev environment and are ready to edit, use `pnpm` to start vitepress dev mode:
+以开发模式启动本地站点：
 ```ps
 pnpm docs:dev
 ```
 
-You should now see the wiki site served on your localhost. The site content **refreshes each time you make changes to any file and save**(`Ctrl+S`). To stop the local dev site, focus on the terminal and press `Ctrl+C` to terminate the localhost.
+打开终端里显示的网址即可查看站点。每次保存文件（`Ctrl+S`）后页面会自动刷新，但侧边栏不会：新增文章，修改文章的标题、日期，或编辑 `meta.json` 后，需要重启本地站点才能在侧边栏看到变化。
 
-## Wiki Layout
+要停止本地站点，在终端中按 `Ctrl+C`。
+
+## Wiki 目录结构
 
 + `.github`
 + `.vitepress`
-+ `articles` (English content)
++ `articles`（英文内容）
 + `diff`
 + `public`
-+ `zh/articles` (Chinese content)
-+ `ja/articles` (Japanese content)
-+ `<other files>`
++ `zh/articles`（中文内容）
++ `ja/articles`（日文内容）
++ `<其他文件>`
 
-Unless you are making changes to the wiki itself, including changing styles, modifying vue components, site configs, etc, the main folders you should care about are the `articles`, `zh/articles`, and `ja/articles` folders.
+写文章只需要用到 `articles`、`zh/articles` 和 `ja/articles` 三个文件夹。其他文件夹用于站点本身，例如样式、Vue 组件和站点配置。
 
-### Multi-Language Support
+### 多语言支持
 
-The wiki supports multiple languages, utilizing different folders to separate them based on the structure shown above. 
-* The root `articles` folder is dedicated exclusively to default **English** content. 
-* The `zh/articles` folder is for **Simplified Chinese** (简体中文) content.
-* The `ja/articles` folder is for **Japanese** (日本語) content.
+每种语言有各自的文件夹：
+* `articles` 存放**英文**内容，英文是默认语言。
+* `zh/articles` 存放**简体中文**内容。
+* `ja/articles` 存放**日文**（日本語）内容。
 
-For the site's language switching functionality to work correctly, **every `.md` article and `assets` file must exist across all language folders**, maintaining the exact same file name and directory structure. The only difference being the `zh/` or `ja/` prefix in the path.
+每篇 `.md` 文章和 `assets` 里的每个文件，都必须在三个文件夹中同时存在，并且文件名和目录结构相同。否则读者无法把该页面切换到缺少文件的语言。
 
-When you create a new article, please ensure you copy all your new files to the corresponding paths in both the `zh` and `ja` folders, even if the translation is not yet complete.
+新建文章时，即使翻译还没完成，也要把所有新文件复制到另外两个文件夹的对应路径。
 
-### Category
+### 分类
 
-Upon opening the `articles` folder, you'll notice folders with names prefixed by a numeric index followed by an underscore (`_`). These folders represent categories which is shown on the left, and the numbers indicate their sorting order.
+`articles` 下的第一层文件夹就是左侧边栏显示的分类。它们以 `数字_名称` 的形式命名，例如 `1_About Wiki`，数字决定排列顺序。名称里没有下划线（`_`）的文件夹不会出现在侧边栏。
 
-Articles should be placed within the appropriate category folder. If an existing category doesn't fit your article, feel free to create a new folder. The `uncategorized` folder should only be used temporarily and is not intended for actual storage.
+把文章放进合适的分类文件夹。如果没有合适的分类，可以新建一个文件夹。侧边栏默认显示去掉数字前缀的文件夹名，例如 `1_About Wiki` 显示为 `About Wiki`。要显示翻译后的名称，在该语言 `articles` 文件夹的 `meta.json` 里添加一项，键填完整的文件夹名，名称填在 `text` 字段里，例如 `"1_About Wiki": { "text": "关于 Wiki" }`。
 
-You can also create sub categories, by creating a sub folder under a category folder and place articles inside, note that sub categories do not use numeric prefix for sorting.
+要创建子分类，在分类文件夹里新建文件夹，再把文章放进去。子分类不需要数字前缀，翻译后的名称填在 `meta.json` 中所属分类的 `items` 字段里。
 
-![category](./assets/category.png)
+例如：
 
-### Article
+```txt
+articles/
+├─ 1_About Wiki/  (分类)
+│  ├─ assets/
+│  ├─ contributing.md
+│  └─ external_guides.md
+├─ 2_Getting Started/  (分类)
+│  ├─ Script Mods/  (子分类)
+│  │  ├─ assets/
+│  │  ├─ script_mod.md
+│  │  └─ ...
+│  ├─ assets/
+│  ├─ basic_mod.md
+│  └─ ...
+├─ 5_Elin API/  (分类)
+├─ 10_Source Sheets/  (分类)
+├─ ...
+└─ meta.json
+```
 
-Each article is a **Markdown** file (`.md`), but you can freely use **HTML** syntax in there too. To write a new article, create a file in the category folder and change its extension to `.md`.
+### 文章
+
+每篇文章是一个 Markdown 文件（`.md`）。写新文章时，在分类文件夹里新建一个扩展名为 `.md` 的文件，图片放在同级的 `assets` 文件夹里。
 
 ### Frontmatter
 
-You should always write frontmatter at the beginning, it contains the metadata about the article. Let's take the example of current page:
+Frontmatter 是文章的元数据，必须写在文件最开头，由若干 `key: value` 键值对组成，前后用三个连字符（`---`）包围。本页的 frontmatter 如下：
 ```md
 ---
-title: Contributing Guidelines
+title: 投稿指南
 author: DK
-description: Thanks for being a part of the modding community!
-date: 2024/11/26
+description: 如何为本 Wiki 撰写并提交文章。
+date: 2024/11/26 11:00
 tags: Wiki
 ---
 
-# Welcome to the Wiki!
-... normal content continues
+# 投稿指南
+... 后面是正文
 ```
 
-As you can see, frontmatter is surrounded by triple dashes (`---`), and they are just simple `key: value` pairs.
+`title` 是侧边栏里显示的名称，`description` 是首页文章列表里显示的摘要。`date` 决定文章在分类内的顺序，从旧到新排列。
 
-The keys are pretty much self-explanatory, there's one special note about the `tags`: you can assign multiple tags to one article by separating them with forward slash (`/`), like so:
+一篇文章可以有多个 `tags`（标签），用斜杠（`/`）分隔：
 ```md
 tags: Hello/Just a Thought/Okay
 ```
 
-And it would look like this:  
+显示效果如下：  
 <span class="elin-tag mr-1.5" v-for="(tag, index) in ['Hello', 'Just a Thought', 'Okay']" :key="index">{{ tag }}</span>
 
-### Formatting & Snippets
+### 格式与代码片段
 
-You can use **Markdown** and **HTML** syntax in the article, common ones including but not limited to:
+常用的 Markdown 和 HTML 语法有：
 ```md
-*italic*
-**bold**
-<u>underline</u>
-~~strikethrough~~
-[url text](https://google.com)
-![img caption](./image_name.png)
-![img caption](https://image_url)
+*斜体*
+**粗体**
+<u>下划线</u>
+~~删除线~~
+[链接文字](https://google.com)
+![图片说明](./assets/image_name.png)
+![图片说明](https://image_url)
 ```
 
-To write code snippets, use triple backtick blocks (\`\`\`) with syntax highlighting:
+代码片段用三个反引号（\`\`\`）包围，在开头的反引号后写上语言名称即可启用语法高亮：
 
 <<< ./assets/code_block.md#snippet
 
-There are more useful formattings, you can always check them out later:
+VitePress 还支持提示块、表格等更多格式：
 
-<LinkCard t="VitePress Markdown Extension" u="https://vitepress.dev/guide/markdown#markdown-extensions"/>
+<LinkCard t="VitePress Markdown 扩展" u="https://vitepress.dev/zh/guide/markdown#markdown-extensions"/>
 
-## Upload the Article
+## 上传文章
 
-🥳 Congrats! Now you have finished the write up and are satisfied with the result in your local dev site, you can use Git or GitHub desktop application to push the changes onto upstream. Once committed, the Wiki will automatically build itself and serve the latest content.
+1. 如果搭建了开发环境，运行 `pnpm docs:build`，确认站点能正常构建。链接指向不存在的页面时也会报错。
+2. 用 Git 或 GitHub Desktop 提交改动并推送。
+3. 如果你用的是 fork 或自己的分支，向 Wiki 仓库的 `master` 分支发起 pull request（合并请求）。
 
-Should any problem regarding the wiki occur, please reach me @freshcloth on Elona discord or via GitHub.
+改动进入 `master` 后，Wiki 会自动构建并发布最新内容。
 
-**Thank you for being a part of the modding community!**
+如果 Wiki 有任何问题，可以在 Elona Discord 上联系我 @freshcloth，或通过 GitHub 联系我。

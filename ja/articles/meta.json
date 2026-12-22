@@ -8,13 +8,13 @@
         "collapsed": false,
         "items": {
             "Script Mods": {
-                "text": "スクリプトMOD",
+                "text": "スクリプト Mod",
                 "collapsed": true
             }
         }
     },
     "3_Making A Source Sheet Mod WIP": {
-        "text": "ソースシートMODの作成",
+        "text": "ソースシート Mod の作成",
         "collapsed": true
     },
     "5_Elin API": {
@@ -32,11 +32,11 @@
         }
     },
     "15_Texture Mods": {
-        "text": "テクスチャMOD",
+        "text": "テクスチャ Mod",
         "collapsed": true
     },
     "20_Sound Mods": {
-        "text": "サウンドMOD",
+        "text": "サウンド Mod",
         "collapsed": true
     },
     "50_Patching": {
@@ -54,7 +54,7 @@
         }
     },
     "100_Mod Documentation": {
-        "text": "MODドキュメント",
+        "text": "Mod ドキュメント",
         "collapsed": true,
         "items": {
             "Custom Whatever Loader": {
@@ -96,7 +96,7 @@
                 "collapsed": true
             },
             "Mod Help": {
-                "text": "MODヘルプ",
+                "text": "Mod ヘルプ",
                 "collapsed": true
             },
             "Texture Expand": {

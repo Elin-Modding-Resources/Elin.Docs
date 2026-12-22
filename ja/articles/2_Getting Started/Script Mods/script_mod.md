@@ -1,56 +1,57 @@
 ---
-title: Setup Script Mod Project
+title: スクリプト Mod プロジェクトの作成
 author: DK
-description: How to setup a basic C# script project with Elin.
+description: Elin 用の基本的な C# スクリプトプロジェクトを作成する方法。
 date: 2024/11/26 12:01
 tags: Guide/Script
 ---
 
-# Script Mods
+# スクリプト Mod
 
-Script mods are class libraries written in C# and loaded into game by BepInEx loader. To make a script mod, you'd need the following tools:
+スクリプト Mod は C# で書かれたクラスライブラリで、BepInEx によってゲームに読み込まれます。作成には次のツールが必要です。
 
-## Code Editor/IDE
+## コードエディタ/IDE
+
+次の中から 1 つ選びます。
 
 + [Visual Studio Code](https://code.visualstudio.com/)
 + [Visual Studio](https://visualstudio.microsoft.com/)
-+ [JetBrain Rider(free now!)](https://www.jetbrains.com/rider/)
++ [JetBrains Rider](https://www.jetbrains.com/rider/)（非商用利用は無料）
 
-Pick your poison and make sure you have .NET development package installed for Visual Studio families.
+Mod をビルドするには [.NET SDK](https://dotnet.microsoft.com/download) も必要です。後述のプロジェクトテンプレートには、バージョン 10.0 以降が必要です。
 
-## Decompiler
+## デコンパイラ
 
-To modify game code, you'd need to know what to modify first. You'll want a .NET decompiler to browse the game source code. 
+ゲームのコードを変更するには、まず変更する箇所を見つける必要があります。.NET デコンパイラを使ってゲームのコードを調べてください。IDE に内蔵されたデコンパイル機能だけでは不十分なので、次のいずれかをインストールします。
 
-No, do not solely rely on your IDE's auto decompiling, use an actual decompiler from the following:
 + [ILSpy](https://github.com/icsharpcode/ILSpy/releases)
 + [dnSpyEx](https://github.com/dnSpyEx/dnSpy)
 + [dotPeek](https://www.jetbrains.com/decompiler/)
 
-If you are using dnSpyEx, don't forget to turn off metadata tokens and RVA display, you won't need those info.
+dnSpyEx を使う場合は、メタデータトークン（metadata token）と RVA の表示をオフにしてください。これらの情報は使いません。
 
-Simply open the `Elin/Elin_Data/Managed/Elin.dll` in the decompiler and load its dependencies, now you can freely browse game source code, search for constants, and analyze usages.
+デコンパイラで `Elin/Elin_Data/Managed/Elin.dll` を開き、`Elin.dll` が依存する DLL も同じフォルダから読み込みます。これで、ゲームのソースコードの閲覧、定数の検索、使用箇所の解析ができるようになります。
 
-## C# Project
+## C# プロジェクト
 
-If you are already familiar with C# and bepinex modding/Unity, you can skip to [Debugging](./debugging).
+C# と、BepInEx または Unity の Mod 開発に慣れている場合は、[プラグインのデバッグ](./debugging)まで読み飛ばしてかまいません。
 
-Please follow the instructions in the README:
+README に従ってテンプレートをインストールし、プロジェクトを作成してビルドします。
 
-<LinkCard t="Elin Plugin Template" u="https://github.com/gottyduke/Elin.Plugins/tree/master/PluginTemplate#readme"/>
+<LinkCard t="Elin プラグインテンプレート" u="https://github.com/gottyduke/Elin.Plugins/blob/master/PluginTemplate/README.ja.md"/>
 
-## Basic Plugin
+## 基本のプラグイン
 
-We are making a BepInEx plugin, the mod entry is as follows:
+スクリプト Mod は BepInEx プラグインです。エントリポイントは次のようになります。
 
 <<< ../assets/mod_entry.cs#plugin_snippet
 
-Here we chose the same Guid as mod ID in `package.xml`. This needs to be a unique identifier for your mod, so make it very unique.
+`Guid` は、ほかのどの Mod とも重複しない値にしてください。ここでは `package.xml` の Mod ID と同じ値を使っています。
 
-After building the project and launching the game, you should see the message in the log output, either via BepInEx console or `Player.log` at `%localappdata%low\Lafrontier\Elin\Player.log`.
+プロジェクトをビルドしてゲームを起動すると、コード内のメッセージが BepInEx コンソールと `%localappdata%low\Lafrontier\Elin\Player.log` に出力されます。コンソールはデフォルトでは無効です。
 
-::: details Enable BepInEx Console
-Open the BepInEx config file at `Elin\BepInEx\config\BepInEx.cfg` and change the following:
+::: details BepInEx コンソールを有効にする
+BepInEx の設定ファイル `Elin\BepInEx\config\BepInEx.cfg` を開き、次の箇所を変更します。
 ```ini
 [Logging.Console]
 
@@ -61,10 +62,10 @@ Enabled = true
 ```
 :::
 
-## Script Events
+## スクリプトイベント
 
-You can use the following methods to execute your code:
+次のメソッドをプラグインクラスに追加すると、ゲームの起動中にコードを実行できます。呼び出される順に並べています。
 
-+ `void Awake()`: Unity event, called immediately when the plugin is loaded. Most of the operations can be done here without any problem. 
-+ `void OnStartCore()`: Elin event, called when **all** plugins are loaded. This happens after `Awake`. Use this if you have any codes that may depend on other plugins/data.
-+ `void Start()` or `IEnumerator Start()`: Unity event, called after all data are loaded. This happens after `OnStartCore`. **Do not** load source sheets here and afterwards. 
++ `void Awake()`：Unity のイベント。プラグインが読み込まれるとすぐに呼び出されます。初期化処理のほとんどはここで行えます。
++ `void OnStartCore()`：Elin のイベント。**すべての**プラグインが読み込まれた後、ソースシートがインポートされる前に呼び出されます。ほかのプラグインに依存するコードはここに書きます。
++ `void Start()` または `IEnumerator Start()`：Unity のイベント。ゲーム本体とすべての Mod のソースシートがインポートされた後に呼び出されます。このイベント以降では、ソースシートを**読み込まないでください**。

@@ -1,40 +1,38 @@
 ---
-title: Part 3 - Transplanting enchantments
+title: パート 3 - エンチャントの移植
 author: Drakeny
-description: A Generalist guide on making mods - Part 3
+description: Mod 制作の汎用チュートリアル - パート 3
 date: 2024/12/10 12:13
 tags: Guide/General
 ---
 
-# Part 3 - Transplanting enchantments
+# パート 3 - エンチャントの移植
 
-Now that our Item and Crafting station are done, we might as well test them properly, we know that while crafting items, the enchantment of the ingredients are inherit by the resulting crafted item, but, maybe there are some restriction on what is inherited or not, so lets craft our gun using some seed with enchantments.
+クラフトしたアイテムは材料のエンチャントを引き継ぎますが、引き継げるエンチャントには制限があるかもしれません。エンチャントの付いた種で銃をクラフトして、確かめてみます。
 
 ::: tip
-For that I suggest relying on cheating to save time, in my case the two tools I use mostly are [YK Testing Tool](https://steamcommunity.com/sharedfiles/filedetails/?id=3365678112) and [Unity Explorer](https://steamcommunity.com/sharedfiles/filedetails/?id=3364902496&searchtext=unity), I'll leave how to use them for you to learn.
+材料はチートで用意すると時間を節約できます。私がよく使うツールは、[YK Testing Tool](https://steamcommunity.com/sharedfiles/filedetails/?id=3365678112) と [Unity Explorer](https://steamcommunity.com/sharedfiles/filedetails/?id=3364902496&searchtext=unity) の 2 つです。Unity Explorer を使うと、ゲームの実行中にオブジェクトの中身を調べられます。このパートの最後で使います。
 :::
 
-Lets go ahead and cheat ourselves the materials for our gene gun, also making sure that our seed does have a enchantment, I'll be using these:
+遺伝子銃の材料を用意し、種にエンチャントが付いていることを確認します。私は次の種を使います。
 ![](./Assets/seed.png)
 
-And by going over to our crafting table and imputing our desired ingredients we get...
+作業台で、材料をレシピに入れます。
 ![](./Assets/noenccraft.png)
 
-Nothing? Oh well, unfortunately, my suspicion about restrictions was right, not every enchantment is inherited. For you, it might not make sense to suspect these kinds of things, even though this one might be within reason to suspect. The reason I decided to test that right away was previous knowledge of the `Element` class. Let me show you: head over to your decompiler of choice or [Elin Decompiled](https://elin-modding-resources.github.io/Elin-Decompiled/) (courtesy of yours truly) and search for the `Element` class.
+完成品にエンチャントが付いていないので、すべてのエンチャントが引き継がれるわけではないとわかります。私は `Element` クラスを知っていたので、そうではないかと予想していました。使い慣れたデコンパイラか、私が公開している [Elin Decompiled](https://elin-modding-resources.github.io/Elin-Decompiled/) を開き、`Element` クラスを検索してください。プロパティの中に次のものがあります。
 
-In there, if we quickly go through its functions and properties, you'll find this:
+[IsFoodTrait](https://elin-modding-resources.github.io/Elin-Decompiled/classElement.html#a716329ae199c949c792979d0be1ffaec)
 
-[IsFoodTrait](https://elin-modding-resources.github.io/Elin-Decompiled/classElement.html#a4a285c3ae82445a9c479a5c77a7d2129)
+このプロパティを参照しているコードを読むと、クラフト時にこれらのエレメントが引き継がれるのは、完成品が食べ物、飲み物、種などの場合だけだとわかります。銃はツール（Tool）なので、何も引き継ぎません。
 
-Specific, isn't it? I won't make you do that, but if you read around things that reference it, it quickly becomes apparent that "foodTrait" elements only show up in foods (surprise, surprise).
+次は、アイテムがどこで、どのようにクラフトされるかを調べます。それがわかれば、パッチを当てられます。
 
-In any case, we would've found this out pretty quickly, and this knowledge alone does nothing for us right now (but it will in the future). What we need to do now is find where and how items are crafted and understand it so we can patch it.
+## 対象のメソッドを探す
 
-## Finding our target method
+クラフトウィンドウの「製作」（Craft）ボタンは、どこかでクラフトのコードを呼び出しているはずです。UI ウィンドウのクラスを探すときは、名前に「Layer」を含むクラスを検索します。今回は [`LayerCraft`](https://elin-modding-resources.github.io/Elin-Decompiled/classLayerCraft.html) です。続いて、ボタンが何を呼び出すかを調べます。
 
-We know exactly what possibly calls the crafting functions: the "Craft" button on the crafting window. To easily find UI element classes, you can just search for classes or files that have "Layer" in their name. Fortunately, searching for [`LayerCraft`](https://elin-modding-resources.github.io/Elin-Decompiled/classLayerCraft.html) lands us exactly where we wanted. Now it's a reading game—let's find out what our little button is calling.
-
-After a bit of reading we can safely assume its [OnClickCraft](https://elin-modding-resources.github.io/Elin-Decompiled/classLayerCraft.html#a209d122805d09c7b140dccc89c9d047f), quickly reading through it doesn't seems it directly calls any methods related to crafting, for now, let's keep going. Our next stop will be [RefreshProduct](https://elin-modding-resources.github.io/Elin-Decompiled/classLayerCraft.html#a2c6414e8cab7664c6aef5a050e70fff1), while following simple logic it doesn't seem to make sense but this method actually calls `recipe.Craft()`
+ボタンが呼び出すのは [OnClickCraft](https://elin-modding-resources.github.io/Elin-Decompiled/classLayerCraft.html#a209d122805d09c7b140dccc89c9d047f) です。このメソッドは直接クラフトするのではなく、`AI_UseCrafter` を作成してプレイヤーキャラクターに渡すだけです。この名前を覚えておき、クラスの残りの部分を見ていきます。[RefreshProduct](https://elin-modding-resources.github.io/Elin-Decompiled/classLayerCraft.html#a2c6414e8cab7664c6aef5a050e70fff1) は、名前からは想像しにくいものの、`recipe.Craft()` を呼び出しています。
 
 ```cs
 foreach (Recipe.Ingredient ingredient in recipe.ingredients)
@@ -52,7 +50,27 @@ if (thing.sockets != null)
 }
 ```
 
-Oh well, its what we have, let's follow it and investigate more, [`Recipe.Craft()`](https://elin-modding-resources.github.io/Elin-Decompiled/classRecipe.html#ac02871547f61b1b6ac605f8e32030463), couple of points to note here, this method is virtual and if we check what references this method you'll see `AI_UseCrafter.Run()`, remember that from `OnClickCraft` earlier? It seems we're on the right track. Time to test, a small postfix patch will give us our answers.
+そこから [`Recipe.Craft()`](https://elin-modding-resources.github.io/Elin-Decompiled/classRecipe.html#ac02871547f61b1b6ac605f8e32030463) をたどります。これは仮想メソッド（virtual、サブクラスでオーバーライドできるメソッド）です。参照元の 1 つに `AI_UseCrafter.Run()` があり、これは `OnClickCraft` に出てきた `AI_UseCrafter` と同じものです。方向は合っているので、小さな Postfix パッチ（元のメソッドの後に実行されるパッチ）で確かめます。
+
+パッチは、Harmony に適用を指示しなければ実行されません。プラグインクラスにまだその処理がなければ、`Awake()` に追加してください。以降のパッチでは static の `Log` も使うので、ここで設定しておきます。
+
+```cs
+[BepInPlugin("your.unique.modguid", "My Elin Mod", "1.0.0")]
+public class Plugin : BaseUnityPlugin
+{
+    internal static ManualLogSource Log; // using BepInEx.Logging; が必要
+
+    private void Awake()
+    {
+        Log = Logger;
+        new Harmony("your.unique.modguid").PatchAll(); // using HarmonyLib; が必要
+    }
+
+    // パート 2 の OnStartCore() はここに残す
+}
+```
+
+続いてパッチを追加します。
 
 ```cs
 [HarmonyPatch]
@@ -61,43 +79,45 @@ public class ItemCrafting
     [HarmonyPostfix, HarmonyPatch(typeof(Recipe), "Craft")]
     public static void Craft()
     {
-        Plugin.Log.LogMessage("We crafting boys!"); //This is BepInEx logger
+        Plugin.Log.LogMessage("We crafting boys!"); // BepInEx のロガー
     }
 }
 ```
 
-Build it, go in-game, craft our gun, check the console and you'll see... **nothing**. Well, not our expected outcome, but that's how things are, we have other options, one is them is very quick and easy, remember that `Craft()` is virtual? Let's take a look at it's overrides, it so happens that there is only one: [`RecipeCard.Craft`](https://elin-modding-resources.github.io/Elin-Decompiled/classRecipeCard.html#a90e5d744f49ca9e50e8912ef9fbd3f4c), we'll try with this one now:
+ビルドしてゲームで銃をクラフトし、BepInEx コンソールを確認しても、何も表示されません。`Craft()` は仮想メソッドなので、サブクラスがオーバーライドしている可能性があります。その場合、`Recipe` に当てたパッチは実行されません。オーバーライドは [`RecipeCard.Craft`](https://elin-modding-resources.github.io/Elin-Decompiled/classRecipeCard.html#a90e5d744f49ca9e50e8912ef9fbd3f4c) の 1 つだけです。`typeof(Recipe)` を `typeof(RecipeCard)` に変えて、もう一度試します。
 
 ![We Crafting boys!](./Assets/found.png)
 
-Target acquired! There it is, this is the method we want, we can now move on by first making sure that our item is really not inheriting our food enchantment and if not, then making sure it receives it.
+探していたのはこのメソッドです。次に、銃が本当にエンチャントを引き継いでいないことを確認し、そのうえで引き継ぐようにします。
 
 ::: info
-If you happen to be following along you might have noticed that `We crafting boys!` was triggered multiple times, for brevity I'll just spoil right away the reason: One of the logs is our actual item being crafted, the other logs are "ghost" items crafted to display on the crafting window, boring right? Took me a minute to figure out why that was happening.
+`We crafting boys!` は複数回出力されます。そのうち 1 回は、実際にクラフトされたアイテムによるものです。残りは、クラフトウィンドウでの表示用に作られる「ゴースト」アイテムによるものです。
 :::
 
-## Transplanting the enchantment
+## エンチャントを移植する
 
-Time to grab our `__result` and do some iterating...
+クラフトされたアイテムは `Craft()` の戻り値で、Harmony では `__result` として受け取れます。パッチの `[HarmonyPostfix, ...]` の行は残し、その下のメソッドを次のものに置き換えて、アイテムのすべてのエレメントをログに出力します。
 
 ```cs{1,5}
 public static void Craft(Thing __result)
 {
     foreach (int k in __result.elements.dict.Keys)
-        {
-            Plugin.Log.LogMessage("Key: " + k + " [Value]Element: " + __result.elements.dict[k].FullName);
-        }
+    {
+        Plugin.Log.LogMessage("Key: " + k + " [Value]Element: " + __result.elements.dict[k].FullName);
+    }
 }
 ```
 
-And that gives us:
+結果は次のとおりです。
 ![Confirmed](./Assets/notraitoncraft.png)
 
-Now that we've confirmed it really isn't there, we just add it. We'll take `List<Thing> ings` and iterate over it, and just to make sure we're only getting our seeds enchantments let's find out what `Trait` seeds have so we can filter them. We can easily find that out on the original SourceCard spreadsheet... Obviously enough seeds have the TraitSeed trait, who would've guessed... Okay, then we shall ignore anything that doesn't have `TraitSeed`, don't forget to log your way out of goofing up and lastly we transplant our so desired enchantment:
+エンチャントが含まれていないので、自分で追加します。材料は引数 `List<Thing> ings` に入っています。必要なのは種だけです。種の見分け方は、公式の SourceCard スプレッドシートの `trait` 列でわかります。種の特性は `Seed` で、コードでは `TraitSeed` クラスにあたります。`TraitSeed` を持たない材料は飛ばし、見つかった内容をログに出力してから、エンチャントを銃にコピーします。このメソッドはゲーム内のすべてのレシピで実行されるので、完成品が遺伝子銃でなければ最初に return します。
 
-```cs{1,3,5,13}
-public static void Craft(Thing __result, List<Thing> ings)
+```cs{1,3,7,15}
+public static void Craft(Thing __result, List<Thing> ings) // List には using System.Collections.Generic; が必要
 {
+    if (__result.id != "gene_gun") return;
+
     ings.ForEach(x =>
     {
         if (x.trait is not TraitSeed) return;
@@ -117,10 +137,10 @@ public static void Craft(Thing __result, List<Thing> ings)
 ```
 
 ![Correct](./Assets/rightenc.png)
-Right, that's the right ingredient, the right element and no errors. But...
+ログには正しい材料と正しいエレメントが表示され、エラーも出ていません。
 
 ![NoEnchant](./Assets/uinoenc.png)
-Our crafted gun still doesn't show its enchantment... But, inspecting our gun with Unity Explorer we can see that element 447 is there.
+クラフトした銃のツールチップには、まだエンチャントが表示されません。しかし、Unity Explorer で銃を調べると、エレメント 447 が入っていることを確認できます。
 ![inspecting gun](./Assets/ueinspect.png)
 
-Well that's good news, we can call our transplant a success, but that comes with bad news, we'll have to patch UI so that the enchantment shows up. Onto a bit of UI next.
+移植は成功です。残る作業は、エンチャントが表示されるように UI にパッチを当てることです。これは[パート 4](./part_4_fixing_ui) で行います。

@@ -1,66 +1,76 @@
 ---
-title: "Example: Succubus EXP"
+title: "Example: Succubus Potential"
 author: DK
-description: "Transpiler example: how to modify succubus exp gained from fucking."
+description: "Transpiler example: how to modify the potential a succubus gains from sleeping with others."
 date: 2024/11/27 02:01
 tags: Guide/Transpiler
 ---
 
-# Customizing Succubus EXP
+# Customizing Succubus Potential
 
-Say you want to customize the EXP gained from sleeping with others as a succubus, you locate the responsible method:
-```cs{8-14}
-// Elin, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
-// AI_Fuck
-internal static void <Finish>g__SuccubusExp|21_0(Chara c, Chara tg)
+Characters with the Moonlit Kin feat (element `1216`) gain temporary potential from sleeping with others. Say you want to customize the amount. This is the responsible method:
+```cs{9-11}
+// AI_Fuck.Finish()
+void SuccubusExp(Chara c, Chara tg)
 {
-	if (!c.HasElement(1216)) {
-		return;
-	}
-	foreach (Element item in tg.elements.ListBestAttributes()) {
-		if (c.elements.ValueWithoutLink(item.id) < item.ValueWithoutLink) {
-			c.elements.ModTempPotential(item.id, 1 + EClass.rnd(item.ValueWithoutLink - c.elements.ValueWithoutLink(item.id) / 5 + 1));
-			c.Say("succubus_exp", c, item.Name.ToLower());
-			break;
-		}
-	}
+    if (!c.HasElement(1216) || c.isDead) {
+        return;
+    }
+    foreach (Element item in tg.elements.ListBestAttributes()) {
+        if (c.elements.ValueWithoutLink(item.id) < item.ValueWithoutLink) {
+            c.elements.ModTempPotential(item.id, Mathf.Min(
+                EClass.rnd(item.ValueWithoutLink - c.elements.ValueWithoutLink(item.id) / 5), 
+                (variation == Variation.MotherMilk) ? 100 : 500));
+            c.Say("succubus_exp", c, item.Name.ToLower());
+            break;
+        }
+    }
 }
 ```
 
-The logic here is simple, we go through the target's best attributes and find one that's higher than ours, then gain said attribute's potential accordingly. 
+It goes through the target's attributes from highest to lowest, finds the first one that's higher than ours, then adds potential to that attribute.
+
+`SuccubusExp` is a local function declared inside `AI_Fuck.Finish()`. The compiler turns it into a separate method named `<Finish>g__SuccubusExp|30_1`.
 
 ## C#
 
-The final potential gained is calculated as follow:
+The potential gained is calculated as follows:
 ```cs:no-line-numbers
-1 + EClass.rnd(item.ValueWithoutLink - c.elements.ValueWithoutLink(item.id) / 5 + 1)
+Mathf.Min(
+    EClass.rnd(item.ValueWithoutLink - c.elements.ValueWithoutLink(item.id) / 5), 
+    (variation == Variation.MotherMilk) ? 100 : 500)
 ```
 
-So how do we multiply this value by an arbitrary amount? One may think to completely rewrite this method and modify the formula, or use one of other aforementioned workarounds.
+To multiply this value, you could rewrite the whole method with a modified formula. A transpiler only needs to insert one call.
 
 ## IL with C#
 
-Let's take a peek at this method's decompiled IL instructions, example with ILSpy:
-![il](../assets/il.png)
-
-Now you see a whole bunch of random things, don't worry, follow the comments and locate the following:
-```cs:no-line-numbers
-// truncated for brevity
-call int32 EClass::rnd(int32)
-add
-ldc.i4.0
-callvirt inst class Element ElementContainer::ModTempPotential(int32, int32, int32)
+The C# view of a decompiler only shows this method inside `Finish()`. To see its IL instructions in ILSpy, select `IL with C#` in the language list, expand `AI_Fuck`, then open the method whose name contains `g__SuccubusExp|`. Other members are omitted here:
+```txt:no-line-numbers{3}
+AI_Fuck
+  <Finish>g__StaminaCost|30_0(Chara, Chara) : int
+  <Finish>g__SuccubusExp|30_1(Chara, Chara) : void  // <- open this one
+  Finish() : void
+  ShouldAllyAttack(Chara) : bool
 ```
 
-As you can see, this is the call to `c.elements.ModTempPotential(int ele, int v, int threshMsg = 0)`, in this specific use case, the 1st argument will be `item.id`, the 2nd will be the actual value gained, the 3rd will be default value `0`.
+The part `g__SuccubusExp|` comes from the source code: `g__` marks a local function, and `SuccubusExp` is its name. The compiler assigns the numbers after `|`, and they can change when the game updates.
+
+Follow the C# comments and locate these instructions:
+```cs:no-line-numbers
+// truncated for brevity
+call int32 [UnityEngine.CoreModule]UnityEngine.Mathf::Min(int32, int32)
+ldc.i4.0
+callvirt instance class Element ElementContainer::ModTempPotential(int32, int32, int32)
+```
+
+This is the call to `c.elements.ModTempPotential(int ele, int v, int threshMsg = 0)`. Here the 1st argument is `item.id`, the 2nd is the value gained, and the 3rd is the default value `0`.
 
 ## Calling Convention
 
-We've found out where to the patch, now let's figure out the how.
+For more information about the calling convention, see the [Transpiler Walkthrough](../Transpiler%20101/transpiler_walkthrough#calling-convention).
 
-For more information about the calling convention, checkout the [Transpiler Walkthrough](../Transpiler%20101/transpiler_walkthrough).
-
-In this case, when the call to `ModTempPotential(int ele, int v, int threshMsg = 0)` happens, there are 4 arguments on the stack:
+When the call to `ModTempPotential(int ele, int v, int threshMsg = 0)` happens, there are 4 arguments on the stack:
 
 |index|name|type|value|
 |-|-|-|-|
@@ -69,24 +79,22 @@ In this case, when the call to `ModTempPotential(int ele, int v, int threshMsg =
 |1|ele|int32|`item.id`|
 |0|`this`|ElementContainer|`c.elements`|
 
-The IL line above the call is `ldc.i4.0`, it means **load constant 4-byte-int(int32) of 0**, which corresponds to the 3rd argument `int threshMsg = 0`.
+The IL line above the call is `ldc.i4.0`, it means **load constant 4-byte-int (int32) of 0**, which corresponds to the 3rd argument `int threshMsg = 0`.
 ```cs:no-line-numbers
-call int32 EClass::rnd(int32)
-add
+call int32 [UnityEngine.CoreModule]UnityEngine.Mathf::Min(int32, int32)
 ```
 
-Going up we see a call to `EClass.rnd()` and an `add` that adds the previous value to the number returned from `EClass.rnd()`, and the final result will be left on the stack, serving as our 2nd argument `int v`. 
+Going up we see the call to `Mathf.Min()`. Its return value is left on the stack as our 2nd argument `int v`.
 
-This is our target value, by modifying this value before it gets consumed by the `ModTempPotential()`, we can achieve the custom potential gain behaviour.
+This is our target value. We need to modify it before `ModTempPotential()` takes it off the stack.
 
 ## Solution
 
-We now know the calling convention, so the ideal way to solve this is inserting a call to our method that takes the original value, and returns a modified value.
+Insert a call to our own method, which takes the original value and returns a modified value.
 
 Our modified IL instructions would look like this:
 ```cs
-call int32 EClass::rnd(int32)
-add
+call int32 [UnityEngine.CoreModule]UnityEngine.Mathf::Min(int32, int32)
 // now v is on the stack top
 // <- insert a call here, v is consumed
 // return modified_v on the stack top
@@ -102,15 +110,18 @@ static int ModPotential(int original)
 ```
 
 ::: warning Static Method
-Remember to use static methods, so it does not require a hidden `this` argument.
+Remember to use a static method, so it does not require a hidden `this` argument.
 :::
 
 ## Implement
 
-First we declare a basic **`Transpiler`** patch:
+First we declare a basic **`Transpiler`** patch. `TargetMethod()` finds the target by the fragment `g__SuccubusExp|`, so the patch still finds it when the numbers change:
 ```cs
 // in a patch class
-[HarmonyPatch(typeof(AI_Fuck), "<Finish>g__SuccubusExp|21_0")]
+internal static MethodInfo TargetMethod() => AccessTools
+    .GetDeclaredMethods(typeof(AI_Fuck))
+    .Single(m => m.Name.Contains("g__SuccubusExp|"));
+
 internal static IEnumerable<CodeInstruction> Transpiler(
     IEnumerable<CodeInstruction> instructions)
 {
@@ -119,40 +130,47 @@ internal static IEnumerable<CodeInstruction> Transpiler(
 }
 ```
 
+The patch class needs `[HarmonyPatch]`, but this attribute does not name a target method, because `TargetMethod()` already provides it.
+
+::: warning No Match or Several Matches
+`Single()` requires exactly one match. If no method matches, it throws `Sequence contains no matching element`. If several methods match, it throws `Sequence contains more than one matching element`. In both cases this patch class is not applied, and `PatchAll()` stops without applying the patch classes after it. Check the current methods in your decompiler, then change the condition.
+
+`Single()` needs `using System.Linq;`.
+:::
+
 ### Match 
 
-We already know where in the IL instructions to patch, so we use a `CodeMatcher` to locate the line:
+We already know where to patch, so we use a `CodeMatcher` to locate the line. `Mathf.Min` has several overloads, so `AccessTools.Method` also needs the parameter types:
 ```cs
 return new CodeMatcher(instructions)
     .MatchEndForward( // [!code focus]
         new CodeMatch(OpCodes.Call, AccessTools.Method( // [!code focus]
-            typeof(EClass), // [!code focus]
-            nameof(EClass.rnd))), // [!code focus] 
-        new CodeMatch(OpCodes.Add), // [!code focus]
+            typeof(Mathf), // [!code focus]
+            nameof(Mathf.Min), // [!code focus]
+            [typeof(int), typeof(int)])), // [!code focus]
         new CodeMatch(OpCodes.Ldc_I4_0)) // [!code focus]
     .InstructionEnumeration();
 ```
 
 This is a match for:
 ```cs
-call int32 EClass::rnd(int32)
-add
+call int32 [UnityEngine.CoreModule]UnityEngine.Mathf::Min(int32, int32)
 ldc.i4.0
 ```
 
-`MatchEndForward()` will set the current IL cursor at the line `ldc.i4.0`.
+`MatchEndForward()` sets the cursor at the line `ldc.i4.0`.
 
 ### Call
 
-After matching, we can now insert a call before the line `ldc.i4.0`, so we can return the modified value as 2nd argument(`int v`) before the 3rd argument gets pushed onto the stack.
+After matching, we insert a call before the line `ldc.i4.0`. It changes the 2nd argument (`int v`) before the 3rd argument gets pushed onto the stack.
 
 ```cs
 return new CodeMatcher(instructions)
     .MatchEndForward(
         new CodeMatch(OpCodes.Call, AccessTools.Method(
-            typeof(EClass),
-            nameof(EClass.rnd))),
-        new CodeMatch(OpCodes.Add),
+            typeof(Mathf),
+            nameof(Mathf.Min),
+            [typeof(int), typeof(int)])),
         new CodeMatch(OpCodes.Ldc_I4_0))
     .InsertAndAdvance( // [!code focus]
         Transpilers.EmitDelegate(ModPotential)) // [!code focus]
@@ -165,7 +183,7 @@ internal static int ModPotential(int original)  // [!code focus]
 }  // [!code focus]
 ```
 
-`Transpilers.EmitDelegate(func)` is a helper for writing call instruction, and also supports delegates.
+`Transpilers.EmitDelegate(func)` is a helper that creates the call instruction. It also accepts lambdas.
 
 ::: details Another Way to Write CodeInstruction.Call 
 ```cs
@@ -175,31 +193,36 @@ new CodeInstruction(OpCodes.Call, AccessTools.Method(
 ```
 :::
 
-## Voilà
+## Complete Patch
 
-The complete patch:
 ```cs
-// in a patch class
-[HarmonyPatch(typeof(AI_Fuck), "<Finish>g__SuccubusExp|21_0")]
-internal static IEnumerable<CodeInstruction> Transpiler(
-    IEnumerable<CodeInstruction> instructions)
+[HarmonyPatch]
+internal class SuccubusPotentialPatch
 {
-    return new CodeMatcher(instructions)
-        .MatchEndForward(
-            new CodeMatch(OpCodes.Call, AccessTools.Method(
-                typeof(EClass),
-                nameof(EClass.rnd))),
-            new CodeMatch(OpCodes.Add),
-            new CodeMatch(OpCodes.Ldc_I4_0))
-        .InsertAndAdvance(
-            Transpilers.EmitDelegate(ModPotential))
-        .InstructionEnumeration();
-}
+    internal static MethodInfo TargetMethod() => AccessTools
+        .GetDeclaredMethods(typeof(AI_Fuck))
+        .Single(m => m.Name.Contains("g__SuccubusExp|"));
 
-internal static int ModPotential(int original) 
-{
-    return original * 2;
+    internal static IEnumerable<CodeInstruction> Transpiler(
+        IEnumerable<CodeInstruction> instructions)
+    {
+        return new CodeMatcher(instructions)
+            .MatchEndForward(
+                new CodeMatch(OpCodes.Call, AccessTools.Method(
+                    typeof(Mathf),
+                    nameof(Mathf.Min),
+                    [typeof(int), typeof(int)])),
+                new CodeMatch(OpCodes.Ldc_I4_0))
+            .InsertAndAdvance(
+                Transpilers.EmitDelegate(ModPotential))
+            .InstructionEnumeration();
+    }
+
+    internal static int ModPotential(int original) 
+    {
+        return original * 2;
+    }
 }
 ```
 
-That's it! You may now customize succubus exp gained from fucking people.
+The potential gained is now doubled. Change `ModPotential()` to use your own formula. The game caps the temporary potential of each attribute at `1000`.

@@ -1,63 +1,55 @@
 ---
 title: Basic Elin Sheet Modding and You
 author: Han
-description: A short Tutorial for creating basic Elin Source Sheet Based Mods.
+description: A short tutorial for creating basic Elin mods with source sheets.
 date: 2026/06/11 00:00
 tags: Guide/General
 ---
 
 # Introduction
 
-No coding necessary for most mods in Elin!
+Most Elin mods need no coding.
 
-By creating a [Mod Package](./basic_mod) with the necessary files and using formatted xlsx files, you can add all kinds of things into Elin.
+By creating a [Mod Package](./basic_mod) and filling out xlsx files in the right format, you can add characters, items and many other things to Elin.
 
-For details on how to fill out the xlsx files, please refer to the `Source Sheets` section in the Menu.
-
-::: details Principle Overview
-+ The `package.xml` and `preview.jpg` inside the mod package allow Elin to load your mod and display a cover image. Naturally, this requires the mod package to be placed in the correct file path.
-+ The formatted xlsx files add SourceData into the game.
-:::
+This page covers how to set up the files. For what to write in each column, see the `Source Sheets` section in the Menu.
 
 ## Example Mod Setup
 
-The complete folder structure is shown below, but you can omit any folders you don't use, except for the mod folder itself (Mod Package), `package.xml`, and `preview.jpg`:
+The complete folder structure is shown below. The mod folder itself (Mod Package), `package.xml` and `preview.jpg` are required. Leave out any other folder you don't use:
 
 ![img](./assets/mod_package_layout.png)
 
-The **LangMod** folder contains subfolders named after language codes. However, to get started you only need to use one of them: either `EN` or `JP`. 
+The **LangMod** folder contains subfolders named after language codes. To get started you only need one of them, either `EN` or `JP`.
 
-Inside the language code folder you choose, place your mod data — for example, an xlsx file. This xlsx file will act as your Source Sheet.
+Put your xlsx files directly in the language folder you choose. These are your Source Sheets. Keep all of them in the same language folder, because the game reads Source Sheets from only one.
 
 ## Source Sheets
 
-Checkout the official Elin Sources on the nav bar dropdown:
+The official Elin sheets are in the **Sources** dropdown on the nav bar:
 
 ![img](./assets/elin_sources.png)
 
-::: details Can't find it?
-If your screen is small or your zoom level is too high, this button might be hidden. Click the hamburger menu (three horizontal lines) to find the **Sources**.
+::: details If you can't find it
+If your screen is small or your zoom level is too high, this button might be hidden. Click the hamburger menu (three horizontal lines) to find **Sources**.
 ![](./assets/hamburger_menu.png)
 :::
 
-Here you will find all of the Source Sheets uploaded by the developer for modders to reference.
+These files are uploaded by the developer for modders to reference. Each file contains multiple sheets, listed at the bottom when you open it.
 
-Ensure you have a method to read and write xlsx files. They are the standard XML based spreadsheets.
-The most common methods to work with this kind of file is Microsoft Excel. Other options would include LibreOffice Calc or Google Sheets.
+::: warning Do not copy official data rows
+Do not keep official data rows in your own Source Sheet. A row with the same `id` replaces the official one.
+:::
 
-The Drive has multiple Source Files broken down into categories. Each category contains multiple sheets. When you open one of the files, at the bottom you can see the Source Sheets included.
-Make sure the name of these sheets line up with one of the original sheet names (e.g. Chara, Race, Job.)
+You need a program that can edit xlsx files, such as Microsoft Excel, LibreOffice Calc or Google Sheets.
 
-When making your own Source Sheet file, you need to make sure the format is correct.
-You can have a single Source.xlsx file for your entire mod that has a variety of sheets inside it.
-
-Add new sheets as needed (Click the + button) and rename them (Right click) at the bottom to match the original Source Sheets.
+Create an xlsx file for your mod. Add new sheets as needed (click the + button) and rename them at the bottom (right click), so that each name matches an official sheet name, such as `Chara`, `Race` or `Job`.
 
 |Excel|LibreOffice|
 |-|-|
 |![](./assets/0_ExcelSheets.png)|![](./assets/1_LibreOfficeCalc.png)|
 
-Supported `SourceData` are: 
+Supported sheets for game data (`SourceData`):
 ```txt:no-line-numbers
 Chara, CharaText, Tactics, Race, Job, Hobby
 Thing, ThingV, Food, Recipe, SpawnList, Category, Collectible, KeyItem
@@ -65,76 +57,77 @@ Element, Calc, Stat, Check, Faction, Religion, Zone, ZoneAffix, Quest, Area, Hom
 GlobalTile, Block, Floor, Obj, Deco, CellEffect, Material
 ```
 
-Supported `SourceLang` are: 
+Supported sheets for text (`SourceLang`):
 ```txt:no-line-numbers
 General, Game, List, Word, Note
 ```
 
-Note that this the **sheet name**, not the file name.
+These are **sheet names**, not file names. Sheets with any other name are skipped.
 
-For organizing purposes:
+You can choose the file name yourself, such as `MyMod.xlsx`. Use English letters and digits. The game skips files whose name starts with `.` or contains `~`.
 
-+ You may put all these sheets into a single xlsx file.
-+ You may also split the sheets into multiple xlsx files.
+You may put all sheets into a single xlsx file, or split them into multiple xlsx files.
 
 ## Data Rows
 
-All Source Sheets data rows should start on the 4th Row. (Exception of dialog.xlsx, but we'll go over that later)  
-+ **1st row** is the header, containing what each column represents. Don't change this.  
-+ **2nd row** is the type, containing what type each column should be.  
-+ **3rd row** is the default value for that column.  
-+ **4th row** is where you can start filling it out with what you want to mod into the game.
-
-When you set up your sheets, you should go to the original sheets and copy the first 3 rows into your own Sheet. Make sure you get the whole row.
+In your own sheet, copy the first 3 rows from the official sheet of the same name. Make sure you copy the whole rows.
 ![](./assets/3_CopyHeaderRows.png)
+
++ **1st row** is the header, which names each column. Don't change this.  
++ **2nd row** is the type of value each column takes.  
++ **3rd row** is the default value, used when you leave a cell in that column empty.  
++ **4th row** is where your own data starts.
+
+Do not leave an empty row between data rows. The game stops reading a sheet at the first row whose first column is empty.
+
+`dialog.xlsx` is not a Source Sheet, and its data starts on the 5th row. See [Chara](../10_Source%20Sheets/character) for how to use it.
 
 ## Quick Summary
 
 ### Lang
-- The Language files. It's a bit hard to explain this, but these are the words that you the player will see, from in the logs, to UI elements, everything.
-Modders who plan on adding extensive new content should get used to this file, but you likely do not need to do too much here if you are aren't planning to code.
+- The text that players see, from the log to UI elements. If you aren't planning to code, you likely do not need to do much here. Modders who plan to add extensive new content should get used to this file.
 
 ### SourceCard
 - Thing - Items.
-- ThingV - Furniture Variations of items.
-- Food - Food Items and their stats.
-- Recipe - Crafting Recipes.
-- SpawnList - Spawn lists for either shop inventories or what monsters spawn in which areas.
-- Category - Item Categories.
-- Collectible - Junk items, mostly for decoration, or quests.
-- KeyItem - Key Items.
+- [ThingV](../10_Source%20Sheets/thingv) - Variants of existing items, such as furniture variants.
+- Food - Food items and their stats.
+- Recipe - Crafting recipes.
+- SpawnList - Lists of what shops stock and which monsters spawn in which areas.
+- Category - Item categories.
+- Collectible - Junk items, mostly for decoration or quests.
+- KeyItem - Key items.
 
 ### SourceChara
-- Chara - Character entries.
-- CharaText - Barks (Popup).Sometimes you want the character to banter/bark at certain conditions. The barks pop up above character's head in a speech bubble.
-- Tactics - Combat AI. Weights on what kind of action each tactic style would take in a given turn.
-- Race - Character Races.
-- Job - Character Jobs. Can be referred to as Classes as well.
-- Hobby - Character Hobbies, the one each character has at least two of.
+- Chara - Characters.
+- CharaText - Lines that pop up in a speech bubble above a character's head in certain situations, such as when entering combat.
+- Tactics - Combat AI. Weights that decide which actions each tactic style takes in a turn.
+- Race - Character races.
+- Job - Character jobs, also called classes.
+- Hobby - Hobbies and work of characters. Each character has at least one of each.
 
 ### SourceGame
-- Element - Basically all the Attributes/Skills/Feats/Spells/Abilities are housed here.
-- Calc - Dice calculation for various spells or abilities.
-- Stat - Conditions, like Buffs and Debuffs.
-- Check - Don't worry about this.
+- Element - Attributes, skills, feats, spells and abilities.
+- Calc - Dice calculation for spells and abilities.
+- Stat - Conditions, such as buffs and debuffs.
+- Check - Skill check settings. You can ignore this sheet.
 - Faction - Factions of the game. This part is heavily hardcoded.
 - Religion - Religions of the game.
 - Zone - Zone data.
-- ZoneAffix - For random nefias, adds a prefix adjective.
-- Quest - Quest Data like descriptions, who is the quest giver, what is the quest name.
-- Area - Possible room designations.
-- HomeResource - Various stats of a Zone.
+- ZoneAffix - Adjectives added to the names of random Nefias.
+- Quest - Quest data, such as the name, description and quest giver.
+- Area - Possible room types.
+- HomeResource - Stats of a home base.
 - Research - Licenses and rewards.
-- Person - Drama actors that are defined explicitly. It's not mandatory to use.
+- Person - Drama actors that are defined explicitly. Optional.
 
 ### SourceBlock
-- GlobalTile - Tiles used on the world map, pointing to what zone they should spawn when you enter it. This does not include prefab locations (e.g. cities, dungeons, nefias)
-- Block - Blocks, Walls, Roofs, Stairs. For building with.
-- Floor - Floor data. Self explanatory.
-- Obj - Object data.
+- GlobalTile - Tiles used on the world map, and the kind of zone you enter from them. This does not include locations placed on the map, such as cities, dungeons and Nefias.
+- Block - Blocks, walls, roofs and stairs for building.
+- Floor - Floors.
+- Obj - Objects.
 - Deco - Decoration tiles (wall/floor decorations).
-- CellEffect - Extra effects applied to the tile.
-- Material - What materials are made available in the game.
+- CellEffect - Extra effects applied to a tile.
+- Material - Materials available in the game.
 
 Column references: [Tile](/articles/10_Source%20Sheets/tile) for Block / Floor / Obj / Deco / CellEffect, [Material](/articles/10_Source%20Sheets/material) for materials.
 
@@ -142,17 +135,17 @@ Column references: [Tile](/articles/10_Source%20Sheets/tile) for Block / Floor /
 
 ### Before You Begin
 
-In source sheets, multi-language support is provided through columns that control localized text.
-
-Let's first understand some basics, taking a column group like `name_JP` and `name` as an example:
-+ The column with the `_JP` suffix in the group is the Japanese column.
+In source sheets, text columns come in pairs, one for each language. Take `name_JP` and `name` as an example:
++ The column with the `_JP` suffix is the Japanese column.
 + The column without a suffix is the English column, but it can also be used as the translation column.
 
 ### Example
 
 Taking Chinese (`CN`) as an example, create a `CN` folder.
-1. Fill out your source sheet in either the `EN` or `JP` folder, and then copy it to the `CN` folder. For detailed instructions on filling out source sheets, please refer to the `Source Sheets` section in the main menu.
-2. Start translating your source sheet. Do not modify the Japanese columns; instead, translate the "translation columns" (the ones without suffixes mentioned above) into your target language.
-3. Afterward, export it as a `SourceLocalization.json` translation file and delete the source sheet in the `CN` folder. For details on how to export the `json`, see the [Translation](../10_Source%20Sheets/localization) page. 
 
-Alternatively, you can export the `SourceLocalization.json` file first and translate it directly within the `json` file. For details, see the [Translation](../10_Source%20Sheets/localization) page. 
+1. Fill out your source sheet in either the `EN` or `JP` folder, and then copy it to the `CN` folder. Copy your own source sheet, not the official one.
+2. Translate the columns without a suffix that have a `_JP` partner. Do not change the header, the Japanese columns or any other columns, even if they contain English words. Those are data.
+3. If the `CN` folder already has a `SourceLocalization.json`, exit the game, back the file up and delete it. Otherwise the texts already in it are kept and your translations in the sheet are not exported.
+4. Export the result as a `SourceLocalization.json` translation file, then delete the source sheet in the `CN` folder. For how to export the `json`, see the [Translation](../10_Source%20Sheets/localization) page.
+
+Alternatively, you can export the `SourceLocalization.json` file first and translate it directly in the `json` file.

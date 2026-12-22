@@ -1,21 +1,21 @@
 ---
 title: Scripting
 author: DK
-description: Plugins.Scripting 与运行时 C# 编译
+description: 在游戏运行时编译并执行 C# 代码
 date: 2026/6/2 19:00
 tags: API/Scripting/C#
 ---
 
 # Plugins.Scripting
 
-`Elin/Elin_Data/Managed/Plugins.Scripting.dll`
+用 `EScript` 类可以在游戏运行时编译并执行 C# 代码。要在插件里调用它，请引用 `Elin/Elin_Data/Managed/Plugins.Scripting.dll`。插件模板已经引用了它。
 
-该程序集包含 `EScript` 类及其 API 定义，用于运行时 C# 脚本与编译，基于 [Roslyn 编译器 5.3.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp.Scripting/5.3.0)。
+编译器是 [Roslyn 5.3.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp.Scripting/5.3.0)，包含在内置的 Elin Modding Kit 里。插件的 `Awake()` 和 `OnStartCore()` 运行时，编译器还没有就绪，此时调用 `EvaluateAsCsharp` 和 `Compile` 会抛出 `EScriptDisabledException`，请在 `Start()` 或之后调用。`EScript.IsScriptingAvailable` 表示编译器是否就绪。
 
 ## 运行时规格
 
 + C# 语言版本：14
-+ 默认引用：当前程序域
++ 默认引用：游戏和模组已加载的所有程序集
 + 默认命名空间：
   + `System`
   + `System.Collections`
@@ -39,7 +39,7 @@ tags: API/Scripting/C#
 
 ## 脚本编写
 
-C# 脚本既可以是完整的语法代码，也可以是顶层语句。以下写法均有效：
+脚本可以是单个表达式、顶层语句，也可以是带 `using` 和类定义的代码。最后一个表达式的值就是执行结果。
 
 ::: code-group
 
@@ -48,11 +48,11 @@ var i = 100; return i << 5;
 ```
 
 ```cs [直接执行]
-EClass._map.FindChara("tinymita").MakeAlly()
+EClass._map.FindChara("putty").MakeAlly()
 ```
 
 ```cs [完整语法]
-using SomeLib;
+using System.Globalization;
 
 public class A(string thingy) 
 {
@@ -69,12 +69,12 @@ new A("somethingy").MakeThingy()
 
 ### 控制台
 
-你可以在控制台中直接执行 C# 代码：
+从 `Esc` > `其他` > `控制台` 打开游戏内控制台，用下面的命令执行 C# 代码：
 ```
 cs.eval <在此输入代码>
 ```
 
-脚本也可以通过完整路径或相对路径加载，相对路径支持 `Elin` 游戏目录或任意模组的 `Exec` 文件夹。
+要执行脚本文件，填完整路径，或相对于 `Elin` 游戏目录、已启用模组的 `Exec` 文件夹的路径。`.cs` 可以省略。
 ```
 cs.file D:/MyScript/DoStuff.cs
 cs.file exporters/DoStuff
@@ -85,25 +85,30 @@ cs.file exporters/DoStuff
 ```cs
 string EScript.EvaluateScript(string script)
 ```
-执行脚本并返回格式化后的结果。该方法不缓存脚本，每次调用都会重新编译。
+执行脚本，并把结果作为格式化后的文字返回。脚本出错时，返回的文字以 `(err)` 开头。每次调用都会重新编译脚本。
 
 ```cs
-object? EScript.EvaluateAsCsharp(this string script, 
-                                 object? globals = null,
-                                 string useState = null, 
-                                 bool useCache = true, 
-                                 bool throwOnError = false)
+object EScript.EvaluateAsCsharp(this string script,
+                                object globals = null,
+                                string useState = null,
+                                bool useCache = true,
+                                bool throwOnError = false)
 ```
-执行脚本并返回实际返回值。
+执行脚本，并返回脚本的实际返回值。
 
-+ `globals`：一个对象，其所有公共字段可在脚本中直接访问。
-+ `useState`：已存在的脚本状态 ID（需先用控制台命令 `cs.state push <id>` 创建）。该状态是一个特殊的全局对象，提供 `Script["key"]` 索引器用于在多次执行间持久化数据。传入未注册的 ID 时，每次调用都会得到一个一次性的临时状态，数据不会保留。
-+ `useCache`：缓存编译后的脚本，后续相同脚本可跳过编译以提升性能（重启游戏后失效）。
-+ `throwOnError`：当脚本存在编译错误时抛出 `EScriptCompilationException`。
++ `globals`：一个对象，它的公共字段和公共属性会传给脚本。在脚本里用 `Script["名称"]` 读取，并转换成对应的类型。
++ `useState`：脚本状态的 id，需先用控制台命令 `cs.state push <id>` 创建。脚本存进 `Script["key"]` 的值会保留在该状态里，供后续调用使用。省略时使用最近一次 push 的状态。没有 push 过状态或 id 不存在时，每次调用都使用临时状态，数据不会保留。
++ `useCache`：把编译后的脚本保留在内存里，重启游戏之前不再重复编译相同的脚本。
++ `throwOnError`：脚本有编译错误时抛出 `EScriptCompilationException`。设为 `false` 时，编译错误仍会抛出异常，但类型是 Roslyn 的 `CompilationErrorException`。
+
+```cs
+// 42
+var result = "(int)Script[\"count\"] * 2".EvaluateAsCsharp(new { count = 21 });
+```
 
 ## 提交
 
-`EScriptSubmission` 是一种用于持久化脚本的专用 API，首次创建开销较大，但当脚本内容未变化时执行速度更快，且支持跨游戏重启。
+`EScriptSubmission` 会把编译后的脚本保存到磁盘。首次编译较慢。之后只要脚本内容不变，就直接加载已保存的结果，重启游戏后也一样。
 
 ### 提交组
 
@@ -111,16 +116,16 @@ object? EScript.EvaluateAsCsharp(this string script,
 EScriptSubmission EScriptSubmission.Create(string submissionKey)
 ```
 
-提交组按 `submissionKey` 把所有脚本归到一起，例如在 Drama 剧情表的脚本中，每张 Drama 表都会分配到一个唯一的提交组。
+创建一个提交组，已有相同 key 的提交组时直接返回它。`submissionKey` 也是保存编译结果的文件夹名，所以要用不与其他模组重复、且能作为文件夹名的 key。例如，每张剧情表都有自己的提交组。
 
 ### 编译
 
 ```cs
 Func<T, object> EScriptSubmission.Compile<T>(string script)
 ```
-编译或从该提交组中加载一个脚本调用委托。若脚本已存在于提交组中，则会直接使用已有缓存，而非重新编译。
+在提交组上调用。返回执行脚本的委托，提交组里还没有该脚本时才会编译。脚本有编译错误时抛出 `EScriptCompilationException`。
 
-+ `T`：全局对象的类型。
++ `T`：全局对象的类型，必须是公共类。脚本里可以直接用名称访问它的公共成员。
 
 ### 执行
 
@@ -129,6 +134,9 @@ Func<T, object> EScriptSubmission.Compile<T>(string script)
 public class CustomScriptState : EScriptState {
     public int somethingy = 1000;
 }
+
+// 创建提交组
+var batch = EScriptSubmission.Create("my_mod");
 // 创建 runner
 var runner = batch.Compile<CustomScriptState>("Debug.Log(somethingy)");
 // 执行
@@ -140,28 +148,28 @@ runner(new CustomScriptState());
 ```cs
 void EScriptSubmission.Remove(string submissionKey)
 ```
-删除一个提交组。
+删除一个提交组和它保存的脚本。
 
 ```cs
 string EScriptSubmission.ListAllSubmissions()
 ```
-获取所有提交组的列表。
+返回所有已保存的提交组的 key，每行一个。
 
 ## IScriptProvider
 
-后端 API 提供了对 Roslyn 编译功能的更底层访问。
+`IScriptProvider` 是编译器本身的接口。可以用它编译整个程序集，也可以实现它来换用自己的编译器。
 
 ### 当前实现
 
 ```cs
 IScriptProvider EScript.ScriptProvider { get; }
 ```
-获取当前实现，通常为 Elin Modding Kit 内置的 Roslyn 编译器。
+获取当前实现，通常是 Elin Modding Kit 里的 Roslyn 编译器。
 
 ```cs
 void EScript.SetProvider(IScriptProvider provider = null)
 ```
-设置新的实现，或传入 `null` 以禁用。
+设置新的实现。传入 `null` 会禁用脚本功能。
 
 ### API
 

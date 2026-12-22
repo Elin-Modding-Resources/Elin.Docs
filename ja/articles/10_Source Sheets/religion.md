@@ -10,55 +10,88 @@ tags: SourceSheet/Religion
 
 <LinkCard t="SourceGame/Religion" u="https://docs.google.com/spreadsheets/d/16-LkHtVqjuN9U0rripjBn-nYwyqqSGg_" />
 
-ソーステーブルを作成する際は、必ず公式行から最初の3行をコピーし、4行目以降にデータを入力してください。列の順序は変更しないでください。
+**ソースシートを作成するときは、必ず公式シートの最初の 3 行をそのままコピーし、4 行目からデータを入力してください。**
 
-::: warning CWL旧フォーマット
-CWLフォーマットはWikiから削除されました。CWL仕様のModも `cwl_xxx#minor#cannot` のような形式で引き続き互換性がありますが、新形式への移行をお勧めします。
+::: details 列、空行、空セルについて
+**公式のヘッダー行は、行全体をそのままコピーしてください。** 足りない列は空の値で埋められ、Player.log に `#source ill-format` の警告が出力されます。列の順序が入れ替わっている場合は、ヘッダー名で対応付けられます。
+
+**`id` が空の行があると、シートの読み込みはそこで終わります。** それ以降の行は警告なしですべて無視されるので、データの区切りに空行を使わないでください。
+
+**空のセルには 3 行目のデフォルト値が使われます。** `type` は `Faction`、`tax` は `100`、`relation` は `50` です。
+
+自分のシートの 3 行目を書き換えると、そのシートのすべての行のデフォルト値を設定できます。
 :::
 
-## テーブル説明
+::: tip 古い Mod
+Custom Whatever Loader（CWL）の旧形式で作られた信仰は、CWL がなくても読み込まれます。`cwl_xxx#minor#cannot` のような ID、`tag` 列に `godArtifact` や `godAbility` と並べて書いた信仰 ID、`religion_elements.json` ファイル、`religion_offerings.json` ファイルが使えます。新しい信仰には、このページの形式を使ってください。
+:::
 
-|列名|タイプ|説明|
+## シートの列
+
+|列|タイプ|説明|
 |-|-|-|
-|id|string|カスタム信仰のIDは **custom** で始める必要があります（例：**custom_spaghettigod**）|
-|name_JP|string|日本語表示名|
-|name|string|英語表示名。その他の言語については [`SourceLocalization`](./localization) を使用してください|
-|name2_JP|string[]|領域名・略称（日本語）|
-|name2|string[]|領域名・略称（英語）|
-|type|string|表示分類のみ：ファクション一覧/ログで `("sub_" + type)` の言語エントリとして表示されます。信仰がカスタム扱いになるかは id のプレフィックス（`custom`）で決まり、カスタム信仰は常に `ReligionCustom` としてインスタンス化されます——この列で C# クラスを選ぶことはできません。カスタム `Religion` サブクラスは `RegisterCustomReligion` によるコード登録が必要です|
-|idMaterial|string|祭壇のマテリアルエイリアス|
-|faith|string|未使用|
-|domain|string|未使用|
-|tax|int|信仰税のパーセンテージ。空欄なら `100`|
-|relation|int|初期関係値。空欄なら `50`|
-|elements|elements|キャラクターに付与する信仰エレメントボーナス。`エレメントエイリアス/値` 形式|
-|cat_offer|string[]|供物のカテゴリ|
-|rewards|string[]|贈り物レベル1と2の報酬|
-|textType_JP|string|アバタータイプ（日本語）|
-|textType|string|アバタータイプ（英語）|
-|textAvatar|string|アバター情報|
-|detail_JP|string|詳細（日本語）|
-|detail|string|詳細（英語）|
-|textBenefit_JP|string|祝福情報（日本語）|
-|textBenefit|string|祝福情報（英語）|
-|textPet_JP|string|神寵情報（日本語）|
-|textPet|string|神寵情報（英語）|
+|id|テキスト|信仰の一意の ID です。`custom_spaghettigod` のように、必ず `custom` で始めてください。そうしないと、信仰はゲームに追加されません。|
+|name_JP|テキスト|日本語の表示名です。|
+|name|テキスト|英語の表示名です。他の言語には [SourceLocalization.json](./localization) を使います。|
+|name2_JP|テキスト[]|日本語の領域名と略称です。|
+|name2|テキスト[]|英語の領域名と略称です（例：`Wind,Lulwy`）。両方とも記入してください。片方しかないと、足りないほうが必要になったときにエラーになります。|
+|type|テキスト|`Religion` と書きます。目に見える効果はありません。|
+|idMaterial|テキスト|祭壇の素材の alias です。|
+|faith|テキスト|使われません。|
+|domain|テキスト|使われません。|
+|tax|整数|ポリシー「信仰税」を有効にしているとき、この神を信仰する住人が納める税の割合（%）です。|
+|relation|整数|ジャーナルに「人類との関係」として表示される値です。|
+|elements|エレメント|信者が得るボーナスです。`エレメントの alias/値` の形式で書きます。信仰心が上がると、ボーナスも大きくなります。|
+|cat_offer|テキスト[]|この神が受け取る供物のカテゴリです。Category シートの ID を書きます。サブカテゴリも対象になります。|
+|rewards|テキスト[]|神からの贈り物です。プレイヤーが祈ったときに授かります。1 つ目の値は仲間になるキャラクターの Chara ID で、15 以上の信仰心が必要です。2 つ目の値は Thing ID で、30 以上の信仰心が必要です。複数のアイテムは `\|` で区切ります（例：`black_angel,shirt_wind\|windbow`）。贈り物のない神では空欄にします。|
+|textType_JP|テキスト|日本語の神の種類です。|
+|textType|テキスト|英語の神の種類です（例：`God`、`Goddess`）。一部のメッセージでも使われます。|
+|textAvatar|テキスト|「化身」の項目に表示されるテキストです（例：`176cm 52kg`）。|
+|detail_JP|テキスト|日本語の説明です。|
+|detail|テキスト|英語の説明です。|
+|textBenefit_JP|テキスト|日本語の恩恵の説明です。|
+|textBenefit|テキスト|英語の恩恵の説明です。プレイヤーが祭壇で入信するときに表示されます。|
+|textPet_JP|テキスト|使われません。|
+|textPet|テキスト|使われません。|
 
-## 肖像
+カスタム信仰には、すべて C# クラスの `ReligionCustom` が使われます。独自のサブクラスを使うには、スクリプト Mod で、ソースシートがインポートされた後に登録します。
 
-信仰用のカスタム肖像を作成する場合、**Texture** フォルダに **.png** 画像を配置してください。ファイル名は信仰IDと一致させる必要があります（例：**custom_spaghettigod.png**）。
+```cs
+using BepInEx;
+
+[BepInPlugin("author.spaghetti", "Spaghetti God", "1.0.0")]
+public class SpaghettiPlugin : BaseUnityPlugin {
+	void Awake() {
+		BaseModManager.SubscribeEvent(EVENT.SourceImported, () => {
+			if (ModUtil.TryGetContent<CustomReligionContent>("Religion/custom_spaghettigod", out var content)) {
+				content.RegisterCustomReligion(new ReligionSpaghetti());
+			}
+		});
+	}
+}
+
+public class ReligionSpaghetti : ReligionCustom {
+	// ここで Religion のメンバーをオーバーライドします
+}
+```
+
+`custom_spaghettigod` は自分の信仰 ID に置き換えてください。イベントの詳細は、[ModUtil とイベント](../5_Elin%20API/modutil)を参照してください。
+
+## ポートレート
+
+信仰にポートレートを付けるには（省略可）、信仰 ID と同じ名前の .png 画像を **Texture** フォルダの直下に置きます（例：`custom_spaghettigod.png`）。画像は 150×200 ピクセルに拡大縮小されます。
 
 ![](./assets/religion_portrait.png)
 
-## 神会話
+## 神のセリフ
 
-`LangMod/**/Data` フォルダに配置する `god_talk.xlsx` テーブルは神のセリフを提供します。無くても信仰自体は正常に機能しますが、神の会話が空になります。ゲーム本体のテーブルを参考にしてください：**Elin/Package/_Elona/Lang/EN/Data/god_talk.xlsx**。
+神のセリフは `LangMod/**/Data/god_talk.xlsx` に書きます。ヘッダー行には `id` と自分の信仰 ID を、`id` 列にはセリフの話題を書きます。2 行目は読み飛ばされるので、話題は 3 行目から書いてください。`id` 列は、Elin 本体のシート `<ElinGamePath>/Package/_Elona/Lang/JP/Data/god_talk.xlsx` からコピーします。`<ElinGamePath>` は [Elin のインストール先フォルダ](../2_Getting%20Started/basic_mod)です。1 つのセルに複数の行を書くと、その中の 1 行がランダムに選ばれます。このシートがなくても信仰は機能しますが、神は何も話しません。
 
 ![](./assets/god_talk.png)
 
 ## 信仰データ
 
-`LangMod/**/Data/` フォルダに `religion_data.json` という名前のシンプルなJSONファイルを提供することで、補足的な信仰データを定義できます。
+信仰のその他の設定は、`LangMod/**/Data/` フォルダに置く `religion_data.json` という JSON ファイルに書きます。
 ```json
 {
     "custom_spaghettigod": {
@@ -87,37 +120,37 @@ CWLフォーマットはWikiから削除されました。CWL仕様のModも `cw
         }
     },
     "custom_example_religion2": {
-        data...
+        "CanJoin": false
     }
 }
 ```
 
-* `CanJoin`
-  その信仰に加入可能かどうか。
-  デフォルト値：`true`
-* `IsMinorGod`
-  マイナー神かどうか。
-  デフォルト値：`false`
-* `NoPunish`
-  信仰を離脱する際にペナルティを適用しないかどうか。
-  デフォルト値：`false`
-* `NoPunishTakeover`
-  乗っ取り時にペナルティを適用しないかどうか。
-  デフォルト値：`false`
-* `Artifacts`
-  神器として扱うアイテムIDのリスト。`godArtifact,religion_id` タグ規約を使用するCWL Modは自動的に追加されます。
-* `Elements`
-  その信仰がアクティブな場合にのみ神器に適用されるエレメントエイリアスのリスト。`religion_elements.json` の旧規約を使用するCWL Modは自動的に追加されます。
-* `GodAbilities`
-  神の能力として扱われるエレメントエイリアスのリスト。発動時に `ability` タイプの神会話がトリガーされます。トリガーには、そのエレメント行の tag に `godAbility` が含まれている必要があります。`godAbility,religion_id` の旧タグ規約を使用するCWL Modは自動的に追加されます。
-* `OfferingMtp`
-  特定のアイテムIDに対する供物倍率の上書き。`religion_offerings.json` の旧規約を使用するCWL Modは自動的に追加されます。
-* `OfferingValue`
-  特定のアイテムIDに対する供物価値の上書き。算術式を使用します。
-  パラメータ：`base`（ゲーム本体がアイテムの重量/カテゴリから算出する基本供物価値）、`lv`（アイテムレベル）、`rarity`（アイテムレアリティ）
-* 任意のフィールドを省略してデフォルト値を使用できます。
+省略したフィールドには、デフォルト値が使われます。
 
+* `CanJoin`  
+  プレイヤーが祭壇でこの信仰に入信できるかどうかです。入信できない信仰は、ランダムな祭壇には選ばれません。  
+  デフォルト値：`true`  
+* `IsMinorGod`  
+  マイナー神かどうかです。マイナー神は、ジャーナルの信仰一覧に表示されず、ランダムな祭壇にも選ばれません。  
+  デフォルト値：`false`  
+* `NoPunish`  
+  `true` にすると、プレイヤーがこの信仰を離れても罰を受けません。  
+  デフォルト値：`false`  
+* `NoPunishTakeover`  
+  `true` にすると、他の神の信者がこの信仰の祭壇の乗っ取りに失敗しても、罰を受けません。  
+  デフォルト値：`false`  
+* `Artifacts`  
+  この信仰の神器の Thing ID です。`rewards` に書いた贈り物のアイテムもここに書き、[Thing](./thing) シートでそれぞれに `godArtifact` タグを付けてください。  
+* `Elements`  
+  これらの神器に付いたエンチャントのうち、プレイヤーの勢力のメンバー全員に効果があるものの alias です。プレイヤーがこの神を信仰している間だけ有効です。この効果は、神がアイテムを授けたときか、祭壇でアイテムを作り直したときに設定されます。自分で生成したアイテムにはありません。`DV`、`PV`、`HIT`、`DMG`、`penetration` は、ここに書いても効果がありません。  
+* `GodAbilities`  
+  この神に属するアビリティの alias です。[Element](./element) シートの alias を書きます。アビリティを使うと、神が `ability` の話題のセリフを話します。Element シートの行には `godAbility` タグも必要です。  
+* `OfferingMtp`  
+  特定の Thing ID のアイテムに適用される、供物の価値の倍率です。ここに書いたアイテムは、カテゴリが `cat_offer` になくても受け取ってもらえます。`_meat`、`meat_marble`、`deadbody`、`dattamono` には倍率が適用されないので、`OfferingValue` を使ってください。  
+* `OfferingValue`  
+  特定の Thing ID のアイテムの、供物としての価値です。算術式で書きます。計算結果は、スタック全体の価値になります。ここに書いたアイテムも、カテゴリが `cat_offer` になくても受け取ってもらえます。  
+  引数：`base`（スタック全体の本来の供物の価値。この神が本来受け取らないアイテムでは `0`）、`lv`（アイテムのレベル）、`rarity`（レアリティ 1 段階につき 100。「普通」は `0`、「高品質」は `100`、「特別製」は `400`）  
 
 ## 神の加護
 
-エレメントシートを使用して、オプションで神の加護フィートを含めることができます。`featGod_` + `信仰ID` + `1` の形式で名前を付けてください（例：`featGod_custom_spaghettigod1`）。[SourceElement](./element) シートを参照し、`featGod_element1` などの組み込みの加護をコピーして、それを基に行を修正してください。
+信仰には、信者全員が得る加護のフィートを追加できます（省略可）。[Element](./element) シートで、`featGod_element1` など Elin 本体の加護をコピーして書き換えます。新しい `id` を付け、`alias` は `featGod_` + 信仰 ID + `1` にします（例：`featGod_custom_spaghettigod1`）。

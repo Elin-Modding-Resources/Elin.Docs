@@ -1,81 +1,81 @@
 ---
 title: Chara
 author: DK
-description: How to make new Chara sheet.
+description: How to fill in the Chara sheet.
 date: 2026/5/2 03:00
 tags: SourceSheet/Chara
 ---
 
 # Chara Sheet
 
-<LinkCard t="SourceChara" u="https://docs.google.com/spreadsheets/d/1CJqsXFF2FLlpPz710oCpNFYF4W_5yoVn/edit?gid=1953808581#gid=1953808581" />
+<LinkCard t="SourceChara" u="https://docs.google.com/spreadsheets/d/1CJqsXFF2FLlpPz710oCpNFYF4W_5yoVn/edit?gid=381811303#gid=381811303" />
 
 **When making source sheets, you must copy the first 3 rows of the official source sheet completely and start your data at the 4th row.**
 
 ::: details About columns, empty rows and empty cells
-**Missing columns are filled with empty values.** The game logs a `#source ill-format` warning (visible in Player.log) and keeps loading. Reordered columns are re-mapped by header name automatically. Still, copy the whole official header row as-is; it avoids both paths entirely.
+**Copy the whole official header row as-is.** Missing columns are filled with empty values, and the game logs a `#source ill-format` warning in Player.log. Reordered columns are matched by header name.
 
-**A row with an empty `id` aborts the rest of the sheet**: every row after it is skipped, with no warning. Do not use blank rows to group your data unless you intend to.
+**A row with an empty `id` ends the sheet.** Every row after it is skipped without a warning, so do not separate your data with blank rows.
 
-**An empty cell is not an empty value**: the game falls back to the default on row 3. `race` defaults to `norland`, `job` to `none`, `category` to `chara`, `_idRenderData` to `chara`, `LV` to `1`, `chance` to `100`, `tiles` and `colorMod` to `0`.
+**An empty cell takes the default value from row 3**: `norland` for `race`, `none` for `job`, `chara` for `category` and `_idRenderData`, `1` for `LV`, `100` for `chance`, `0` for `tiles` and `colorMod`.
 
-You can change the defaults on row 3 to apply them to all other rows.
+You can change row 3 of your own sheet to set defaults for all of its rows.
 :::
 
 ## Sheet Columns
 
 |Column|Type|Description|
 |-|-|-|
-|id|string|The most important cell of an entry that distinguishes it from everything else on the Chara sheet. If the ID matches a vanilla entry's or another mod's entry's ID, the last sheet to load will override the others. This value cannot contain spaces; use snake_case if needed, e.g. `mymod_chara_yajyuu_senpai`.|
-|_id|integer|Used for sorting purposes in creature codex, can be any numeric value. This does not have to be unique.|
-|name_JP|string|The Chara's in-game display name in Japanese.|
-|name|string|The Chara's in-game display name in English. Other languages use SourceLocalization.json. |
-|aka_JP|string|The Chara's in-game alias/title in Japanese.|
-|aka|string|The Chara's in-game alias/title in English. Other languages use SourceLocalization.json. |
-| idActor | string[] | Controls whether the Chara uses PCC-part rendering. Example: `pcc,unique,jure` loads PCC parts from `pcc/unique/jure`. |
-| sort | int | Unused in SourceChara. |
-| size | int[] | Tile dimensions occupied by the Chara; usually empty. Example: `2,2` makes the Chara occupy 2×2 tiles and prevents shoving. |
-| _idRenderData | string | Controls sprite sheet referencing. `chara`/`chara_L`... uses tile IDs from `tiles` with textures in **Texture Replace** (limited slots, can be overridden). `@chara` uses same-ID texture from **Texture** (**mandatory** for modded Chara). Leaving this blank does not mean "no render data": it falls back to the row-3 default `chara`, i.e. the tile-sheet mode, which is why a modded Chara without `@chara` shows the wrong sprite. |
-| tiles | int[] | Tile IDs for sprite sheet, or [skinset](../15_Texture%20Mods/skins) for modded Chara. |
-| tiles_snow | int[] | Replacement tile sequence when on snowy maps. Modded Chara use [variation](../15_Texture%20Mods/variation) instead. |
-| colorMod | integer | Color saturation modifier. Currently mainly used with `100`, allowing grayscale sprites to inherit `mainElement` color. `0` means no tinting. |
-| components | string[] | Unused in SourceChara. |
-| defMat | string | Default corpse material, selected from the alias column of the Material sub-sheet within SourceBlock. Leave it empty to use Race's default material. |
-| LV | integer | Chara "Danger Level"; affects spawn threshold by map danger, selection cost (slave master/animal tamer), and base stat generation from race/job characteristics. |
-| chance | integer | Modifier for map spawn chance (and possibly sale lists). Default `100`. |
-| quality | integer | Rarity tier; a blank cell counts as `0`. **When making a mod, pick between `0`, `3` and `4` only.** `0`: regular. `3`: Named Monster (name displayed with `《》` around it; fertilized eggs hatch into the same species). `4`: Unique Character (name displayed with `『』` around it; fertilized eggs hatch only into chickens; never spawned a second time when a map is regenerated). Neither `3` nor `4` can be captured with a monster ball or tamed, but both can still be recruited through affinity. Any non-`0` value keeps the Chara out of random rosters such as the recruit list, hunting quest targets and the slave merchant, and it is never promoted to a random legendary boss. The intermediate `1` and `2` are the tiers the game hands out on its own at spawn time (by `2` the Chara is already uncapturable and its name is shown with `『』`); writing them into the sheet only switches that randomness off, so leave them alone. Not required for custom adventurers. |
-| hostility | string | Temperament toward player/allies/bystanders. Accepts `Enemy` / `Neutral` / `Friend` / `Ally`; hostile is spelled `Enemy`, not `Hostile`. Blank is treated as `Enemy`. `Neutral`: does not attack unless attacked. `Friend`: attacks anyone hostile to Friend units, and turns on the player and their allies once provoked. |
-| biome | string | Restricts random spawning to a single biome. Set it and the Chara only appears in the matching biome; leave it blank for no restriction. This is a **yes/no filter, not a weight**. Write the biome name (`Water`, `Sand`, `Plain`, …); it is **case-sensitive**. |
-| tag | string[] | Serves two purposes: **behavior tags** (bare words) and **spawn settings** (parameterized, see below). Behavior tags come from a fixed list and must be spelled exactly, **case included**. See the [Behavior Tags](#behavior-tags) section and the sections that follow it. |
-| trait | string[] | The Chara's trait, mapping to a `Trait*` C# class (omit the `Trait` prefix). If your Chara is an adventurer, read the [Adventurer](#adventurer) section. **This column can hold several entries, but only the first one takes effect**; the rest are silently ignored. |
-| race | string | Select from the Race ID column of SourceRace. A blank cell defaults to `norland`, so a Chara left without a race is a norland. |
-| job | string | Select from the Job ID column of SourceJob; default is `none`. This defines your character's class (job). |
-| tactics | string | Overrides default tactics of assigned job. |
-| aiIdle | string | How the Chara moves while idle. Left blank, it has a small chance to wander each turn; `stand` stops the wandering; `root` additionally stops it from following its owner or catching up with the party leader. **Must be lowercase**: `Stand` does not apply, the Chara wanders as usual, and nothing is reported. |
-| aiParam | int[] | Three values: preferred enemy distance, per-turn reposition chance to that distance, and (rarely used) bonus chance to reposition again. |
-| actCombat | string[] | Active abilities/spells usable in combat, selected from SourceElement entries and comma-separated. Add `/N` for fixed use chance. For buffs, add `/pt` to target whole party (ally state only). Example: `ActThrowPotion/30,SpWeakness,SpSpeedDown,SpWisdom/50/pt`. Default chance is 100. |
-| mainElement | string[] | Primary elemental affinity: `Fire`, `Cold`, `Lightning`, `Darkness`, `Mind`, `Nether`, `Nerve`, `Sound`, `Chaos`, `Poison`, `Holy`, `Cut`, `Acid`, `Impact`. You may list several, comma-separated; the game picks one at random, weighted by the Chara's `LV` against each element's `eleP`. Add `/N` to set the element level (default `10`), e.g. `Poison/80`. The value is looked up as `ele` + the name (`Fire` → `eleFire`) in SourceElement's alias column, so a typo throws on spawn. |
-| elements | string | Passives, such as feats/enchantments, selected from SourceElement entries and comma-separated. Add `/N` for level/value where applicable. `0` or negative can modify inherited race elements. Examples: `invisibility/1` enables, `invisibility/0` disables inherited; `antidote/-30` makes meat poisonous, `antidote/30` cures poison or offsets racial `-30`. |
-| equip | string | Overrides the randomized job equipment template. Blank follows the job (the `equip` column on the Job sheet); `none` skips equipment generation entirely. Only three values actually do anything, and they are **case-sensitive** and lowercase: `archer` (bow/crossbow), `inquisitor` and `gunner` (gun). A non-empty value also triggers equipment generation on its own, even when the race's EQ is empty. |
-| loot | string[] | Extra drops (Thing/ThingV IDs), comma-separated, **each one must carry `/N`**; leaving it out is an error. `N` is per **mille**: below 1000 it is the chance to drop one (`medal/500` = 50%), 1000 and above always drops, with `N / 1000` as the guaranteed count and the remainder as the per-mille chance of one extra (`medal/3000` = always 3; `medal/2500` = 2, plus 50% for a third). Nothing drops for PC-faction charas or in user-made zones. |
-| category | string | Most entries use default `chara`. |
-| filter | string[] | Unused in SourceChara. |
-| gachaFilter | string[] | Decides whether this Chara can be drawn from the gacha. **This column accepts only two values: `resident` and `livestock`** (both may be listed). The gacha's own category is a separate thing: drawing citizens requires `resident`, drawing livestock requires `livestock`, and drawing uniques requires `resident` **and** a `quality` of `4`. There is no `Unique` or `default` filter value. |
-| tone | string | **This column is read in and then never used**, so filling it in has no effect. The tone that actually applies is the 5th segment of `bio`. |
-| actIdle | string[] | Out-of-combat behavior. Comma-separate several and the game picks one at random each time. Values: `readBook`, `buffMage` / `buffThief` / `buffGuildWatch` / `buffHealer`, `torture_snail` / `janitor` / `cast`, `bartender`, `baker`, `butcher`, `banker`, `fisher`|
-| lightData | string | The color emitted from light. It works for Chara too; vanilla uses `wisp`, `wisp_bright` and `fireplace` here. |
-| idExtra | string | Extra renderdata. Also works for Chara (vanilla: `deep_jellyfish`). |
-| bio | string | Slash-separated values (no spaces): `gender` (`m`/`f`/`n`), `age`, `height`, `weight`, `tone` from `chara_tone.xlsx`, `talk` from `chara_talk.xlsx`. Example: `f/51044/152/46/friendly\|私\|あなた`. Optional segments may only be dropped **from the tail**; see [The bio Column](#the-bio-column). |
-| faith | string | Fixed religion. Setting this prevents changing religion in game. |
-| works | string[] | Select from the alias column of SourceHobby. |
-| hobbies | string[] | Select from the alias column of SourceHobby. |
-| idText | string | Links to an entry in `CharaText` sheet. For the bubbles that appear above a character's head, see the [Barks (Popup)](#barks-popup) section. |
-| moveAnime | string | Move animation type. `hop` or blank. |
-| factory | string[] | Unused in SourceChara. |
-| components | string[] | Unused in SourceChara; this is a duplicate column. When a sheet has two columns of the same name, the **later** one wins. |
-| recruitItems | string[] | Special recruit dialog items, only used by mani right now. |
-| detail_JP | string | Unused in SourceChara; can be used for notes. |
-| detail | string | Unused in SourceChara; can be used for notes. |
+|id|string|Unique ID of the Chara. If it matches the ID of a base game entry or another mod's entry, the last sheet to load replaces the others. Do not use spaces; use snake_case instead, e.g. `mymod_chara_yajyuu_senpai`.|
+|_id|int|Sort value in the creature codex. Can be any integer and does not have to be unique.|
+|name_JP|string|In-game name in Japanese.|
+|name|string|In-game name in English. Other languages use [SourceLocalization.json](./localization).|
+|aka_JP|string|In-game alias/title in Japanese.|
+|aka|string|In-game alias/title in English. Other languages use [SourceLocalization.json](./localization).|
+|idActor|string[]|Fill this in only if the Chara is drawn with [PCC parts](../15_Texture%20Mods/pcc). `pcc` picks random parts. `pcc,unique,jure` uses the body `pcc_body_jure` from `Actor/PCC/unique`.|
+|sort|int|Unused in SourceChara.|
+|size|int[]|Tiles occupied by the Chara. Usually blank, which means one tile. `2,2` occupies 2×2 tiles. A Chara with a `size` cannot be pushed, and can only be recruited if `recruitItems` is filled in.|
+|_idRenderData|string|Where the sprite comes from. `@chara` uses the texture with the same ID in the **Texture** folder; a modded Chara with its own texture **must** use it. `chara`, `chara_L` and so on use the tile from `tiles` in the game's sprite sheets, which can be changed through **Texture Replace** (limited slots, and another mod may replace the same tile). Blank falls back to `chara`, so a modded Chara without `@chara` shows the wrong sprite.|
+|tiles|int[]|Tile IDs in the sprite sheet, or the [skinset](../15_Texture%20Mods/variation#chara-skinsets) of a modded Chara.|
+|tiles_snow|int[]|Tile IDs used on snowy maps. A modded Chara uses a [variation](../15_Texture%20Mods/variation) instead.|
+|colorMod|int|Color saturation modifier. Mainly used with `100`, which lets a grayscale sprite take the color of `mainElement`. `0` means no tinting.|
+|components|string[]|Unused in SourceChara.|
+|defMat|string|Material of the Chara, and of its corpse when the corpse is not meat. Select from the alias column of the Material sheet in SourceBlock. Blank uses the material of the race.|
+|LV|int|Chara "Danger Level". Affects the danger level at which the Chara can spawn, the cost of hiring or buying it, and the base stats generated from its race and job.|
+|chance|int|Weight in random spawns and in the lists of slave masters and animal tamers. Default `100`. `0` keeps the Chara out of all of these.|
+|quality|int|Rarity tier; blank counts as `0`. **Use only `0`, `3` or `4`.** `0`: regular. `3`: named monster. The name is shown in `《》`, and fertilized eggs hatch into the same species. `4`: unique character. The name is shown in `『』`, fertilized eggs hatch into chickens, and it is not spawned a second time when a map is regenerated. `3` and `4` cannot be captured with a monster ball or tamed, but can still be recruited through affinity. Any value other than `0` keeps the Chara out of the recruit list, hunting quest targets and the lists of slave masters and animal tamers, and removes the small chance of it spawning as a stronger Legendary version. `1` and `2` are tiers the game assigns by itself during play. Custom adventurers can leave this blank.|
+|hostility|string|Attitude toward the player, allies and bystanders: `Enemy`, `Neutral`, `Friend` or `Ally`. Blank counts as `Enemy`. Any other value, such as `Hostile`, causes an exception when the Chara is created. `Neutral`: does not attack unless attacked. `Friend`: attacks anyone hostile to Friend units, and turns on the player and their allies once provoked.|
+|biome|string|Has no effect in the base game's biomes. The game checks this column only in a biome without a spawn list, and every base game biome has one. Use [spawn filter tags](#the-other-kind-of-tag-spawn-filters) instead.|
+|tag|string[]|Takes [behavior tags](#behavior-tags) (bare words) and [spawn settings](#spawn-setting) (with parentheses). Tags are **case-sensitive**.|
+|trait|string[]|The Chara's trait, a `Trait*` C# class written without the `Trait` prefix. **Only the first entry takes effect**; the rest are ignored without a warning. A misspelled name gives an ordinary Chara trait, also without a warning. For adventurers, see [Adventurer](#adventurer).|
+|race|string|Select from the ID column of SourceRace. Blank or an unknown ID gives `norland`.|
+|job|string|Select from the ID column of SourceJob. Blank or an unknown ID gives `none`.|
+|tactics|string|Combat tactics. Select from the ID column of the Tactics sheet. Blank uses the tactics with the same ID as the Chara, then those of its job, then `predator`. An unknown ID causes an exception.|
+|aiIdle|string|How the Chara moves while idle. Blank: has a small chance to wander each turn. `stand`: does not wander. `root`: does not wander, and does not follow its owner or the party leader. **Must be lowercase**; any other spelling counts as blank, without a warning.|
+|aiParam|int[]|Three values: preferred distance from the enemy, chance per turn to move to that distance, and chance to move a second time (default `100`, rarely used). The first two come from the tactics if left out.|
+|actCombat|string[]|Abilities and spells used in combat, from the alias column of SourceElement, comma-separated. Add `/N` for the use chance (default `100`). To cast a buff on the whole party, add `/pt` after the chance (only when the Chara is an ally). Example: `ActThrowPotion/30,SpWeakness,SpSpeedDown,SpWisdom/50/pt`. The game drops an unknown entry and reports a mod error.|
+|mainElement|string[]|Main element: `Fire`, `Cold`, `Lightning`, `Darkness`, `Mind`, `Nether`, `Nerve`, `Sound`, `Chaos`, `Poison`, `Holy`, `Cut`, `Acid`, `Impact`, `Magic`, `Ether`, `Void`. Add `/N` to set the element level (default `10`), e.g. `Poison/80`. You may list several, comma-separated; the game picks one at random and raises the Chara's level for stronger elements. **A misspelled element causes an exception when the Chara is created.**|
+|elements|string|Passives such as feats and enchantments, from the alias column of SourceElement, comma-separated. Add `/N` for the level or value (default `1`). Values are **added** to those of the race and job, so use a negative value to cancel an inherited one; `0` does nothing. Examples: `invisibility/1` makes the Chara invisible; `antidote/-30` makes its meat poisonous; `antidote/30` makes the meat cure poison, or offsets a racial `-30`. A misspelled entry has no effect; Player.log shows `#element not found`.|
+|equip|string|Replaces the equipment template of the job (the `equip` column of the Job sheet). Blank uses the job's. `none` generates no equipment. `archer` adds a bow or crossbow, and `inquisitor` or `gunner` adds a gun. Any other value, such as `warrior`, adds no ranged weapon. Values are **case-sensitive**. A Chara with a value here gets equipment even when the race's `EQ` column is empty.|
+|loot|string[]|Extra drops (Thing or ThingV IDs), comma-separated. **Every entry needs `/N`**; an entry without it causes an error when the Chara dies. `N` is per mille. Below 1000, it is the chance to drop one: `medal/500` is 50%. From 1000 up, `N / 1000` items always drop and the remainder is the chance of one more: `medal/3000` is always 3, and `medal/2500` is 2 with a 50% chance of a third. Nothing drops from Charas in the player's faction or in user maps.|
+|category|string|Leave blank to use the default `chara`.|
+|filter|string[]|Unused in SourceChara.|
+|gachaFilter|string[]|Lets the gacha draw this Chara. Accepts only `resident` and `livestock`; both may be listed. The citizen gacha needs `resident`, the livestock gacha needs `livestock`, and the unique gacha needs `resident` and a `quality` of `4`.|
+|tone|string|Has no effect. Set the tone in the 5th segment of `bio`.|
+|actIdle|string[]|Out-of-combat behavior. If you list several, comma-separated, the game picks one at random each time. Values: `readBook`, `buffMage`, `buffThief`, `buffGuildWatch`, `buffHealer`, `torture_snail`, `janitor`, `cast`, `bartender`, `baker`, `butcher`, `banker`, `fisher`.|
+|lightData|string|Color of the light the Chara emits. The base game uses `wisp`, `wisp_bright` and `fireplace` on Charas.|
+|idExtra|string|Extra render data. The base game uses `deep_jellyfish` on a Chara.|
+|bio|string|Slash-separated values without spaces: `gender` (`m`/`f`/`n`), `age`, `height`, `weight`, `tone` from `chara_tone.xlsx`, `talk` from `chara_talk.xlsx`. Example: `f/51044/152/46/friendly\|私\|あなた`. See [The bio Column](#the-bio-column).|
+|faith|string|Religion ID. A Chara with a fixed religion cannot be converted in game. Blank gives a random religion. An unknown ID causes an exception when the Chara is created.|
+|works|string[]|Select from the alias column of SourceHobby. Blank gives a random one. An unknown alias is skipped with a mod error.|
+|hobbies|string[]|Same as `works`.|
+|idText|string|ID of a row in the `CharaText` sheet. Blank uses the row with the same ID as the Chara. See [Barks (Popup)](#barks-popup).|
+|moveAnime|string|Move animation. `hop` or blank.|
+|factory|string[]|Unused in SourceChara.|
+|components|string[]|Duplicate column, unused in SourceChara. When a sheet has two columns with the same name, the **later** one is used.|
+|recruitItems|string[]|Item the player must hand over to recruit a Chara whose trait does not allow inviting, such as `UniqueCharaNoJoin`. Written as `itemId/count`; only the first entry is used.|
+|detail_JP|string|Unused in SourceChara; can hold notes.|
+|detail|string|Unused in SourceChara; can hold notes.|
 
 ## The bio Column
 
@@ -83,37 +83,33 @@ You can change the defaults on row 3 to apply them to all other rows.
 gender/age/height/weight/tone/talk
 ```
 
-No segment is strictly required, and **the optional segments may only be dropped from the tail**. `f////friendly` does not work.
+**You may only drop segments from the end.** A blank `age`, `height` or `weight` in the middle, as in `f////friendly`, causes an exception when the Chara is created.
 
-For `gender` (`m` / `f` / `n`), "blank" means two different things:
+A blank `gender` depends on whether the rest of the column is filled in:
 
-- **Leave the whole column empty** and everything is rolled at random, gender included. This is a normal way to define a Chara.
-- **Leave only the first segment empty** (`/17/152/46`) and it is *not* random. The game always reads that segment when the column is non-empty, and anything that is neither `n` nor `f` falls through to **male**. An empty gender, or a typo such as `M`, silently produces a male Chara.
+- **Whole column empty**: everything is random, including gender.
+- **Only the first segment empty** (`/17/152/46`): the Chara is **male**. Any value other than `f` or `n` also gives male, including a typo such as `F`.
 
-Two more things that are invisible from the sheet:
+`age` is an age in years; the game works out the birth year from it. `height` and `weight` are shown in cm and kg.
 
-- **`age` is an age, not a year.** The game derives the birth year from it (birth year = current year − age). `height` and `weight` have no unit attached; the game shows the two numbers as-is.
-- **Filling in `age` turns off the random portrait**, unless the Chara has the `randomPortrait` tag. Writing an age also makes the game look for `Data/PCC/<id>.txt`, but that can be ignored.
+A human Chara gets a random portrait by default. **Filling in `age` turns this off**, unless the Chara has the `randomPortrait` tag.
 
-The `tone` segment can itself be split with `|`:
+The `tone` segment can be split with `|`:
 
 ```
 toneId|firstPerson|secondPerson
 ```
 
-`toneId` is an id from `chara_tone.xlsx` (blank behaves as `default`). The other two replace the first and second person pronouns in the Chara's lines, but that substitution **only happens in Japanese**.
+`toneId` is an ID from `chara_tone.xlsx`; blank uses `default`. The other two replace the first and second person pronouns in the Chara's lines, **only when the game runs in Japanese**.
 
-This column has nothing to do with `addBio(ID)` and `bio_ID.json` further below: this one is the set of parameters used to *generate* the Chara, while the other is the biography text shown in the character sheet.
+To change the biography text shown in the character sheet, use `addBio(ID)` as described in [Biography](#biography).
 
 ## Behavior Tags
 
-Bare words in the `tag` column (the ones without parentheses) are behavior tags. The usable tags are
-the fixed list below, and the spelling has to match exactly, **case included**; one wrong letter
-means the tag is not there, and nothing is reported.
+Tags in the `tag` column without parentheses are behavior tags. The game recognizes the tags below. A misspelled tag has no effect, and nothing is reported.
 
 ::: warning This list is shared with items
-The same list is used by items and Charas, so quite a few of the values below (`seed`, `gift`,
-`currency`, `dish_bonus`, …) only mean something on items and do nothing on a Chara.
+Some tags only work on items, such as `seed`, `gift`, `currency` and `dish_bonus`. They do nothing on a Chara.
 :::
 
 ```
@@ -124,111 +120,130 @@ randomSkin, noPortrait, randomPortrait, rareResource, tourism, staticSkin,
 godArtifact, noWish, dish_bonus, dish_fail, random_color, noRandomEnc, noMix,
 bigFish, noSkinRecipe, animal, human, undead, machine, horror, fish, fairy, god,
 dragon, plant, antiSpider, shield, humanSpeak, throwBall, alwaysDropCorpse,
-allowDevour, noRide, ride, allowIngredient
+allowDevour, noRide, ride, allowIngredient, nurse, notMeAgain, fixedMat
 ```
 
-A few of these have a well-defined effect on Charas:
+These tags have the following effects on Charas. `mini`, `maxi` and `water` are not in the list above, but they work the same way.
 
 |Tag|Effect|
 |-|-|
-|`mini`|Height becomes one tenth.|
-|`humanSpeak`|Talks without parentheses, see the next section.|
-|`randomPortrait`|Keeps the random portrait even when `bio` has an age (writing an age otherwise turns it off).|
-|`water`|**Aquatic behavior**: the Chara heads for deep water when idle, and will not wander out of deep water onto land. It is also a spawn filter tag, see below.|
+|`mini`|Divides the random height by 10.|
+|`maxi`|Multiplies the random height by 10.|
+|`humanSpeak`|Talks without parentheses, see [Allow Human Speak](#allow-human-speak).|
+|`randomPortrait`|Keeps the random portrait even when `bio` has an age.|
+|`noPortrait`|Turns off the random portrait.|
+|`water`|The Chara heads for deep water when idle and does not wander out of it onto land. This is also a spawn filter tag, see below.|
 
 ### The other kind of tag: spawn filters
 
-The tags above are read directly by the game code. There is a second kind that never appears
-in the code at all. Spawn lists select on them by name, along the chain
-"biome → spawn list → tag":
+Random spawns pick Charas from spawn lists (the SpawnList sheet), and spawn lists select Charas by tag. For example:
 
 ```
 Snow (biome)  →  spawn list c_snow  →  requires tag snow, excludes tag neutral
 ```
 
-Filtering looks at **both the Chara's own `tag` and the `tag` of its Race**; either one counts.
-The common ones are:
+A tag counts whether it is on **the Chara or its race**. The common ones are:
 
 |Tag|Effect|
 |-|-|
-|`snow`|Joins the snow biome's spawn pool; also excluded from the wilderness and dungeon lists.|
-|`sand`|Joins the sand biome's spawn pool.|
-|`water`|Joins the water biome's spawn pool.|
-|`randomFish`|Joins the pool of things you can catch while fishing.|
-|`neutral`|Joins the neutral spawn pool (guests, townsfolk). The most used tag in the base game.|
-|`pawn`|Joins the pawn spawn pool.|
+|`snow`|Joins the spawn pool of snow biomes. Keeps the Chara out of the wilderness and dungeon pools.|
+|`sand`|Joins the spawn pool of the sand and water biomes.|
+|`water`|Joins the spawn pool of the water biome and underwater zones. Keeps the Chara out of the wilderness and dungeon pools.|
+|`randomFish`|Joins the pool of fish that appear in underwater zones.|
+|`neutral`|Joins the neutral pool (guests, townsfolk, recruits). Keeps the Chara out of the wilderness, dungeon and snow pools.|
+|`pawn`|Joins the pool of the Summon Pawn spell.|
 
-Leave it blank and the Chara joins no tag-filtered list. This family is defined by data, so a mod
-can ship its own spawn lists and invent its own tag names. The table above lists only what the base
-game uses.
+A Chara without any of these tags can still spawn in the wilderness and in dungeons, because those lists only exclude tags. To keep a Chara out of all random spawns, set `chance` to `0`.
+
+A mod can add its own spawn lists with its own tag names.
 
 ## Allow Human Speak
 
-To let your character talk without parentheses, add the tag `humanSpeak` in the SourceChara sheet, or add `human` or `humanSpeak` in the SourceRace sheet.
+To let your character talk without parentheses, add the tag `humanSpeak` in the Chara sheet, or the tag `human` or `humanSpeak` in the Race sheet.
 
 ## Spawn Setting
 
-The `tag` column also defines a Chara's spawn settings.
+The `tag` column also takes spawn settings, written with parentheses. Use half-width parentheses `()`, and separate tags with a half-width comma `,`. A tag with full-width parentheses is ignored without a warning.
 
-::: warning Migrating From CWL
-CWL specs are removed from the wiki, but they are still compatible. We recommend switching to the new format.
+::: warning Format used by CWL mods
+Mods made for Custom Whatever Loader (CWL) write these tags with an underscore, such as `addZone_derphy`. The game still reads that format, but use the one below in new mods.
 :::
 
-Possible tag actions:
-+ `addZone(zoneId@level)`
-+ `addEq(ItemId#Rarity)` / `addEquipment(ItemId#Rarity)`
-+ `addThing(ItemId#Count)`
-+ `addFlag(FlagName)` / `addInt(FlagName=1)`
-+ `addFlagValue(FlagName=some_value)` / `addStr(FlagName=some_value)`
-+ `addBio(BioFileId)` / `addBiography(BioFileId)`
-+ `addStock(StockFileId)`
-+ `addDrama(DramaFileId)`
++ `addZone(zoneId@level)`: spawns the Chara in a zone.
++ `addEq(ItemId#Rarity)` / `addEquipment(ItemId#Rarity)`: adds starting equipment.
++ `addThing(ItemId#Count)`: adds starting items.
++ `addFlag(FlagName)` / `addInt(FlagName=1)`: sets a number on the Chara, `1` by default. Scripts read it with `chara.GetInt("FlagName")`.
++ `addFlagValue(FlagName=some_value)` / `addStr(FlagName=some_value)`: sets a text value on the Chara. Scripts read it with `chara.GetStr("FlagName")`.
++ `addBio(BioFileId)` / `addBiography(BioFileId)`: sets the [biography](#biography).
++ `addStock(StockFileId)`: sets the [merchant stock](#merchant-stock).
++ `addDrama(DramaFileId)`: sets the [drama](./drama) file. Without this tag, the game uses the drama file named after the Chara's ID.
+
+All of them except `addZone` and `addBio` are applied when the Chara is created. A Chara that is already in a save does not pick up changes to these tags.
 
 ### Zone Spawn
 
-To spawn the character in a zone, add the tag `addZone(*)` to its SourceChara row and replace the `*` with the zone id, or keep the asterisk for a random zone. You may also specify the zone level with `@n`.
+To spawn the character in a zone, add the tag `addZone(zoneId)`. Zone IDs are in the **id** column of [SourceGame/Zone](https://docs.google.com/spreadsheets/d/16-LkHtVqjuN9U0rripjBn-nYwyqqSGg_/edit?gid=1819250752#gid=1819250752). Use `@n` for the zone level, or `addZone(*)` for a random town.
 
-For example, to spawn the chara in little garden, use `addZone(little_garden)`. To also spawn it in derphy underground, add another tag `addZone(derphy@-1)`. Zone IDs are in the **id** column of [SourceGame/Zone](https://docs.google.com/spreadsheets/d/16-LkHtVqjuN9U0rripjBn-nYwyqqSGg_/edit?gid=1819250752#gid=1819250752).
+For example, `addZone(startSite)` spawns the character in the Meadow, and `addZone(derphy@-1)` spawns it on the first underground level of Derphy.
 
 ![spawn_ex](./assets/spawn_chara.png)
 
-Each `addZone` tag spawns one instance of the Chara in its zone. For example, `addZone(lumiest),addZone(little_garden),addZone(specwing),addZone(*)` spawns the character (as duplicates) in all three selected zones plus a random zone.
+Each `addZone` tag spawns one instance of the Chara. For example, `addZone(lumiest),addZone(little_garden),addZone(specwing),addZone(*)` puts one in each of the three zones and one in a random town. Adventurers are the exception and spawn only once, in the first valid zone.
+
+The game places missing characters each time a save is loaded, so this also works for existing saves. A wrong zone ID is reported as a mod error.
 
 ### Add Equipment/Thing
 
-You can also define the starting equipment and things your character spawns with.
+You can define the equipment and items your character spawns with. A Chara with any `addEq` or `addThing` tag starts with only the equipment and items you list; the usual random ones are removed.
 
-To assign specific equipment, use the tag `addEq(ItemID#Rarity)` or `addEquipment(ItemID#Rarity)`, where `ItemID` is the item's ID and `Rarity` is one of `Random`, `Crude`, `Normal`, `Superior`, `Legendary`, `Mythical`, `Artifact`. If `#Rarity` is omitted, the default rarity `#Random` is used.
+For equipment, use the tag `addEq(ItemID#Rarity)` or `addEquipment(ItemID#Rarity)`. `Rarity` is one of these:
 
-`Random` is not a rarity of its own; it leaves the roll to the game's usual equipment generation. The other six are shown in game as Crude, Normal, Good, Miracle, Godly and Special, in that order.
+|Rarity|In-game name|
+|-|-|
+|`Random`|Rolled by the game's usual equipment generation. Used when you leave out `#Rarity`.|
+|`Crude`|Crude|
+|`Normal`|Normal|
+|`Superior`|Good|
+|`Legendary`|Miracle|
+|`Mythical`|Godly|
+|`Artifact`|Special|
 
-For example, to set a miracle `BS_Flydragonsword` and a random `axe_machine` as the main weapons for the character:
+An item whose `quality` in the Thing sheet is not `0` keeps that rarity.
+
+The item is equipped in an empty slot of the matching type. If the character has none, the item is not added, and no error is shown. Bows, guns and other ranged weapons have no slot, so add them with `addThing`.
+
+For example, to give the character a miracle `BS_Flydragonsword` and a random `axe_machine` as main weapons:
 ```
 addEq(BS_Flydragonsword#Legendary),addEq(axe_machine)
 ```
 
-To add starting items, use the tag `addThing(ItemID#Count)`. If `#Count` is omitted, `1` item is generated.
+For items, use the tag `addThing(ItemID#Count)`. Without `#Count`, the character gets `1`.
 
 For example, to add `padoru_gift` x10 and `scroll of ally` x5 to the character:
 ```
 addThing(padoru_gift#10),addThing(1174#5)
 ```
 
-**Tags are separated by `,` (comma) with no spaces in between.**
-
 ### Adventurer
 
-::: warning Migrating From CWL
-CWL specs used `AdventurerBacker`, which will still function the same as before. We recommend switching to the new format.
-:::
+To make your character an adventurer that appears on the adventurer ranking list:
 
-If your character's trait column is set to `AdventurerCustom`, the character is imported as an adventurer and appears on the adventurer ranking list.
+1. Set the `trait` column to `AdventurerCustom`.
+2. Add an `addZone` tag for the adventurer's home. Without it, the adventurer does not appear.
+
+Adventurers move between towns. To keep yours at home, add the tag `addFlag(StayHomeZone)`.
+
+::: warning Format used by CWL mods
+CWL mods use the trait `AdventurerBacker`, which still works. Use `AdventurerCustom` in new mods.
+:::
 
 ## Merchant Stock
 
-You can define a custom merchant stock using the tag `addStock` and a JSON file placed in your `LangMod/**/Data/` folder, with the name `stock_ID.json`. The ID is the unique identifier for this stock file or character. For example: `stock_my_cnpc_id.json` or `stock_unique_armor.json`.
+The tag `addStock` gives a character a shop with a stock you define. The character does not need a merchant trait. If it has an ordinary merchant trait such as `Merchant`, your stock replaces the random goods.
 
-When using the `addStock` tag without specifying ID, it will default to the character ID. You may also specify and/or combine multiple stock files using multiple tags, such as:
+Write the stock in a JSON file named `stock_ID.json` and place it in your `LangMod/**/Data/` folder, e.g. `stock_my_cnpc_id.json` or `stock_unique_armor.json`.
+
+`addStock` without an ID uses the character's ID. If the file is not found, the tag does nothing and no error is shown. To combine several stock files, add several tags:
 `addStock,addStock(unique_items),addStock(unique_armor)`.
 
 ### Stock File
@@ -244,7 +259,7 @@ The stock JSON file has this structure:
       "Num": 1,
       "Restock": true,
       "Type": "Item",
-      "Rarity": "Random",
+      "Rarity": "Normal",
       "IdentifyLevel": "Identified"
     },
     {
@@ -262,7 +277,7 @@ The stock JSON file has this structure:
       "Num": 1,
       "Restock": false,
       "Type": "Recipe",
-      "Rarity": "Random",
+      "Rarity": "Normal",
       "IdentifyLevel": "Identified"
     },
     {
@@ -274,88 +289,88 @@ The stock JSON file has this structure:
 }
 ```
 
-::: tip Field name casing does not matter
-The game reads these field names case-insensitively, so both `Items` and `items`, `Id` and `id`, work fine. This page capitalizes them consistently; existing mods use both styles, and either is fine to keep.
-:::
+Field names are not case-sensitive. A field you leave out uses its default value.
 
-* `Items` is an array of items in the stock.
+* `Items` is the list of items in the stock.
 * `Id`  
   The ID of the item (Thing). This field is **required**.  
-  For some stock types, this can be an alias of an element or a numeric ID, or a name.
+  For some types it is an element alias, a numeric ID or a name instead. See the type table below.
 * `Material`  
-  The material the item is made of. Leave it blank to use the default material defined in the Thing data.  
+  The alias of the material. Leave it blank for the item's default material. Only the types `Item` and `Block` use it.  
   Default value: `""`
 * `Num`  
-  The number of items.  
+  The number of items. Some types use it for something else, see the type table below. `Cassette`, `Letter`, `Map`, `Plan`, `Recipe`, `RedBook` and `Usuihon` ignore it and always give one.  
   Default value: `1`
 * `Lv`  
-  The item level. Leave it at `-1` to follow the shop level, or set a value to override it.  
+  The item level. `-1` follows the shop level.  
   Default value: `-1`
 * `Restock`  
-  Determines whether the item restocks.    
-  Set to `false` for limited items that can only be purchased once.  
+  Whether the item restocks. `false` makes it a limited item that can only be bought once.  
   Default value: `true`
-* `Type`
-  See the type description table below.
+* `Type`  
+  See the type table below.  
+  Default value: `Item`
 * `Rarity`  
-  Possible values: `Random`, `Crude`, `Normal`, `Superior`, `Legendary`, `Mythical`, `Artifact`  
+  Replaces the rarity from the Thing sheet, so write `Artifact` for a unique item.  
+  Possible values: `Crude`, `Normal`, `Superior`, `Legendary`, `Mythical`, `Artifact`. `Random` is also accepted, but it leaves the item with a rarity below Crude.  
   Default value: `Normal`
 * `IdentifyLevel`  
-  Determines the initial identification state of the item.  
+  The initial identification state of the item.  
   Possible values: `Identified`, `RequireSuperiorIdentify`, `KnowQuality`, `Unknown`  
   Default value: `Identified`
 * `BlessedState`  
-  Determines the blessed state of the item.  
+  The blessed state of the item.  
   Possible values: `Doomed`, `Cursed`, `Normal`, `Blessed`  
   Default value: `Normal`
 * `PriceCalc`  
-  Arithmetic calc expression to override the item price.  
-  Arguments: `base` (base price), `lv` (item level), `rarity` (item rarity)  
+  An arithmetic expression that replaces the item price.  
+  Arguments: `base` (the price the game would otherwise use), `lv` (item level), `rarity` (item rarity: Crude `-100`, Normal `0`, Superior `100`, Legendary `200`, Mythical `300`, Artifact `400`)  
   Example: `"base * 0.2 + lv * 5"`
-* You can omit any fields to use their default values.
+
+If you are not using a code editor, you can use [JSONLint](https://jsonlint.com/) to validate your JSON.
 
 > [!Note]
-> `NoCopy`, `NoRandomSocket`, `Sockets`, `MapStr` and `MapInt` are properties of registered Thing profiles (Thing sheet `tag` column), and are not applied to stock-generated items.
+> `NoCopy`, `NoRandomSocket`, `Sockets`, `MapStr` and `MapInt` have no effect in a stock file. Set them in the `tag` column of the Thing sheet.
 
 ### Stock Item Types
 
 |Type|Description|
 |-|-|
-|Item|A standard item. Supports material, level, and stack count.|
-|Block|A placeable block item created from a block alias and material.|
-|Cassette|A music cassette. If the bgm id is invalid, a random track will be used.|
-|Currency|Currency item. Id can be `money` `money2` `plat` `medal` `casino_coin` `ecopo`. `Num` defines the amount.|
-|Category|Spawn from category. `Id` is the category name.|
-|Filter|Spawn from filter. `Id` is the filter name.|
-|Tag|Spawn from tag. `Id` is the tag name.|
-|Letter|A letter item. `Id` is the txt id in `LangMod/XX/Text/Scroll`.|
-|Map|A map item. `Id` is the map id.|
-|Perfume|A perfume. `Id` is the element alias or id.|
-|Plan|A plan. `Id` is the element alias or id.|
-|Potion|A potion item. `Id` is the element alias or id. `Num` defines stack size.|
-|Recipe|A recipe item for crafting.|
-|RedBook|A red book item. `Id` is the txt id in `LangMod/XX/Text/Book`.|
-|Rod|A rod item. `Id` is the element alias or id. `Num` defines charges.|
-|Rune|A rune item. `Id` is the element alias or id.|
-|RuneFree|A lawless rune item. `Id` is the element alias or id.|
-|Scroll|A scroll item. `Id` is the element alias or id.|
-|Skill|A skill book. `Id` is the element alias or id.|
-|Spell|A spell book. `Id` is the element alias or id. `Num` defines the charge.|
-|Usuihon|A special item. `Id` is the religion id.|
-
-If you are not using a code editor, you can use [JSONLint](https://jsonlint.com/) to validate your JSON.
+|Item|An item. `Id` is the Thing ID.|
+|Block|A block. `Id` is the block alias.|
+|Cassette|A cassette tape. `Id` is the numeric BGM ID. An ID that does not exist gives a random track, without an error.|
+|Currency|Currency. `Id` can be `money`, `money2`, `plat`, `medal`, `casino_coin` or `ecopo`. `Num` is the amount.|
+|Category|A random item from a category. `Id` is the category ID.|
+|Filter|A random item from a spawn list. `Id` is the ID in the SpawnList sheet.|
+|Tag|A random item with a tag. `Id` is the tag name.|
+|Letter|A letter. `Id` is the name of the txt file in `LangMod/XX/Text/Scroll`.|
+|Map|A map. `Id` is not used.|
+|Perfume|A perfume. `Id` is the element alias or ID.|
+|Plan|A plan. `Id` is the element alias or ID.|
+|Potion|A potion. `Id` is the element alias or ID.|
+|Recipe|A crafting recipe. `Id` is the recipe ID.|
+|RedBook|A book. `Id` is the name of the txt file in `LangMod/XX/Text/Book`.|
+|Rod|A rod. `Id` is the element alias or ID. `Num` is the number of charges.|
+|Rune|A rune. `Id` is the element alias or ID. `Num` is the enchantment value.|
+|RuneFree|A lawless rune. `Id` and `Num` work the same as for `Rune`.|
+|Scroll|A scroll. `Id` is the element alias or ID.|
+|Skill|A skill book. `Id` is the element alias or ID.|
+|Spell|A spellbook. `Id` is the element alias or ID. `Num` is the number of charges.|
+|Usuihon|A dojin book. `Id` is the religion ID.|
 
 ## Talk & Popups
 
 ### Barks (Popup)
 
-Barks are short lines a character says under certain conditions. They pop up in a speech bubble above the character's head.
+Barks are short lines a character says in certain situations. They pop up in a speech bubble above the character's head.
 
 ![](./assets/bark.png)
 
-Barks are written in the CharaText sheet, and the Chara sheet's `idText` cell links to their ID.
+Write barks in the CharaText sheet, and put the ID of that row in the `idText` column of the Chara sheet.
 
 ![](./assets/charatext.png)
+
+A cell can hold several lines separated by line breaks; the game picks one at random. Start each line with `"`, `“`, `「`, `*` or `(`, such as `"Meow!"` or `*purr purr*`. A line without one of these only appears in the message log, except in the `dead` column.
 
 |Column|Condition|
 |-|-|
@@ -365,83 +380,78 @@ Barks are written in the CharaText sheet, and the Chara sheet's `idText` cell li
 |dead|Death rattle|
 |kill|Kill confirmed|
 
+These columns hold the English lines. Put Japanese lines in the columns with a `_JP` suffix, such as `calm_JP`; an empty one uses the English lines. Other languages use [SourceLocalization.json](./localization).
+
 ### Let's Talk
 
-Lines for the **Let's Talk** option go in a `dialog.xlsx` file placed in your `LangMod/**/Dialog/` folder.
+Lines for the **Let's Talk** option go in a `dialog.xlsx` file in your `LangMod/**/Dialog/` folder.
 
-In the `unique` sheet, add a row with your character's ID and write the lines in it, separated by line breaks.
+1. Create a sheet named `unique` and copy the first 4 rows from the `unique` sheet of the game's dialog file, `<ElinGamePath>/Package/_Elona/Lang/_Dialog/dialog.xlsx`. `<ElinGamePath>` is the [folder Elin is installed in](../2_Getting%20Started/basic_mod).
+2. From the 5th row on, put your character's ID in the `id` column and write the lines in the text columns, separated by line breaks. `text_JP` is Japanese, `text_EN` is English, and `text` is used for other languages.
 
-::: warning Format
-The data starts at the 5th row.
+::: warning
+The data starts at the 5th row, not at the 4th as in source sheets.
 :::
 
-You can reference the game's dialog sheet at **Elin/Package/_Elona/Lang/_Dialog/dialog.xlsx**.
+A Chara with a `quality` of `4` has the **Let's Talk** option only if it has a row in this sheet. The option also needs a Chara that talks without parentheses, see [Allow Human Speak](#allow-human-speak).
 
 ![](./assets/unique.png)
 
 ## Drama
 
-A drama is a rich dialog that usually has options and additional actions.
-
-The drama guide has its own section:
+A drama is a dialog with options and additional actions. It has its own page:
 
 <LinkCard t="Drama System" u="/10_Source Sheets/drama.md" />
 
 ## Biography
 
-To add more flavor to your character, you may use tag `addBio(ID)` to define a custom biography. The bio file is (yet another) json file placed in your `LangMod/**/Data/` folder, with name `bio_ID.json`, the ID is the unique ID for this biography file, such as `bio_my_chara.json`.
+To give your character a custom biography, use the tag `addBio(ID)` and write a JSON file named `bio_ID.json` in your `LangMod/**/Data/` folder. For example, `addBio(my_chara)` reads `bio_my_chara.json`. Several characters can use the same file. If the file is not found, the tag does nothing and no error is shown.
 
-You may reuse the same biography file for multiple characters by specifying the same ID.
-
-The bio file looks like this:
 ```json
 {
     "BirthDay": 11,
     "BirthMonth": 4,
     "BirthYear": 514,
     "BirthPlace": "Earth",
-    "BirthLocation": "",
+    "BirthLocation": "village",
     "Mom": "Best Mom",
     "Dad": "Best Dad",
-    "Background": "An absolutely normal living being\nBut on ylva...",
+    "Background": "An absolutely normal living being\nBut on Ylva...",
     "FavFood": "mushroom_rare",
-    "FavCategory": "mushroom",
+    "FavCategory": "food",
     "LikeThing": "stethoscope",
     "LikeHobby": "martial"
 }
 ```
 
-+ `FavFood`: Thing/ThingV/Food id.
-+ `FavCategory`: Category id.
-+ `LikeThing`: Thing/ThingV/Food id.
-+ `LikeHobby`: Element alias.
++ `BirthPlace` and `BirthLocation`: shown together as "some BirthLocation in BirthPlace".
++ `FavFood`: ID from the Thing, ThingV or Food sheet.
++ `FavCategory`: ID from the Category sheet. Only categories with a value above `0` in the `gift` column work, such as `food`, `drink`, `booze`, `book`, `furniture` or `instrument`.
++ `LikeThing`: ID from the Thing, ThingV or Food sheet.
++ `LikeHobby`: alias from the Element sheet.
 
-If you are not using a code editor, you can use [JSONLint](https://jsonlint.com/) to validate your JSON.
+A field you leave out or leave blank keeps its random value. So does a favorite with an invalid ID.
 
 ## Portrait and Sprite
 
 ### Portrait
 
-Portraits, also known as character art (tachie), are the images displayed on the left side of the popup dialog when conversing with a character.
+Portraits, also known as character art (tachie), are the images shown on the left side of the dialog when you talk to a character.
 
-Portraits should be placed in the `Portrait` folder, and this `Portrait` folder should be located within your [mod package](../2_Getting%20Started/basic_mod).
-
-For more on portraits, see the character mod section of [Portraits](../15_Texture%20Mods/portraits#portrait-for-a-new-character-mod).
+Put them in the `Portrait` folder of your [mod package](../2_Getting%20Started/basic_mod). For the size and file name, see [Portrait for a New Character Mod](../15_Texture%20Mods/portraits#portrait-for-a-new-character-mod).
 
 ### Texture (Sprite)
 
-The texture of a character on the map is more accurately described as a Sprite.
+The sprite is the image of the character on the map.
 
-To use a new image as your mod character's sprite, you must first enter `@chara` into the `_idRenderData` column of the source sheet.
+1. Enter `@chara` in the `_idRenderData` column of the Chara sheet.
+2. Name the sprite `ID.png`, where ID is the exact character ID. It is a `.png` image with a transparent background.
+3. Put it in the `Texture` folder of your mod package: `<ElinGamePath>/Package/<ModName>/Texture`.
 
-A character sprite is a `.png` image with a transparent background, which should be placed in the `Texture` folder. The `Texture` folder should be located in your `Game Installation Directory/Elin/Package/Your Custom Mod Folder Name` (where `Your Custom Mod Folder Name` is your [mod package](../2_Getting%20Started/basic_mod)).
-
-Generally, the file name for the character sprite should be `ID.png`, with ID being the exact character ID.
-
-You can also use animated sprites, larger canvas sizes, and sprite variants that change with conditions. For details, see the `Texture Mods` section in the main directory.<!--Menu=Main Directory=メニュー。Texture Mods=Texture Mods=テクスチャMOD--> 
+You can also use [animated sprites](../15_Texture%20Mods/animation), [larger canvas sizes](../15_Texture%20Mods/oversized) and [sprite variations](../15_Texture%20Mods/variation) that change with conditions.
 
 ### Examples
 
-For portraits and sprites, you can refer to the Tiny Mita example:
+For portraits and sprites, see the Tiny Mita example:
 
 <LinkCard t="CWL Example: Tiny Mita" u="https://steamcommunity.com/sharedfiles/filedetails/?id=3396774199" i="https://raw.githubusercontent.com/gottyduke/Elin.Plugins/refs/heads/master/CwlExamples/TinyMita/preview.jpg" />

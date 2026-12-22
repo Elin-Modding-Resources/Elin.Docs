@@ -24,7 +24,7 @@ PNG images in the Deco folder can be added to widgets (the windows and panels on
 3. Drag a decoration to move it. Left-click it to change its color, size or rotation, or to remove it.
 4. Right-click → **Quit editing** when you're done.
 
-Images you add to the local Deco folder while the game is running show up the next time you open **Add deco**. Images from mods need a game restart.
+Images you add to the local Deco folder while the game is running show up the next time you open **Add deco**. Images from mods need a game restart, and so do changes to an image the game has already loaded.
 
 ## Location {#deco-folder-location}
 

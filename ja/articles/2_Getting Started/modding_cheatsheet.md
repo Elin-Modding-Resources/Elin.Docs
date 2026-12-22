@@ -1,169 +1,148 @@
 ---
 title: Modding チートシート
 author: Drakeny
-description: Modder向けの素早く簡単に繰り返し使える知識。
+description: Mod 制作者向けの、ファイルの場所、ソースシートのリンク、よく使う操作のまとめ。
 date: 2024/12/8 2:53
 tags: Cheatsheet
 ---
 
 # チートシート
 
-この記事は常に進化し続けるため、フォーマットが少し崩れることがあるかもしれません。
+このページの `<ElinGamePath>` は、Steam で Elin を右クリックし、`プロパティ` > `インストール済みファイル` > `参照...` をクリックすると開くフォルダを指します。
 
-## 〜はどこにある？
+## ファイルの場所
 
-ゲームの特定のデータがどこにあるか知りたいですか？その答えはこちらです：
-
-### ゲームログ (Player.log)
+### ゲームログ（Player.log）
 
 > [!Important] %localappdata%low/Lafrontier/Elin/Player.log
-> :::info 上記のパス以外にも、次の手順で開くことができます：
-> ゲーム内 `ESC → 設定 → その他 → エラーログを開く`
+> このフォルダは、ゲーム内の `Esc` > `設定` > `その他` > `エラーログを開く` からも開けます。
 >
-> フォルダ内の Player.log ファイルを見つけてください。
-> :::
-> 誰かに Player.log を要求された場合、テキストをコピーするのではなく、ファイル全体を送ってください。
+> Player.log を求められたら、テキストをコピーするのではなく、ファイル全体を送ってください。
 
 ### グラフィックアセット
 
-#### PCC関連
+#### PCC 関連
 
-> [!Important] (SteamPath)/Elin/Package/_Elona/Actor
-> 主人公のグラフィック（ドット絵）、つまりPCCのことです。
+<!-- prettier-ignore -->
+> [!Important] &lt;ElinGamePath&gt;/Package/_Elona/Actor/PCC
+> 主人公のドット絵（PCC）を構成するパーツです。
 
 #### オブジェクト/キャラクター/ブロックなどのスプライト {#sprites}
 
-> [!Important] (SteamPath)/Elin/Package/_Elona/Textures
-> ::: info 以下の手順で、ゲーム内のすべてのスプライトシートにアクセスできます： `Esc > ツール > テクスチャビューアー` 。
+<!-- prettier-ignore -->
+> [!Important] &lt;ElinGamePath&gt;/Package/_Elona/Texture
+> ゲーム内のすべてのスプライトシートは、`Esc` > `ツール` > `テクスチャビューアー` で見られます。スプライトにカーソルを合わせると、`objC_2115` のようにスプライトシート名とタイル番号が表示されます。
 >
-> そこでタイル番号を確認することもできます。
->
-> Elin本体のキャラクターのタイル番号は、ソースシート「SourceChara」の tile 列に対応しています。
-> :::
+> Elin 本体のキャラクターの場合、タイル番号は `Chara` シートの `tiles` 列の値です。
 
 #### ポートレート {#portrait}
 
-> [!Important] (SteamPath)/Elin/Package/_Elona/Portraits
+<!-- prettier-ignore -->
+> [!Important] &lt;ElinGamePath&gt;/Package/_Elona/Portrait
 
 ### ゲームデータ
 
-Elinは大部分のゲームデータを**ソースシート**で記録しています。
+Elin のゲームデータの大部分は、**ソースシート**に記録されています。
 
-ソースシートの詳細な説明については、メニューの `ソースシート` セクションを参照してください。
+ソースシートの詳しい説明は、メニューの `ソースシート` セクションを参照してください。
 
 #### Source Game
 
-> [!Important] 以下のシートを含みます：
-> `Elements`、`Formulas(Calc)`、`Stats`、`Checks`、`Factions`、`Religions`、`Zones`、`Zone Affixes`、`Quests`、`Areas`、`Home Resources`、`Research`、`Persons`。
+> [!Important] 次のシートを含みます：
+> `Element`、`Calc`、`Stat`、`Check`、`Faction`、`Religion`、`Zone`、`ZoneAffix`、`Quest`、`Area`、`HomeResource`、`Research`、`Person`。
 > <LinkCard t="SourceGame.xlsx" u="https://docs.google.com/spreadsheets/d/16-LkHtVqjuN9U0rripjBn-nYwyqqSGg_"/>
 
 #### Source Chara
 
-> [!Important] 以下のシートを含みます：
-> `Characters(Chara)`、`Barks (CharaText)`、`Tactics`、`Races`、`Jobs`、`Hobbies`。
+> [!Important] 次のシートを含みます：
+> `Chara`、`CharaText`、`Tactics`、`Race`、`Job`、`Hobby`。
 > <LinkCard t="SourceChara.xlsx" u="https://docs.google.com/spreadsheets/d/1CJqsXFF2FLlpPz710oCpNFYF4W_5yoVn"/>
 
 #### Source Card
 
-> [!Important] 以下のシートを含みます：
-> `Things`、`Foods`、`Recipes`、`SpawnLists`、`Categories`、`Collectables`、`KeyItems`。
+> [!Important] 次のシートを含みます：
+> `Thing`、`ThingV`、`Food`、`Recipe`、`SpawnList`、`Category`、`Collectible`、`KeyItem`。
 > <LinkCard t="SourceCard.xlsx" u="https://docs.google.com/spreadsheets/d/175DaEeB-8qU3N4iBTnaal1ZcP5SU6S_Z"/>
 
 #### Source Block
 
-> [!Important] 以下のシートを含みます：
-> `GlobalTiles`、`Blocks`、`Floors`、`Objs`、`Decos`、`CellEffects`、`Materials`。
+> [!Important] 次のシートを含みます：
+> `GlobalTile`、`Block`、`Floor`、`Obj`、`Deco`、`CellEffect`、`Material`。
 > <LinkCard t="SourceBlock.xlsx" u="https://docs.google.com/spreadsheets/d/13oxL_cQEqoTUlcWsjKZyNuAaITFGK56v"/>
 
 #### ソースシートを手動でエクスポートする方法
 
-> [!Important] ソースシートを手動でエクスポートする方法
-> Steamで `-exportsource` パラメータを設定して起動すると、Elinは自動的にソースシートのデータをCSVファイルとしてエクスポートし、(SteamPath)/Elin/SourceExport/(ゲームバージョン) ディレクトリに保存します。
->
-> ::: details 詳細な手順とトラブルシューティング
-> 1. SteamでElinを右クリックし、「プロパティ」をクリックします
-> 2. 起動オプションに `-exportsource` と入力します
-> 3. ゲームを起動すると、(SteamPath)/Elin/SourceExport/(ゲームバージョン) ディレクトリにCSVファイルが生成されます
->
-> トラブルシューティング：
-> 
-> エクスポートに失敗した場合は、すべてのModを無効化してゲームを再起動してみてください。[Modビューアー](#modビューアー) で全Modを一括で無効化できます。
-> 
-> 文字化けが発生する場合は、まず [Excel で CSV UTF-8 ファイルを正しく開く](https://support.microsoft.com/ja-JP/excel/opening-csv-utf-8-files-correctly-in-excel) をご確認ください。
-> :::
+現在のバージョンのソースシートのデータは、ゲームから CSV ファイルとしてエクスポートできます。
 
-### Modファイル
+1. Steam で Elin を右クリックし、`プロパティ` をクリックします。
+2. `起動オプション` に `-exportsource` と入力します。
+3. ゲームを起動します。CSV ファイルが `<ElinGamePath>/SourceExport/<ゲームのバージョン>` に出力されます。
+
+出力されるデータには、有効になっている Mod が追加した行も含まれます。本体のデータだけが必要な場合は、先にすべての Mod を無効にして、ゲームを再起動してください。[Modビューアー](#modビューアー)の `すべてチェック解除` を使うと、一度に無効にできます。
+
+::: details トラブルシューティング
+エクスポートに失敗した場合は、すべての Mod を無効にしてゲームを再起動してください。
+
+Excel で文字化けする場合は、[Excel で CSV UTF-8 ファイルを正しく開く](https://support.microsoft.com/ja-JP/excel/opening-csv-utf-8-files-correctly-in-excel)を参照してください。
+:::
+
+### Mod ファイル
 
 #### Modビューアー
 
-> [!Important] Modビューアー
-> :::info 以下の手順でModビューアーを開くことができます：
-> ゲーム内で `ESC → ツール → Modビューアー`
-> 
-> Modビューアーを開いた後、Modをクリックし、 `エクスプローラで開く` をクリックすると、Modファイルを見つけることができます。
-> :::
-> ファイル名に `[Local]` が含まれるModは、packageフォルダ内にあるローカルModです。
+> [!Important] Esc > ツール > Modビューアー
+> タイトル画面からも開けます。
 >
-> ワークショップでサブスクライブしたModは、workshopフォルダ内にあります。
+> Mod をクリックし、`エクスプローラで開く` をクリックすると、その Mod のファイルを確認できます。
+>
+> 名前の前に `[Local]` が付いている Mod は、`<ElinGamePath>/Package` にあるローカル Mod です。
+>
+> Workshop でサブスクライブした Mod は、同じ Steam ライブラリの `steamapps/workshop/content/2135150` にあります。
 
-## 〜する方法
+## よく使う操作
 
 ### ポートレートの追加・置換
 
 > [!Important] 新しいポートレートを追加する場合：
-> Modフォルダ内に `Portrait` というサブフォルダを作成し、新しいポートレート画像を追加します。
+> Mod フォルダに `Portrait` というサブフォルダを作成し、ポートレート画像を入れます。ファイル名は命名規則に従う必要があります。
 >
-> <LinkCard t="Portrait" u="15_Texture Mods/portraits.md" />
+> <LinkCard t="ポートレート" u="/ja/articles/15_Texture%20Mods/portraits" />
 
-> [!Important] ポートレートを置換する場合：
-> Modフォルダ内に `Portrait` というサブフォルダを作成し、置換したいポートレートの名前で画像を追加します。
+> [!Important] 既存のポートレートを置換する場合：
+> Mod フォルダに `Portrait` というサブフォルダを作成し、置換したいポートレートと同じファイル名の画像を入れます。
 >
-> 例：`portrait/UN_adv_gaki.png` は冒険者Gakiのポートレートを置換します。
->
-> <LinkCard t="Portrait" u="15_Texture Mods/portraits.md" />
+> たとえば、`Portrait/UN_adv_gaki.png` は冒険者「牙姫」のポートレートを置換します。
 
 ### スプライトの置換
 
-> [!Important] スプライトを置換する場合： 
-> ゲーム内ツールの `Esc > ツール > テクスチャビューアー` を使用します。
+スプライトは、キャラクター、アイテム、マップのタイルを描画するための小さな画像です。
+
+> [!Important] 自分のゲームでスプライトを置換する場合：
+> 1. `Esc` > `ツール` > `テクスチャビューアー` を開きます。中クリックでズームし、左ボタンを押したままドラッグすると表示位置を動かせます。
+> 2. 目的のスプライトを探し、名前をメモします。たとえば、冒険者「牙姫」は `objC_2115` です。
+> 3. 新しい画像のファイル名を `objC_2115.png` にし、フォルダからゲームウィンドウにドラッグ＆ドロップします。
 >
-> 中クリックで拡大、左クリックしてドラッグします。
+> 元の画像を加工したい場合は、スプライトをクリックして `差し替え作成` を選びます。画像が `%localappdata%low/Lafrontier/Elin/User/Texture Replace` に保存され、そこで編集できます。
 
-> [!Important] 以下の方法でもスプライトを置換できます：
-> Modフォルダ内に `Texture Replace` というサブフォルダを作成し、置換したいスプライトシート名とタイル番号を使用してスプライト画像を追加します。
+> [!Important] 自分の Mod でスプライトを置換する場合：
+> Mod フォルダに `Texture Replace` というサブフォルダを作成し、画像を入れます。ファイル名には、置換したいスプライトのスプライトシート名とタイル番号を使います。どちらも[テクスチャビューアー](#sprites)で確認できます。
 >
-> 例：`Texture Replace/objC_2115.png` は冒険者Gakiのスプライトを置換します。
-> ::: info スプライトシート名とタイル番号は [**テクスチャビューアー**](#sprites) で確認できます。
-> :::
+> たとえば、`Texture Replace/objC_2115.png` は冒険者「牙姫」のスプライトを置換します。
 
- 完全な内容は、メニューの `テクスチャMod` セクションに移動してお読みください。 <!--Menu=总目录=メニュー。Texture Mods=贴图模组=テクスチャMOD-->
+詳しい内容は、メニューの `テクスチャ Mod` セクションを参照してください。 <!--Menu=总目录=メニュー。Texture Mods=贴图模组=テクスチャ Mod-->
 
-### ゲームとModの強制アップデート
+### ゲームと Mod の強制アップデート
 
-**ファイルの整合性を確認** することで、Elinの本体ファイルとModを強制的にアップデートできます。自動アップデートを有効にしていても、SteamがModを更新しなかったり、更新時にファイルが不足してバグが発生したりすることがあります。
+自動アップデートを有効にしていても、Steam が Mod を更新しなかったり、更新時にファイルが不足したりして、バグの原因になることがあります。**ゲームファイルの整合性を確認**すると、Elin と Mod を強制的にアップデートできます。
 
-整合性を確認する手順：
-1. ゲームを終了する
-2. Steam内で `Elinを右クリック -> プロパティ -> インストール済みファイル -> ゲームファイルの整合性を確認`
+1. ゲームを終了します。
+2. Steam で Elin を右クリックし、`プロパティ` > `インストール済みファイル` > `ゲームファイルの整合性を確認` をクリックします。
+3. プログレスバーが最後まで進むのを待ちます。
 
-プログレスバーが完了すると、ゲームとModが最新バージョンに更新されます。奇妙なバグが発生した場合は、まず最初に整合性の確認を行ってください。
+奇妙なバグが発生したら、まずこの方法を試してください。
 
-### Modの作成
+### Mod の作成
 
-#### ModMaker
+Mod フォルダの作成、`package.xml` の記入、Mod のアップロードの手順は、[Elin Mod パッケージ](./basic_mod)を参照してください。同じページで、ブラウザで動く Elin の Mod エディタ [ModMaker](https://modmaker.elin-modding.net/) も紹介しています。
 
-[ModMaker](https://modmaker.elin-modding.net/) はブラウザで動く Elin の Mod エディタです。Mod の新規作成も、既存の Mod を開くこともできます。現在編集できるもの：
-+ キャラクター、種族、職業、セリフ、ドラマ
-+ アイテム、食べ物、レシピ、信仰、エレメント
-+ マテリアル、タイル（Block、Floor、Obj）、ゾーン
-+ スプライト、ポートレート、`.pref` ファイル、各言語のテキスト
-
-注意：ModMaker にはデスクトップ版の Chrome か Edge が必要です。どちらのブラウザも Program Files 内のフォルダを開けず、Steam は既定で Elin をそこにインストールします。Elin を別ドライブの Steam ライブラリへ移すか、別の場所で Mod を編集してから `Package` にコピーしてください。
-
-#### 手動でのソースシート記入
-
-現在ModMakerには制限があり、問題が発生した場合や機能が不足している場合は、手動でソースシートを記入することができます。
-
-詳細については [Elin シートMOD制作の基本とあなた](../2_Getting%20Started/sourcesheet_setup.md) を参照してください。
-
-また、メニューの `ソースシートMODの作成` セクションの記事を読むこともできます。
+ソースシートを手動で記入する方法は、[Elin シート Mod 制作の基本](./sourcesheet_setup)と、メニューの `ソースシート Mod の作成` セクションを参照してください。

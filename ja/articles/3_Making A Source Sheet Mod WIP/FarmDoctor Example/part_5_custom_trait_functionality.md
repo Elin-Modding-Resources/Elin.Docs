@@ -1,18 +1,18 @@
 ---
-title: Part 5 - Custom trait and Functionality
+title: パート 5 - カスタム特性と機能
 author: Drakeny
-description: A Generalist guide on making mods - Part 5
+description: Mod 制作の汎用チュートリアル - パート 5
 date: 2024/12/15 22:20
 tags: Guide/General
 ---
 
-# Part 5 - Custom trait and Functionality
+# パート 5 - カスタム特性と機能
 
-We are nearing the finish line for our new feature/mod, all that is left is giving our gun the ability to shoot, applying the existing Enchantment that our Gun carries to the target while ensuring the target contains a `GrowSystem` and finally we will embellish our work a bit by playing sound and visual effects during our actions.
+最後のパートでは、銃を撃てるようにします。対象が植物かどうかを確認し、銃に入っているエンチャントを付けます。最後に、効果音とエフェクトを追加します。
 
-## Creating a new Trait
+## 新しい特性を作る
 
-We are going to start off by making ourselves a new Trait. Create a new .cs file with the name of our trait, in this case `TraitGeneGun.cs`, we'll make a class with the same name and we are going to be deriving it from `TraitTool`, because we are a tool, and tools can't be stacked.
+特性（Trait）は、アイテムの動作を決めるクラスです。特性の名前を付けた新しい .cs ファイル `TraitGeneGun.cs` を作成し、同じ名前のクラスを書きます。銃はツールで、ツールはスタックできないため、`TraitTool` を継承させます。
 
 ```cs
 class TraitGeneGun : TraitTool
@@ -20,17 +20,17 @@ class TraitGeneGun : TraitTool
 }
 ```
 
-That's it, we now have a new trait, we can go to our Thing sheet and add `GeneGun` to the trait column, yes, without the "Trait" part.
+次に Thing シートを開き、`gene_gun` の `trait` 列に `GeneGun` と記入します。先頭の「Trait」は書きません。
 
-## Adding functionality
+## 機能を追加する
 
-Before we continue, I'd like to recommend that if you want to have a better understanding of a fair chunk of how the game works, that you take your time to read the base classes of most common things in the game that we've been interacting so far, such as the `Card` and `Thing` class and in this case, the `Trait` class. This is knowledge that we'll be making use right now as we override a very "obvious" function:
+`Card`、`Thing`、`Trait` など、これまで扱ってきたものの基底クラスを読むことをおすすめします。ゲームの仕組みのかなりの部分がわかります。今回オーバーライドするメソッドは `Trait` にあります。
 
 ```cs
 public override void TrySetHeldAct(ActPlan p)
 ```
 
-This will allow us to execute specific actions while holding our item, the first one we need to do as mentioned earlier is make sure that our target has a `GrowSystem`, additionally let's also make it so that we can only our gun on our territory.
+このメソッドは、アイテムを手に持っているときに使えるアクションを追加します。まず、対象が成長するもの、つまり `GrowSystem` を持つものであることを確認します。また、銃は自分の領地でだけ使えるようにします。
 
 ```cs
 class TraitGeneGun : TraitTool
@@ -42,13 +42,12 @@ class TraitGeneGun : TraitTool
 }
 ```
 
-Now, we'll add our actual action with [TrySetAct()](https://elin-modding-resources.github.io/Elin-Decompiled/classActPlan.html#ae4547e83c1eaea57c11c2991b0752987) and just so we can go in game to test our trait, we are going to add the disposability part of our item by destroying it on use.
+続いて、この行の下に [TrySetAct()](https://elin-modding-resources.github.io/Elin-Decompiled/classActPlan.html#ae4547e83c1eaea57c11c2991b0752987) でアクション本体を追加します。この段階でもゲーム内でテストできるように、いまは銃を消滅させるだけのアクションにします。
 
 ```cs
-
 p.TrySetAct("Shoot Gene", delegate
 {
-    if (owner.c_charges <= 0) // we've never have any charges to item, so it will be by default 0
+    if (owner.c_charges <= 0) // アイテムにチャージを設定していないので、デフォルトで 0
     {
         EClass.pc.Say("spellbookCrumble", owner);
         owner.Destroy();
@@ -57,30 +56,30 @@ p.TrySetAct("Shoot Gene", delegate
 }, this.owner, CursorSystem.IconRange, 1);
 ```
 
+銃を手に持ち、隣にある木を指します。
+
 ![Shoot!](Assets/shoot.png)
 ![Begone](Assets/dispose.png)
-Awesome, feels a bit bland right now as it doesn't have any visual or auditory feedback but we'll fix that in a bit. Let's move on to applying the new Enchantments to our target.
 
-But first, a small fix is in order, instead of checking if the growth is null, we will use the `TryGetPlant` method for our check, since we can't really put our enchantment on a plant that wasn't planted by us, because the enchantments are actually on the seed. Then remove the existing `FoodTrait`'s from our target, and add the ones from our gun.
+次に、対象にエンチャントを付けます。植物のエンチャントは、植えたときの種に保存されています。そのため、種から育てたものではない植物には、エンチャントを保存する場所がありません。`growth` を確認する代わりに、`TryGetPlant` で種を取得し、種がなければ return します。そのあと、対象に付いている食べ物の特性を取り除き、銃の特性を追加します。`TrySetHeldAct` の中身は次のようになります。
 
 ```cs
-if (p.pos.cell.TryGetPlant() == null || !EClass._zone.IsPCFaction) return;
 Thing targetPlant = p.pos.cell.TryGetPlant()?.seed;
+if (targetPlant == null || !EClass._zone.IsPCFaction) return;
 Thing gun = owner.Thing;
 
 p.TrySetAct("Shoot Gene", delegate
 {
-
-    foreach (int k in targetPlant.elements.dict.Keys)
+    foreach (int k in targetPlant.elements.dict.Keys.ToList()) // ToList には using System.Linq; が必要
     {
-        if (targetPlant.elements.dict[k].IsFoodTraitMain || targetPlant.elements.dict[k].IsFoodTrait)
+        if (targetPlant.elements.dict[k].IsFoodTrait)
         {
             targetPlant.elements.dict.Remove(k);
         }
     }
     foreach (int k in gun.elements.dict.Keys)
     {
-        if (gun.elements.dict[k].IsFoodTraitMain || gun.elements.dict[k].IsFoodTrait)
+        if (gun.elements.dict[k].IsFoodTrait)
         {
             targetPlant.elements.dict.Add(k, gun.elements.dict[k]);
         }
@@ -95,31 +94,30 @@ p.TrySetAct("Shoot Gene", delegate
 }, this.owner, CursorSystem.IconRange, 1);
 ```
 
-Alright, testing time, we are going to sacrifice this beautiful +20 apple tree to test our gun.
+1 つ目のループの `ToList()` は省略しないでください。ディクショナリのキーをそのままループしながら要素を削除すると、例外が発生します。
 
-::: tip Shameless plug
-I'm inspecting the seed of an already planted and grown tree, this is not possible in the base game. It is a feature of [FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733). You should subscribe to it! _wink wink_
+銃をテストするために、この立派な +20 の林檎の木を犠牲にします。
+
+::: tip 植えた種を調べる
+画像では、すでに植えて育った木の種を調べています。Elin 本体ではできない操作で、[FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733) の機能です。
 :::
 
-<!-- put these to images in a markdown table -->
-
-|             Before             |             After             |
+|             使用前             |            使用後             |
 | :----------------------------: | :---------------------------: |
 | ![alt text](Assets/before.png) | ![alt text](Assets/after.png) |
 
-Look at us, we successfully ruined a perfectly fine apple tree!
+木に銃のエンチャントが付き、CHA Potency（魅力潜在）が Lv.7 から Lv.2 に変わりました。
 
-## Polish
+## 細部を整える
 
-It's our victory lap, let's add our finishing touches. Audio and animations, for that head over to your decompiler(or [Elin-Decompiled](https://elin-modding-resources.github.io/Elin-Decompiled/)) and search for "play", that should give us the answer on how to play sounds and animations. Knowledge is power, again I already have the answer. Because FarmDoctor patches the `TraitFertilizer` and it utilizes these guys:
+効果音とエフェクトの再生方法を調べるには、デコンパイラ（または [Elin Decompiled](https://elin-modding-resources.github.io/Elin-Decompiled/)）を開き、「play」で検索します。FarmDoctor では `TraitFertilizer` にパッチを当てているので、使われている場所を 1 つ知っていました。
 
 ```cs
 PlaySound("mutation");
 PlayEffect("mutation");
 ```
 
-Perfect fit, sound and effect for the plant? Check. Now we need one for the gun.  
-After a bit of searching, using "gun" as our search term, we also have our sound and effect for the gun. Add them in and head to testing.
+これは植物に合います。「gun」で検索すると、銃に使える効果音とエフェクトも見つかります。`if (owner.c_charges <= 0)` の判定の直前に、4 つとも追加します。
 
 ```cs
 gun.PlayEffect("bullet").Emit(1);
@@ -128,31 +126,28 @@ targetPlant.PlaySound("mutation");
 targetPlant.PlayEffect("mutation");
 ```
 
-Well, you'll excuse me now, but I'm not recording a video nor timing a screenshot with the effect in action, you'll just have to trust me, our sounds and effects work!
-
-~~We are finally done!~~ Hold on, one more thing, remember how our gun shows its little action tool tip?
+もう 1 つ作業があります。銃を手に持っていると、小さなアクションのツールチップが表示されます。
 ![Shoot!](Assets/shoot.png)
-I'd like to make clear to the player what Enchantment the gun he is holding contains, before the shoots that innocent plant.
+撃つ前にわかるように、銃に入っているエンチャントもここに表示します。
 
-## The final touch
+## 仕上げ
 
-This little detail should be in the `Act` class, based on the fact that we were fiddling with `TrySetAct` on our Trait.  
-A quick little search lands us on `GetTextSmall(Card c)`, quick and easy, awesome, let's postfix this and alter the `__result`, remember to add `ref` keyword to it so we can edit it, and replicate the null checks, while also adding ours. Again to make sure we don't affect other mods and the base game itself we'll also return if it's not our gene gun we're dealing with. Everything else you are already familiar with.
+`TrySetAct` は `Act` を作成するので、このテキストはおそらく `Act` クラスで作られています。クラス内を検索すると、[`GetTextSmall(Card c)`](https://elin-modding-resources.github.io/Elin-Decompiled/classAct.html#ac7b2338760bdf4f253e1591ebcd3ce92) がすぐに見つかります。これに Postfix パッチを当てて `__result` を変更します。新しい値を代入するため、`ref` キーワードが必要です。引数の `c` は null の場合があるので、確認してください。ほかのアイテムに影響しないように、遺伝子銃でない場合も return します。これまでと同じく、パッチは `[HarmonyPatch]` を付けたクラスに書きます。
 
 ```cs
 [HarmonyPostfix, HarmonyPatch(typeof(Act), "GetTextSmall")]
 public static void GetTextSmall(Card c, ref string __result)
 {
-    if (c == null || c.trait == null || c.trait is not TraitGeneGun) return;
+    if (c == null || c.trait is not TraitGeneGun) return;
 
     foreach (int k in c.elements.dict.Keys)
     {
         Element e = c.elements.dict[k];
         if (e.IsFoodTrait)
         {
-            int num3 = e.Value / 10;
-            num3 = (e.Value < 0) ? (num3 - 1) : (num3 + 1);
-            __result = "<size=28>" + c.Name + ": Lv." + num3 + " " + e.source.GetText("textExtra") + "</size>";
+            int level = e.Value / 10;
+            level = (e.Value < 0) ? (level - 1) : (level + 1);
+            __result = "<size=28>" + c.Name + ": Lv." + level + " " + e.source.GetText("textExtra") + "</size>";
         }
     }
 }
@@ -160,12 +155,10 @@ public static void GetTextSmall(Card c, ref string __result)
 
 ![finish](Assets/done.png)
 
-And there we have it, all steps complete and it only took a 5 part guide.
+すべての手順が完了しました。このチュートリアルが、Mod プロジェクトを始めたり、続けたり、完成させたりする助けになれば幸いです。
 
-Jokes aside, if you have weathered though this whole guide I truly hope it has been of any educational value to you and that you are moving on with the knowledge you needed to either start, continue or finish your modding project.
+このチュートリアルは [FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733) をもとにしています。この機能の完全なコードは、FarmDoctor の残りのコードやほかのプロジェクトと一緒に GitHub で公開しています。
 
-Once again, this whole guide is based on [FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733), and you can find the complete finished code for all that was done during this guide on github along with the rest of the code of FarmDoctor and all my other ~~messes~~ projects.
-
-::: tip [Drakeny's github](https://github.com/Drakeny?tab=repositories&q=Elin)
-[FarmDoctor repo](https://github.com/Drakeny/Elin.FarmDoctor)
+::: tip [Drakeny の GitHub](https://github.com/Drakeny?tab=repositories&q=Elin)
+[FarmDoctor のリポジトリ](https://github.com/Drakeny/Elin.FarmDoctor)
 :::

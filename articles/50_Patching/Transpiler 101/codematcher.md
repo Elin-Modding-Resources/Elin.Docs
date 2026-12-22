@@ -1,38 +1,40 @@
 ---
-title: Code Matcher and You
+title: CodeMatcher
 author: DK
-description: Basic usage of CodeMatcher to make your transpiling life easier.
+description: How to find and edit IL instructions with CodeMatcher in a transpiler patch.
 date: 2024/11/27 01:01
 tags: Guide/Transpiler
 ---
 
 # CodeMatcher
 
-To make a **`Transpiler`** patch, first we need to find where to patch inside the IL instructions. Since it's an `IEnumerable<CodeInstruction>`, we can simply iterate it and compare the IL instruction to our needs. Read about the basic usage here:
+A `Transpiler` patch first needs to find where to patch in the IL instructions. `CodeMatcher` does this search for you and keeps a cursor at the position it found. Read about the basic usage here:
 
 <LinkCard t="HarmonyX, CodeMatcher" u="https://github.com/BepInEx/HarmonyX/wiki/Transpiler-helpers#codematcher"/>
 
 ## Match Direction
 
-`CodeMatcher` offers two basic match directions, `Forward` and `Backwards`, as the name suggests, they match accordingly **from current position**.
+Matching starts **from the current position**, including the instruction at that position:
++ `MatchStartForward()` and `MatchEndForward()` search towards the end of the method.
++ `MatchStartBackwards()` and `MatchEndBackwards()` search towards the beginning.
 
-It's important to note that current position starts at `0`(at the beginning), and will be at the last matched position. If you start your code match with a `MatchBackwards()`, you won't match anything - because there's nothing before position `0`. You'll need to use `End()` to set the position to the end of the IL instructions.
+The position is `0` (the first instruction) at the start, and moves to the matched instructions after a match. To search from the end of the method, call `End()` first. Without it, a backwards match has nothing before position `0` to search.
 
 ## Start/End
 
-You can use `MatchStart()` or `MatchEnd()` to set the cursor position when a match qualifies. `MatchStart()` will set the cursor to the beginning of the match group, `MatchEnd()` will be at the end.
+The `MatchStart` methods put the cursor on the first instruction of the matched group. The `MatchEnd` methods put it on the last one.
 ```cs{1,4}
-ldc.i4.5 <<- MatchStart()
+ldc.i4.5 // <- MatchStartForward()
 div
 sub
-ldc.i4.1 <<- MatchEnd()
+ldc.i4.1 // <- MatchEndForward()
 ```
 
-You may also use `Advance(n)` to move the cursor position with an offset.
+You can also move the cursor by an offset with `Advance(n)`.
 
 ## CodeMatch
 
-A series of `CodeMatch` will describe the IL instructions we want to match, you can refer to the usage linked above. Here's a simple rundown:
+A series of `CodeMatch` describes the IL instructions to match. Each instruction has an opcode and an optional operand:
 ```cs
 // match opcode only
 new CodeMatch(OpCodes.Call);
@@ -43,16 +45,25 @@ new CodeMatch(o => o.opcode == OpCodes.Call &&
                    o.operand.ToString().Contains(methodName));
 ```
 
+::: warning No Match
+If nothing matches, the cursor moves out of the method. `SetInstruction()` and `RemoveInstruction()` then throw `ArgumentOutOfRangeException`, while `InsertAndAdvance()` after a failed forward match adds your instructions after the end of the method. This can happen when a game update changes the target method.
+
+Add `ThrowIfInvalid()` after the match to get a clear error message:
+```cs
+.ThrowIfInvalid("cannot find the target call")
+```
+:::
+
 ## Instruction
 
-Your custom IL instructions are constructed as `CodeInstruction`:
+Create your own IL instructions with `CodeInstruction`:
 ```cs
 new CodeInstruction(OpCodes.Call, myMethodInfo);
 ```
 
 ## Branching
 
-If you want to setup IL branches, including but not limited to `Br`, `Brfalse`, `Brtrue`, you'll need to pass in `ILGenerator` to the `CodeMatcher` constructor. This argument is provided by Harmony:
+To add IL branches such as `Br`, `Brfalse` and `Brtrue`, pass an `ILGenerator` to the `CodeMatcher` constructor. Harmony provides it when you add the parameter to your transpiler:
 ```cs
 internal static IEnumerable<CodeInstruction> Transpiler(
     IEnumerable<CodeInstruction> instructions, ILGenerator generator)
@@ -62,13 +73,13 @@ internal static IEnumerable<CodeInstruction> Transpiler(
 }
 ```
 
-::: warning NullRefException
-If you do not pass in the `ILGenerator` provided by Harmony to the `CodeMatcher`, any label/branch related methods will throw `NullRefException`.
+::: warning NullReferenceException
+Without the `ILGenerator`, methods that create a label or a branch, such as `CreateLabel()` and `InsertBranch()`, throw `NullReferenceException`.
 :::
 
 ### Create Label
 
-To create a label at the current cursor position:
+A label marks the instruction that a branch jumps to. To create a label at the current cursor position:
 ```cs
 return new CodeMatcher(instructions, generator)
     .CreateLabel(out var label) // [!code focus]
@@ -77,7 +88,9 @@ return new CodeMatcher(instructions, generator)
 
 ### Consume Label
 
-Depending on the situation, you may need to match the label related instructions first to setup the label, then match the target instructions to consume the label.
+Create the label first, then use it in a branch instruction. If the branch and its destination are in different places, match the destination first to create the label, then match the place where the branch goes. The second match starts from the destination, so call `Start()` before it if the branch goes earlier in the method.
+
+This example patches `PCC.Build(PCCState, bool)`. `RebuildSprites` is a static method that takes a `PCC` and returns a `bool`. If it returns `false`, the branch jumps to the label and the original code continues; otherwise `Ret` ends the method:
 ```cs
 return new CodeMatcher(instructions, generator)
     .MatchStartForward( // [!code focus]
@@ -99,11 +112,11 @@ return new CodeMatcher(instructions, generator)
 
 ### Match a Branch
 
-Sometimes you see decompiled IL instructions like these:
+A decompiler may show branch instructions in their short form:
 ```cs
 brtrue.s
 brfalse.s
 br.s
 ```
 
-These branching instructions are shown in short form. However, when you use Harmony Transpilers, they're replace them with `brtrue`, `brfalse`, and `br` at runtime. So if you cannot qualify a match for a branch instruction, replace your `CodeMatch` with the long form instead.
+Harmony replaces them with the long forms `brtrue`, `brfalse` and `br` before your transpiler receives them, so use the long form in your `CodeMatch`, for example `OpCodes.Brtrue`.

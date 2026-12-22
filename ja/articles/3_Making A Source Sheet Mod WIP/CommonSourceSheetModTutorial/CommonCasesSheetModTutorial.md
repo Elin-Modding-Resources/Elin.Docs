@@ -1,69 +1,57 @@
 ---
-title: Sheet Mod Tutorial
+title: ソースシート Mod チュートリアル
 author: Han
-description: The Common Use Case Sheet Mod Tutorial
+description: よくあるソースシート Mod の作例を紹介するチュートリアル。
 date: 2026/6/16 12:00
 tags: SourceSheet/Tutorial
 ---
 
-# Welcome to the Common Use Case Sheet Mod Tutorial
+# ソースシート Mod のよくある作例
 
-| Table of Contents |
-| ----------- |
-| [Introduction](#introduction) |
-| [Prerequisites and Setup](#prerequisites-and-setup) |
-| [Sheet Editing: Creating a new Race](#sheet-editing-creating-a-new-race) |
-| [Sheet Editing: Creating the Feat and the Abilities](#sheet-editing-creating-the-feat-and-the-abilities) |
-| [Sheet Editing: Creating the Conditions applied by the new Abilities](#sheet-editing-creating-the-conditions-applied-by-the-new-abilities) |
-| [Coding: The Abilities and Conditions](#coding-the-abilities-and-conditions) |
-| [Coding: The Feat](#coding-the-feat) |
-| [Sheet Editing: Creating a Custom Adventurer](#sheet-editing-creating-a-custom-adventurer) |
-| [Sheet Editing: Creating a Custom Weapon for the Adventurer](#sheet-editing-creating-a-custom-weapon-for-the-adventurer) |
-| [Misc: Finishing Touches](#misc-finishing-touches) |
+## はじめに
+このチュートリアルでは、多くの人が作りたいと思う種類の Mod をいくつか紹介します。  
+まず、専用の種族フィートと種族アビリティを持つカスタム種族を作ります。  
+次に、その種族のカスタム冒険者を作ります。ゲーム内でこの冒険者に出会い、仲間にすることができます。  
+冒険者には、レアリティが特別製（Artifact）の専用武器を持たせます。
 
-## Introduction
-This tutorial will go through some common types of mods people would like to make.  
-We will first off create a custom race, complete with their own racial feat and racial abilities.  
-We will create a custom adventurer for that race that you can meet in game and recruit.
-That custom adventurer will have a custom artifact weapon unique to them.
+## 前提知識と準備
+先に次のチュートリアルを読んでください。
+1) [Elin Mod パッケージの基本](../../2_Getting%20Started/basic_mod)：Mod フォルダの作り方。
+2) [Elin シート Mod 制作の基本](../../2_Getting%20Started/sourcesheet_setup)：ソースシートとは何か、ゲームがソースシートをどう読み込むか。
 
-## Prerequisites and Setup
-It is recommended you go through these tutorials first:
-1) [Basic Elin Mod Package](https://elin-modding-resources.github.io/Elin.Docs/articles/2_Getting%20Started/basic_mod) will teach you how to set up your Mod Package in terms of layout and directory structure.
-2) [Basic Elin Sheet Modding And You](https://elin-modding-resources.github.io/Elin.Docs/articles/2_Getting%20Started/sourcesheet_setup) will teach you what Source Sheets are and how they are used to load data.
-
-In the Elin Modding Wiki, there is a Source Sheets section. Each of these pages target a specific Source Sheet type and go into depth explaining what each column does.
+このチュートリアルで説明するのは、作例で使う列だけです。この Wiki の `ソースシート` セクションには、シートの種類ごとに、すべての列を説明するページがあります。
 
 ![](./Assets/SourceSheetSidebar.png)  
 
-Also, this is a very text heavy tutorial, and you will need to know a small degree of C# coding, which will increase based on the complexity you seek in your mod.
+種族、冒険者、武器は、シートだけで作れます。フィートとアビリティには、少量の C# コードも必要です。これらも作る場合は、[スクリプト Mod プロジェクトの作成](../../2_Getting%20Started/Script%20Mods/script_mod)に従ってプロジェクトを用意してください。
 
-### Setup your workspace.
-1) Set up your new mod package as you've learned from the Basic Mod and SourceSheet Setup links in the Prerequisite section.
-2) Get your favorite coding platform ready (VSCode and Jetbrains Rider are both free options.)
-3) Get your preferred spreadsheet (.xlsx) editing tool ready (Microsoft Excel is the norm, Libreoffice is free.)
-4) For the sake of this tutorial, the Source.xlsx file I have will have Element, Stat, Race, Chara, and Thing.  
+### 作業環境の準備
+1) 上の 2 つのチュートリアルに従って、新しい Mod パッケージを作成します。
+2) コードエディタを用意します。VS Code は無料です。JetBrains Rider も、非商用利用なら無料です。
+3) `.xlsx` ファイルを編集できるソフトを用意します。Microsoft Excel や、無料の LibreOffice Calc などが使えます。
+4) Mod の `LangMod/EN` フォルダに `Source.xlsx` を作成します。このチュートリアルで使うシートは、`Element`、`Stat`、`Race`、`Chara`、`Thing` です。6 枚目の `Game` シートは[後で](#adding-the-messages)追加します。  
 ![](./Assets/AllSheets.png)
-5) To set up each of the sheets, either export the Source sheets via launch arguments, or go to the example google document repository noa has provided, then copy the first three rows of each of these sheets.  
+5) シートごとに、ナビゲーションバーの**ソースシート**ドロップダウンから同じ名前の公式シートを開き、最初の 3 行を自分のシートにコピーします。`Element` と `Stat` は `SourceGame`、`Race` と `Chara` は `SourceChara`、`Thing` は `SourceCard` にあります。自分のデータは 4 行目から書きます。  
 ![](./Assets/SheetPrep.png)
 
-## Sheet Editing: Creating a new Race
-In your Source Sheet, set up a new sheet for Race. For this tutorial I will be creating the Naga Race.
+## シート編集：新しい種族を作る
+このチュートリアルでは、ナーガ（Naga）という種族を作ります。
 
-*"A mythical creature possessing a human head and torso, but the lower body of a giant snake. A cross between powerful and flexible giant serpents with the intelligence and inquisisitiveness of humans, the resulting species made them incredible versatile. Although normally reptiles favor warmer and humid climates, some Naga have evolved to be sea-dwellers, allowing them to explore and create fantastic civilizations in the oceans."*
+ナーガは Elin 本体の人魚（`mermaid`）によく似ています。そこで、公式の `Race` シートから人魚の行をまるごと自分の `Race` シートの 4 行目にコピーし、新しい種族に合わせて次のように変更しました。
+- `id` を `naga` に変更しました。コピー元の `id` のままにすると、Elin 本体の種族が自分の行で上書きされます。
+- 主能力を調整しました。ナーガは魅力が低めで、魔力と耐久に優れています。蛇の特徴を持つので、感覚は特に高くしました。
+- 種族が元から持つ DV と速度を上げました。
+- フィート「水棲」（`featAquatic`）を 2 から 1 に下げました。ほかのエレメントはほぼそのままです。
+- 毒を無効にするため、`resPoison/20` を追加しました。
+- `playable` を 5 にしました。これで、キャラクター作成時に `追加の種族と職業` にチェックを入れると、この種族を選べるようになります。
+- `elements` 列に `FeatNaga/1` を追加しました。次の節で作る種族フィートです。種族だけを作る場合は追加しないでください。
 
-Nagas are very simillar to the vanilla "Mermaid" race, so I've copied that entire row from the Race sheet to start. Then I updated the existing statlines to better fit this race.
-- Balanced their stats. Nagas have lower Charisma, but are focused on magic and endurance. Being snakes they are incredibly perceptive.
-- Increased their inherent DV and Speed.
-- Reduced the Aquatic Feat to 1 from 2, but the rest is pretty much the same for a Snake.
-- Added resPoison/20 to make them immune to poison, cause snek.
-- Set the playable to 5 so that it can be selected through "Advanced Classes and Races."
-- Under the elements column, in preparation for my racial feat, I added FeatNaga/1.
+次の表は、確認または変更した列の一覧です。表にない列は、コピーした行の値のままにします。行をコピーした場合は、`_JP` 列のテキストも書き換えるか、空にしてください。そのままにすると、日本語でプレイする人には元の種族のテキストが表示されます。
 
 <details>
-<summary>Naga Race Sheet Data</summary>
+<summary>ナーガの種族シートのデータ</summary>
 
-| ColumnId | Value |
+| 列名 | 値 |
 | ----------- | ----------- |
 | `id` | naga |
 | `name` | Naga |
@@ -87,39 +75,41 @@ Nagas are very simillar to the vanilla "Mermaid" race, so I've copied that entir
 | `CHA` | 8 |
 | `SPD` | 100 |
 | `elements` | featAquatic/1,featRoran/1,FeatNaga/1,regeneration/4,meditation/3,tactics/3,swimming/3,resPoison/20 |
-| `figure` | 頭|首|体|背|手|手|指|指|腕| |
+| `figure` | 頭\|首\|体\|背\|手\|手\|指\|指\|腕\| |
 | `geneCap` | 6 |
 | `height` | 450 |
-| `detail` | A mythical creature possessing a human head and torso, but the lower body of a giant snake. A cross between powerful and flexible giant serpents with the intelligence and inquisisitiveness of humans, the resulting species made them incredible versatile. Although normally reptiles favor warmer and humid climates, some Naga have evolved to be sea-dwellers, allowing them to explore and create fantastic civilizations in the oceans. |
+| `detail` | A mythical creature possessing a human head and torso, but the lower body of a giant snake. A cross between powerful and flexible giant serpents with the intelligence and inquisitiveness of humans, the resulting species is incredibly versatile. Although reptiles normally favor warm and humid climates, some Naga have evolved to be sea-dwellers, allowing them to explore and create fantastic civilizations in the oceans. |
 
 </details>
 
-### Subsection: Creating a Custom Job
-If you've set up a Custom Race, creating a Custom Job is very simillar honestly. They function in the same way, with Job feats being able to be added in the elements column in the Job Sheet.
+すべての列の説明は [Race 種族](../../10_Source%20Sheets/race)を参照してください。
 
-## Sheet Editing: Creating the Feat and the Abilities
-In your Source Sheet, set up a new sheet for Element. Remember to start on row 4!
+### カスタム職業を作る
+カスタム職業も同じ方法で作れます。`Job` シートに 1 行記入し、職業フィートを `elements` 列に追加します。詳しくは [Job 職業](../../10_Source%20Sheets/job)を参照してください。
 
-**An Important Note:**
-The `id` used in this tutorial is an example, but these are pretty important when it comes to multiple mods.
-1) Try not using an id already used by another mod. A duplicate Id will result in either your mod or their mod overwriting each other for that entry and could cause unwanted results.
-2) To not conflict with the vanilla game, try to keep all your ids after 60000.
-3) A good idea would be to create yourself a unique number, like your birthday scrambled or something, and use that as a prefix. (e.g. Using 890621 as a prefix, your ids will go from 890621001 to 890621999.)
+## シート編集：フィートとアビリティを作る
+フィートとアビリティは、どちらも `Element` シートに書きます。
 
-There's a saying, "Don't Re-invent the wheel." To make things easier, we can copy existing data from the original Element Source Sheet, then edit them as we want to ensure we got the columns filled out properly. For this tutorial, I'm going to add 1 Feat and 2 Abilities, so I start out by making a copy of the FeatVampire row, then two copies of the ActBladeStorm row.
+どの行にも数値の `id` が必要です。このチュートリアルの id は例なので、自分の id は次のように決めてください。
+1) ほかの Mod が使っている id は避けます。2 つの Mod の id が同じ場合、後から読み込まれたほうがもう一方を上書きします。
+2) Elin 本体と重複しないように、60000 より大きい id を使います。
+3) 誕生日の数字を並べ替えたものなど、ほかの人と重複しにくい数字をプレフィックスにします。プレフィックスが 890621 なら、id は 89062101 から 89062199 になります。
 
-Expand each section below to see the data I have used for each row.
+一番簡単なのは、Elin 本体の行をコピーして編集する方法です。この方法なら、よく分からない列にも適切な値があらかじめ入っています。今回必要なのはフィート 1 つとアビリティ 2 つなので、公式の `Element` シートから `featVampire` の行を 1 回、`ActBladeStorm` の行を 2 回コピーしました。
+
+次の表は、変更する列の一覧です。表にない列は、コピーした行の値のままにします。ただし `_JP` 列は、種族のときと同じように書き換えるか、空にしてください。`type` には、[後で](#coding-the-abilities-and-conditions)書く C# クラスの名前を入れます。Serpentine Agility には専用のクラスが不要なので、ゲームの `Ability` クラスを使います。
 
 <details>
-<summary>Serpentine Ancestry Feat Sheet Data</summary>
+<summary>フィート Serpentine Ancestry のシートデータ</summary>
 
-### Racial Feat: Serpentine Ancestry
-| ColumnId | Value |
+### 種族フィート：Serpentine Ancestry（大蛇の血統）
+| 列名 | 値 |
 | ----------- | ----------- |
 | `id` | 89062101 |
 | `alias` | FeatNaga |
 | `name` | Serpentine Ancestry |
 | `type` | FeatNaga |
+| `max` | 1 |
 | `detail` | A trait inherited from race. |
 | `textPhase` | You are descended from Great Serpents. |
 | `textExtra` | Grants use of the Serpentine Agility ability,Grants use of the Serpentine Constrict ability |
@@ -127,15 +117,17 @@ Expand each section below to see the data I have used for each row.
 </details>
 
 <details>
-<summary>Serpentine Agility Ability Sheet Data</summary>
+<summary>アビリティ Serpentine Agility のシートデータ</summary>
 
-### Racial Ability: Serpentine Agility
-| ColumnId | Value |
+### 種族アビリティ：Serpentine Agility（蛇の俊敏さ）
+| 列名 | 値 |
 | ----------- | ----------- |
 | `id` | 89062102 |
 | `alias` | ActSerpentineAgility |
 | `name` | Serpentine Agility |
 | `aliasParent` | DEX |
+| `cost` | 0 |
+| `geneSlot` | -1 |
 | `target` | Self |
 | `proc` | Buff,ConSerpentineAgility |
 | `type` | Ability |
@@ -143,44 +135,59 @@ Expand each section below to see the data I have used for each row.
 | `tag` | noRandomAbility,noShop,noCopy,noCostInc,keepInvisi |
 | `cooldown` | 5 |
 | `detail` | Focus on your lower body mobility, greatly increasing speed and evasion until you perform a hostile action. |
+| `textExtra` | （空欄） |
 
 </details>
 
 <details>
-<summary>Serpentine Constrict Ability Sheet Data</summary>
+<summary>アビリティ Serpentine Constrict のシートデータ</summary>
 
-### Racial Ability: Serpentine Constrict
-| ColumnId | Value |
+### 種族アビリティ：Serpentine Constrict（締めつけ）
+| 列名 | 値 |
 | ----------- | ----------- |
 | `id` | 89062103 |
 | `alias` | ActSerpentineConstriction |
 | `name` | Serpentine Constrict |
 | `aliasParent` | STR |
+| `cost` | 0 |
+| `geneSlot` | -1 |
 | `target` | Neighbor |
 | `proc` | Debuff,ConSerpentConstriction |
 | `type` | ActSerpentineConstriction |
 | `categorySub` | attack |
 | `abilityType` | debuff |
 | `tag` | neg,specialAbility,noRandomAbility,noCostInc |
+| `cooldown` | 0 |
 | `detail` | Constricts a melee target with your powerful tail, choking them over time and limiting their mobility. Both you and the target will suffer from complete loss of DV. |
-| `textExtra` | You must remain adjacent to the target to continue the constriction, You cannot constrict a target already being constricted by another character, Targets can use their Strength to break free. |
+| `textExtra` | You must remain adjacent to the target to continue the constriction,You cannot constrict a target already being constricted by another character,Targets can use their Strength to break free. |
 
 </details>
 
+`textExtra` のテキストは、半角カンマ（`,`）の位置で区切られ、箇条書きで表示されます。
 
-## Sheet Editing: Creating the Conditions applied by the new Abilities
+すべての列の説明は [Element エレメント](../../10_Source%20Sheets/element)を参照してください。
 
-My racial abilities apply a Buff and Debuff respectively, so for this reason I will also need entries into the Stat Sheet. Set up the Stat Sheet, and for my purposes I'm going to add 3 rows worth of data.
+## シート編集：新しいアビリティが付与する状態を作る
 
-*Note: For the sake of this tutorial I am keeping these conditions simple. Balancewise, they should probably scale off of power, and personally I would probably do them as multipliers, but that is a little more complicated and out of scope for this tutorial.*
+今回の種族アビリティは、バフとデバフを付与します。ゲームデータではこれらを状態（condition）と呼び、`Stat` シートに書きます。ここでは 3 行追加します。
+
+この 3 行は最初から自分で書くので、表にない列は空欄のままにします。空欄の列には、3 行目のデフォルト値が使われます。後で出てくる `Game`、`Chara`、`Thing` シートも同じです。
+
+*注：チュートリアルなので、状態の内容は単純にしています。バランスを考えると、パワーに応じて効果が変わるようにしたほうがよさそうです。私なら倍率にすると思いますが、少し複雑になるため、このチュートリアルでは扱いません。*
+
+次の列には、決まった書き方があります。
+- `type` には、`Element` シートと同じように C# クラスの名前を書きます。
+- `elements` には、エレメントの alias と増減する値を 2 つ 1 組で並べます。`SPD,50,DV,50` と書くと、速度が 50、DV が 50 上がります。
+- `element` は、状態に使うアイコンを決める列です。自作のアイコンを使う場合は、その状態の alias を書きます。
+- `textPhase` と `textEnd` の `#1` は、キャラクターの名前に置き換わります。英語の動詞を `lower(s)` や `are/is` のように書くと、ゲームが正しい形を選びます。
 
 <details>
-<summary>Serpentine Agility Condition Sheet Data</summary>
+<summary>状態 Serpentine Agility のシートデータ</summary>
 
-### Buff Condition: Serpentine Agility
-Serpentine Agility is simple enough, it's a speed and evasion buff that gets cancelled when doing hostile actions, allowing the Naga to ambush or escape situations quickly.
+### バフ：Serpentine Agility（蛇の俊敏さ）
+速度と回避力を上げるバフで、敵対行動をとると解除されます。ナーガはこれを使って、奇襲をかけたり、危険な場所からすばやく逃げたりできます。
 
-| ColumnId | Value |
+| 列名 | 値 |
 | ----------- | ----------- |
 | `id` | 89062104 |
 | `alias` | ConSerpentineAgility |
@@ -192,8 +199,8 @@ Serpentine Agility is simple enough, it's a speed and evasion buff that gets can
 | `colors` | buff |
 | `element` | ConSerpentineAgility |
 | `strPhase` | Serpentine Agility |
-| `textPhase` | #1 lower(s) their body to focus on mobilty. |
-| `textEnd` | #1 return(s) to an upgright position. |
+| `textPhase` | #1 lower(s) their body to focus on mobility. |
+| `textEnd` | #1 return(s) to an upright position. |
 | `gradient` | condition |
 | `invert` | False |
 | `detail` | A condition where you are focusing on your lower serpentine body to maximize your movement. |
@@ -201,12 +208,12 @@ Serpentine Agility is simple enough, it's a speed and evasion buff that gets can
 </details>
 
 <details>
-<summary>Serpent Constricted Condition Sheet Data</summary>
+<summary>状態 Serpent Constricted のシートデータ</summary>
 
-### Debuff Condition: Serpent Constricted
-Serpent Constriction is simple enough. Since they aren't able to really move, it lowers their speed, evasion, and accuracy.
+### デバフ：Serpent Constricted（締めつけられている）
+締めつけられた対象に付く状態です。対象はほとんど動けないので、速度、回避力、命中が下がります。
 
-| ColumnId | Value |
+| 列名 | 値 |
 | ----------- | ----------- |
 | `id` | 89062105 |
 | `alias` | ConSerpentConstriction |
@@ -219,7 +226,7 @@ Serpent Constriction is simple enough. Since they aren't able to really move, it
 | `element` | ConSerpentConstriction |
 | `strPhase` | Serpent Constricted |
 | `textPhase` | #1 are/is constricted. |
-| `textEnd` | #1 are/is no longer constricted |
+| `textEnd` | #1 are/is no longer constricted. |
 | `gradient` | condition |
 | `invert` | False |
 | `detail` | A condition where you are being constricted violently. |
@@ -227,17 +234,18 @@ Serpent Constriction is simple enough. Since they aren't able to really move, it
 </details>
 
 <details>
-<summary>Serpent Constricting Condition Sheet Data</summary>
+<summary>状態 Serpent Constricting のシートデータ</summary>
 
-### Debuff Condition: Serpent Constricting
-Serpent Constricted is a condition that's added on the Naga themselves when the Naga uses Serpentine Constriction on a victim, limiting their own evasiveness and leaving them open to attack. However, since they're only using their lower body to hold them still, they can still strike at full speed with their humanoid parts.
-| ColumnId | Value |
+### デバフ：Serpent Constricting（締めつけ中）
+ナーガが Serpentine Constrict を使ったときに、ナーガ自身に付く状態です。回避力が下がり、攻撃を受けやすくなります。ただし、対象を押さえるのに使うのは下半身だけなので、上半身では普段と同じ速さで攻撃できます。
+
+| 列名 | 値 |
 | ----------- | ----------- |
 | `id` | 89062106 |
 | `alias` | ConSerpentConstricting |
 | `name` | Serpent Constricting |
 | `type` | ConSerpentConstricting |
-| `group` | Stance <!-- note: the C# class below overrides Type to Debuff, which takes priority over this column --> |
+| `group` | Debuff |
 | `duration` | 1 |
 | `elements` | DV,-100 |
 | `colors` | stance |
@@ -251,16 +259,34 @@ Serpent Constricted is a condition that's added on the Naga themselves when the 
 
 </details>
 
-## Coding: The Abilities and Conditions
+## シート編集：アビリティのメッセージを追加する {#adding-the-messages}
 
-These are a little more complex, and mostly tailored to my specific scenario. If you want to focus on the Feat itself rather than the abilities and the conditions, [skip this section.](#coding-the-feat)
+次の節のコードは、4 種類のメッセージをログに表示します。メッセージのテキストは `id` で検索されます。`Source.xlsx` に `Game` シートを追加し、公式の `Lang` ファイルにある `Game` シートから最初の 3 行をコピーして、次の行を書き加えてください。`id` が見つからない場合は、メッセージの代わりに `id` がそのままログに表示されます。
 
-I tried to be as thorough as possible in terms of adding extra comments to help explain what each line does.
+`#1` と `#2` は、キャラクターの名前に置き換わります。ここでは英語の動詞をそのまま書きます。`(s)` や `are/is` の形は使わないでください。
 
 <details>
-<summary>Serpentine Agility Code</summary>
+<summary>Game シートのデータ</summary>
 
-The ConSerpentineAgility.cs class itself is pretty short.
+| `id` | `text` |
+| ----------- | ----------- |
+| `serpentine_constriction_start` | #1 coils around #2 and starts to constrict. |
+| `serpentine_constriction_damage` | #1 is being choked. |
+| `serpentine_constriction_escape` | #1 breaks free from #2. |
+| `serpentine_constriction_release` | #1 releases #2. |
+
+</details>
+
+## コード：アビリティと状態 {#coding-the-abilities-and-conditions}
+
+この節のコードは少し複雑で、大部分は今回の作例に合わせたものです。アビリティや状態を作らず、フィートだけを作りたい場合は、[この節を飛ばしてかまいません](#coding-the-feat)。
+
+クラス名は、シートの `type` の値と同じにします。名前空間は自由に決められます。
+
+<details>
+<summary>Serpentine Agility のコード</summary>
+
+`ConSerpentineAgility.cs` は、とても短いクラスです。
 
 ```C#
 namespace MyMod.Stats;
@@ -269,20 +295,20 @@ public class ConSerpentineAgility : BaseBuff
 {
     public override ConditionType Type => ConditionType.Buff;
     
-    // Overriding TimeBased to be true allows this condition to tick on the global turn timer instead of individual ticks
+    // TimeBased の状態では、キャラクターのターンごとではなく、ゲーム内の時間経過に応じて Tick が呼ばれます。
     public override bool TimeBased => true;
     
-    // Since this is more of a "Toggle" ability, this hides the number that normally would show the duration.
+    // このアビリティは「オン/オフの切り替え」に近いので、通常は残り時間として表示される数字を隠します。
     public override string TextDuration => "";
     
     public override void Tick()
     {
-        // I overrided the base Tick() function with an empty function. My reasoning is that this ability will remain active until the Naga actually performs a different action.
+        // 基底クラスの Tick() は残り時間を減らします。ここでは空にしているので、ナーガが敵対行動をとるまで状態が続きます。
     }
 }
 ```
 
-However, to complete its implementation, I will need to add a small Patch Class to cancel it when the user makes a hostile action. So I also add CharaPatches.cs with the following code.
+キャラクターが敵対行動をとったときに状態を解除するため、小さなパッチクラス `CharaPatches.cs` も追加します。パッチは、プラグインが `Harmony.CreateAndPatchAll` を呼び出すまで有効になりません。プラグインテンプレートの `Plugin.cs` には、この呼び出しが最初から入っています。
 
 ```C#
 using HarmonyLib;
@@ -292,16 +318,16 @@ namespace MyMod.Patches;
 [HarmonyPatch(typeof(Chara))]
 internal class CharaPatches : EClass
 {
-    // Prefixes run before the specified original function, so when a character performs a hostile action, this function is called first.
+    // Prefix は指定した元の関数より先に実行されます。そのため、キャラクターが敵対行動をとると、まずこの関数が呼ばれます。
     [HarmonyPatch(nameof(Chara.DoHostileAction))]
     [HarmonyPrefix]
     internal static bool DoHostileAction_Prefix(Chara __instance, Card _tg, bool immediate = false)
     {
-        // Naga - Cancel out Serpentine Agility upon doing a hostile action.
+        // ナーガ：敵対行動をとったら Serpentine Agility を解除します。
         ConSerpentineAgility serpentineAgility = __instance.GetCondition<ConSerpentineAgility>();
         serpentineAgility?.Kill();
 
-        // Returning true in a Prefix will resume execution of the original function.
+        // Prefix で true を返すと、続けて元の関数が実行されます。
         return true;
     }
 }
@@ -309,8 +335,9 @@ internal class CharaPatches : EClass
 
 </details>
 <details>
-<summary>Serpentine Constricting and Constriction Code</summary>
-To reduce some duplicate code, I've created a HelperFunctioncs.cs class and dropped the following function into it.
+<summary>Serpent Constricting と Serpent Constricted のコード</summary>
+
+どちらの状態でも同じ検索処理が必要なので、`HelperFunctions.cs` というクラスを作り、次の関数を入れました。
 
 ```C#
 using System.Linq;
@@ -320,21 +347,21 @@ namespace MyMod.Common;
 public static class HelperFunctions
 {    
     /// <summary>
-    /// This is a helper function to search for the carrier of the linked condition.
-    /// It is used both on the dealing and receiving end.
+    /// 対になる状態を持つキャラクターを探すヘルパー関数です。
+    /// 締めつける側と締めつけられる側の両方で使います。
     /// </summary>
-    /// <param name="conditionCarrier">The character that has a condition that has a linked condition on another character.</param>
-    /// <param name="linkedUID">The UID of the character that is being looked for.</param>
-    /// <returns>If found, the character object that possesses the linked condition.</returns>
+    /// <param name="conditionCarrier">別のキャラクターの状態と対になる状態を持つキャラクター。</param>
+    /// <param name="linkedUID">探すキャラクターの UID。</param>
+    /// <returns>見つかった場合は、対になる状態を持つキャラクター。</returns>
     internal static Chara? FindLinkedConditionCarrier(Chara conditionCarrier, int linkedUID)
     {
-        Chara linkedCarrier = null;
+        Chara? linkedCarrier = null;
         conditionCarrier.pos.ForeachNeighbor(delegate(Point p)
         {
-            // ForeachNeighbor actually also grabs the original position too, so skip it if it's the same position as the victim.
+            // ForeachNeighbor には元の位置も含まれるので、飛ばします。
             if (!p.Equals(conditionCarrier.pos))
             {
-                // Look to see if any of the neighboring characters is the character linked.
+                // 隣接するキャラクターの中に、対になるキャラクターがいるか調べます。
                 foreach (Chara potentialLink in p.Charas.Where(potentialLink => potentialLink.uid == linkedUID))
                 {
                     linkedCarrier = potentialLink;
@@ -348,7 +375,7 @@ public static class HelperFunctions
 }
 ```
 
-Let's start with Serpent Constriction
+`ConSerpentConstriction.cs` は、締めつけられる側に付く状態です。
 
 ```C#
 using Newtonsoft.Json;
@@ -357,21 +384,20 @@ namespace MyMod.Stats;
 
 public class ConSerpentConstriction : BaseDebuff
 {
-    // Similar to being suffocated, Prevent Regeneration while being constricted. 
+    // 窒息と同じように、締めつけられている間は自然回復できません。
     public override bool PreventRegen => true;
     
-    // Realistically, a Naga can only constrict a single target at a time.
-    // Using a JsonProperty, I am able to modify the condition to point towards a Unique Identifier.
-    // This way the condition can keep track of what character is being choked.
-    // Make sure when we add this condition that we set this property.
+    // ナーガが同時に締めつけられる対象は 1 体だけなので、相手のキャラクターの一意の識別子（uid）を状態に記録します。
+    // JsonProperty を付けると、この値がセーブデータに書き込まれます。
+    // 状態を付与するときは、必ずこの値を設定してください。
     [JsonProperty(PropertyName = "L")] public int LinkedUID;
     
     public override ConditionType Type => ConditionType.Debuff;
     
-    // Since this is more of a "Toggle" ability, this hides the number that normally would show the duration.
+    // このアビリティは「オン/オフの切り替え」に近いので、通常は残り時間として表示される数字を隠します。
     public override string TextDuration => "";
     
-    // When this Condition is removed, we want to remove the linked condition on the character doing the constricting.
+    // この状態が解除されたら、締めつけている側のキャラクターからも、対になる状態を解除します。
     public override void OnRemoved()
     {
         Chara? linkedChara = HelperFunctions.FindLinkedConditionCarrier(owner, LinkedUID);
@@ -380,49 +406,48 @@ public class ConSerpentConstriction : BaseDebuff
 
     public override void Tick()
     {
-        // You're probably not going to be choking someone in the world map, so I'll end this condition if the owner is in the world map.
+        // キャラクターがワールドマップにいる場合は、この状態を終了します。
         if (EClass._zone.IsRegion)
         {
             this.Kill();
             return;
         }
         
-        // I want to give the victim a chance to escape.
-        // First, find the Naga currently constricting the target. We know this condition can only be applied in melee range, so I can simply look into the neighboring tiles.
+        // 締めつけられている側に、抜け出すチャンスを与えます。
+        // まず、対象を締めつけているナーガを探します。この状態は近接攻撃の距離でしか付与できないので、隣接するタイルだけを調べます。
         Chara? constrictor = HelperFunctions.FindLinkedConditionCarrier(owner, LinkedUID);
         
-        // If the victim is being choked by a nonexistent or Dead Naga, go ahead and remove this condition.
+        // ナーガが死亡しているか、隣接していない場合は、この状態を解除します。
         if (constrictor is not { IsAliveInCurrentZone: true })
         {
             this.Kill();
             return;
         }
         
-        // EClass.rnd simply returns a random number between 0 and the provided number
-        // EClass.rndHalf first divides the value in half, then adds a random number between 0 and the halved amount to the original half, guaranteeing half of the value at least.
-        // So this section basically pits the victim's strength against the constrictor's strength, where the constrictor has an advantage.
-        // Then, if if the victim has lower overall strength than their constrictor, they must win a 25% roll to escape.
+        // EClass.rnd(n) は 0 から n - 1 までの乱数を返します。
+        // EClass.rndHalf(n) は、n の半分に、その半分より小さい乱数を足した値を返します。結果は必ず n の半分以上になります。
+        // ここでは双方の筋力を競わせます。締めつける側が有利です。
+        // 対象の筋力が締めつける側を上回っていない場合、抜け出すには 25% の判定にも成功する必要があります。
         if (EClass.rnd(owner.Evalue(SKILL.STR)) > EClass.rndHalf(constrictor.Evalue(SKILL.STR)) &&
             (owner.Evalue(SKILL.STR) > constrictor.Evalue(SKILL.STR) || EClass.rnd(4) == 0))
         {
-            // They have successfully broken free! End this condition.
+            // 抜け出すことに成功しました。この状態を終了します。
             Msg.SayRaw("serpentine_constriction_escape".langGame(owner.NameSimple, constrictor.NameSimple));
             this.Kill();
         }
         else
         {
-            // Whoops, looks like they're still being choked. Real Shame.
-            // Force Apply ConEntangle to the victim.
+            // まだ締めつけられています。対象に ConEntangle（拘束）を強制的に付与し、移動できないようにします。
             owner.AddCondition<ConEntangle>(this.power, force: true);
             Msg.SayRaw("serpentine_constriction_damage".langGame(owner.NameSimple));
-            // They will take choking damage relevant to their Max HP.
+            // 対象の最大 HP に応じた締めつけダメージを与えます。
             owner.DamageHP(10 + owner.MaxHP / 20, AttackSource.Condition);   
         }
     }
 }
 ```
 
-Serpent Constricting is not as complicated as the victim condition and shares quite a bit of the same code.
+`ConSerpentConstricting.cs` は、ナーガに付く状態です。上のコードと共通する部分が多くあります。
 
 ```C#
 using Newtonsoft.Json;
@@ -431,20 +456,17 @@ namespace MyMod.Stats;
 
 public class ConSerpentConstricting : BaseDebuff
 {
-    // Realistically, a Naga can only constrict a single target at a time.
-    // Using a JsonProperty, I am able to modify the condition to point towards a Unique Identifier.
-    // This way the condition can keep track of what character is being choked.
-    // Make sure when we add this condition that we set this property.
+    // 締めつけている対象の uid。状態を付与するときは、必ずこの値を設定してください。
     [JsonProperty(PropertyName = "L")] public int LinkedUID;
 
-    // The user can simply choose to stop constricting the target.
+    // 使用者は、自分で締めつけをやめられます。
     public override bool CanManualRemove => true;
 
     public override ConditionType Type => ConditionType.Debuff;
     
     public override string TextDuration => "";
 
-    // When this Condition is removed, we want to remove the linked condition on the Victim.
+    // この状態が解除されたら、対象からも、対になる状態を解除します。
     public override void OnRemoved()
     {
         Chara? linkedChara = HelperFunctions.FindLinkedConditionCarrier(owner, LinkedUID);
@@ -453,24 +475,25 @@ public class ConSerpentConstricting : BaseDebuff
     
     public override void Tick()
     {
-        // You're probably not going to be choking someone in the world map, so I'll end this condition if the owner is in the world map.
+        // キャラクターがワールドマップにいる場合は、この状態を終了します。
         if (EClass._zone.IsRegion)
         {
             this.Kill();
+            return;
         }
         
-        // Make sure the victim is still neighboring the Naga and hasn't teleported away or something.
+        // 対象がテレポートなどで離れず、まだナーガに隣接しているか確認します。
         Chara? victim = HelperFunctions.FindLinkedConditionCarrier(owner, LinkedUID);
         
-        // If the Naga is choking a nonexistent or dead character, go ahead and remove this condition.
+        // 対象が死亡しているか、隣接していない場合は、この状態を解除します。
         if (victim is not { IsAliveInCurrentZone: true })
         {
             this.Kill();
             return;
         }
         
-        // Let's give the Naga a little bit of exp in the Serpentine Constrict ability for continually choking someone.
-        owner.elements.ModExp(89062103, 20f); // Constants.ActSerpentineConstriction
+        // 締めつけを続けている間、ナーガの Serpentine Constrict に少しずつ経験値を与えます。
+        owner.elements.ModExp(89062103, 20f); // Element シートの ActSerpentineConstriction の id
     }
 }
 ```
@@ -479,7 +502,7 @@ public class ConSerpentConstricting : BaseDebuff
 
 
 <details>
-<summary>Serpentine Constriction Ability Code</summary>
+<summary>アビリティ Serpentine Constrict のコード</summary>
 
 ```C#
 using MyMod.Common;
@@ -492,25 +515,24 @@ public class ActSerpentineConstriction : Ability
     
     public override bool CanPerform()
     {
-        // This ability must be used on a character target.
-        // We should not allow for Ouroboros where the Nagas decide to choke themselves...?
+        // TC はアビリティの対象、CC はアビリティの使用者です。
+        // 対象はキャラクターでなければならず、使用者自身には使えません。
         if (TC is not { isChara: true } || TC == CC)
         {
             return false;
         }
         
-        // We cannot have multiple Nagas choking the same individual.
-        // I realize now that having recursive choking is technically now a thing, but the thought of that makes me chuckle, so I'm leaving it in.
-        // However, we SHOULD allow it so that if the Naga is currently choking a foo, using the ability on them again will end the bondage.
+        // 複数のナーガが同じキャラクターを締めつけることはできません。
+        // ただし、すでにこの対象を締めつけているナーガがもう一度アビリティを使うと締めつけが終わるので、その場合は使用を許可します。
         ConSerpentConstriction existingConstriction = TC.GetCondition<ConSerpentConstriction>();
         return existingConstriction == null || existingConstriction.LinkedUID == CC.uid;
     }
     
     public override bool Perform()
     {
-        // If the Naga re-uses the ability on the same target, end the constriction and that's it.
         ConSerpentConstricting existingConstricting = CC.GetCondition<ConSerpentConstricting>();
         if (existingConstricting != null) {
+            // 同じ対象にもう一度アビリティを使った場合は、締めつけを終えるだけです。
             if (existingConstricting.LinkedUID == TC.uid)
             {
                 CC.RemoveCondition<ConSerpentConstricting>();
@@ -519,21 +541,21 @@ public class ActSerpentineConstriction : Ability
             }
             else
             {
-                // We want to make sure the Naga isn't trying to choke multiple targets.
-                // If the user already has the Constricting Condition, and it isn't the target, remove the condition (which will end the existing link) and add a new one.
+                // ナーガは別のキャラクターを締めつけています。新しい状態を付与する前に、今の状態を解除します。相手側の状態も同時に解除されます。
                 Chara? previousTarget = HelperFunctions.FindLinkedConditionCarrier(CC, existingConstricting.LinkedUID);
                 if (previousTarget != null) CC.Say("serpentine_constriction_release".langGame(CC.NameSimple, previousTarget.NameSimple));
                 CC.RemoveCondition<ConSerpentConstricting>();
             }
         }
         
-        // Add the Constriction Condition and the Linked UID, then add the Constricting Condition.
-        ConSerpentConstriction victimCondition = TC.Chara.AddCondition<ConSerpentConstriction>(this.GetPower(CC), force:true) as ConSerpentConstriction;
-        if (victimCondition != null)
+        // 双方のキャラクターに状態を 1 つずつ付与し、相手の uid を設定します。
+        if (TC.Chara.AddCondition<ConSerpentConstriction>(this.GetPower(CC), force: true) is ConSerpentConstriction victimCondition)
         {
             victimCondition.LinkedUID = CC.uid;
-            ConSerpentConstricting userCondition = CC.Chara.AddCondition<ConSerpentConstricting>(force: true) as ConSerpentConstricting;
-            userCondition.LinkedUID = TC.uid;
+            if (CC.AddCondition<ConSerpentConstricting>(force: true) is ConSerpentConstricting userCondition)
+            {
+                userCondition.LinkedUID = TC.uid;
+            }
             CC.Say("serpentine_constriction_start".langGame(CC.NameSimple, TC.NameSimple));
         }
         
@@ -543,60 +565,60 @@ public class ActSerpentineConstriction : Ability
 ```
 </details>
 
-## Coding: The Feat
-Create a new class file for your Feat.
+## コード：フィート {#coding-the-feat}
+フィート用に、新しいクラスファイルを作成します。
 
 <details>
-<summary>Template for MyFeat.cs</summary>
+<summary>MyFeat.cs のテンプレート</summary>
 
 ```C#
-// The namespace is used to organize related code in your mod. Since this is an Elements class, it makes sense to add it under Elements.
+using System.Collections.Generic;
+
+// 名前空間は、Mod 内の関連するコードを整理するためのものです。これはエレメントのクラスなので、Elements の下に置きます。
 namespace MyMod.Elements;
 
-// Make sure to match the Type defined in the Sheet section above. It inherits off the base "Feat" class used in Elin.
+// クラス名は、Element シートの type の値と一致させてください。Elin の Feat クラスを継承します。
 public class MyFeat : Feat
 {
-    // I am overriding the Apply function to allow my mod to add functionality to my Feat. See Feat.cs in the base code to see what goes in there!
-    // int a - The amount of this Feat that will be applied to whoever is gaining/losing this feat. If a is negative, that means the feat is being removed.
-    // ElementContainer owner - The object that this feat is being applied to.
-    // bool hint - If this is meant to be called to show hint text or not for this feat.
+    // Apply 関数をオーバーライドして、フィートに機能を追加します。Elin 本体での書き方は、ゲームのコードの Feat.cs を参照してください。
+    // int a - キャラクターが得る、または失うフィートの量。負の値の場合は、フィートが取り除かれます。
+    // ElementContainer owner - このフィートが適用される対象。
+    // bool hint - フィートのヒントテキストを表示するための呼び出しかどうか。
     public override List<string> Apply(int a, ElementContainer owner, bool hint = false)
     {
-        // For my purposes, I don't need any hint text outside the ones I defined in textPhase and textExtra above. So I go ahead and return immediately if this is a hint.
-        if (hint) return null;
+        // 基底クラスの関数は、シートの textExtra をヒントテキストとして表示します。ほかのヒントテキストは不要なので、その結果をそのまま返します。
+        if (hint) return base.Apply(a, owner, hint);
         
-        // I add two skeleton sections, one to handle if I am adding the feat...
+        // 処理の枠を 2 つ用意します。1 つ目は、フィートを得たときの処理です。
         if (a == 1)
         {
         }
-        // and one to handle if the feat is being removed.
+        // 2 つ目は、フィートが取り除かれたときの処理です。
         else if (a == -1)
         {
         }
 
-        return null;
+        return hints;
     }
 }
 ```
 
 </details>
 
-At this point, I will have another example that a lot of people might find helpful.
-With the advent of Slime, it is possible to gain a spell as an ability, thus bypassing the spellstock requirement.
-So if you want a specific Feat to add an unlimited use spell, this is also where we would add it.
+ナーガのフィートは、キャラクターに 2 つの種族アビリティを与えます。
 
-For Nagas, they are snakes after all, so to make them venemous, they will start with Poison Intonation (I know Poison isn't Venom, but I'm making do with what we got okay?)
+また、魔法を 1 つ、アビリティとして与えます。この方法で追加した魔法は、使っても魔法のストックが減りません。使用回数に制限のない魔法を与えるフィートも、同じ方法で作れます。ナーガには毒を持たせたいので、最初から「毒の唄」を使えるようにします。
 
-I add a quick Constants class to make it look a little cleaner, then flesh out FeatNaga.cs to make it actually add the abilities to the character when they have the Feat.
+コードを読みやすくするため、id を `Constants` クラスにまとめてから、`FeatNaga.cs` を書きました。
 
 <details>
-<summary>Code for Constants.cs and FeatNaga.cs</summary>
+<summary>Constants.cs と FeatNaga.cs のコード</summary>
 
 ```C#
 namespace MyMod.Common;
 public class Constants
 {
-    // Important thing to note, these 3 are the same Ids I've defined my rows with in the Elements Source.
+    // この 3 つは、Element シートの id と同じ値です。
     public const int FeatNaga = 89062101; 
     public const int ActSerpentineAgility = 89062102;
     public const int ActSerpentineConstriction = 89062103;
@@ -604,6 +626,7 @@ public class Constants
 ```
 
 ```C#
+using System.Collections.Generic;
 using MyMod.Common;
 namespace MyMod.Elements;
 
@@ -611,19 +634,19 @@ public class FeatNaga : Feat
 {
     public override List<string> Apply(int a, ElementContainer owner, bool hint = false)
     {
-        if (hint) return null;
+        if (hint) return base.Apply(a, owner, hint);
         
         if (a == 1)
         {
-            // Players and NPCs are slightly different when gaining abilities.
-            // The NPCs maintain a list of abilities they can use, while Players are dependent more on the Element Container.
-            // So when this Feat is added, I need to change the behavior on how it is applied to the character depending on whether the character is player controlled or not.
+            // プレイヤーと NPC では、アビリティを得る仕組みが少し違います。
+            // NPC は使用できるアビリティのリストを持ち、プレイヤーは主に ElementContainer を使います。
+            // そのため、キャラクターがプレイヤーかどうかで、アビリティの追加方法を変えます。
             if (owner.Chara.IsPC)
             {
                 if (!owner.Chara.HasElement(Constants.ActSerpentineConstriction)) owner.Chara.elements.ModBase(Constants.ActSerpentineConstriction, 1);
                 if (!owner.Chara.HasElement(Constants.ActSerpentineAgility)) owner.Chara.elements.ModBase(Constants.ActSerpentineAgility, 1);
 
-                // This is the process used to add a permanent spell to the PC.
+                // プレイヤーに永続的な魔法を追加する処理です。
                 owner.Chara._listAbility ??= new List<int>();
                 owner.Chara._listAbility.Add(SPELL.weapon_Poison);
                 if (owner.Chara.elements.GetElement(SPELL.weapon_Poison) == null) owner.Chara.elements.ModBase(SPELL.weapon_Poison, 1);
@@ -632,56 +655,60 @@ public class FeatNaga : Feat
             {
                 if (!owner.Chara.ability.Has(Constants.ActSerpentineConstriction)) owner.Chara.ability.Add(Constants.ActSerpentineConstriction, 100, false);
                 if (!owner.Chara.ability.Has(Constants.ActSerpentineAgility)) owner.Chara.ability.Add(Constants.ActSerpentineAgility, 100, false);
-                owner.Chara.ability.Add(SPELL.weapon_Poison, 100, false);
+                if (!owner.Chara.ability.Has(SPELL.weapon_Poison)) owner.Chara.ability.Add(SPELL.weapon_Poison, 100, false);
             }
         }
         else if (a == -1)
         {
-            // Simillar to above, removing also requires me to remove it from different places.
+            // 追加のときと同じように、削除するときもプレイヤーと NPC で場所が違います。
             if (owner.Chara.IsPC)
             {
                 owner.Chara.elements.Remove(Constants.ActSerpentineConstriction);
                 owner.Chara.elements.Remove(Constants.ActSerpentineAgility);
 
-                // This is the process to remove a permanent spell from the PC.
+                // プレイヤーから永続的な魔法を削除する処理です。
                 owner.Chara._listAbility?.Remove(SPELL.weapon_Poison);
-                if (owner.Chara._listAbility?.Count == 0) owner.Chara._listAbility = (List<int>) null;
+                if (owner.Chara._listAbility?.Count == 0) owner.Chara._listAbility = null;
             }
             else
             {
                 if (owner.Chara.ability.Has(Constants.ActSerpentineConstriction)) owner.Chara.ability.Remove(Constants.ActSerpentineConstriction);
                 if (owner.Chara.ability.Has(Constants.ActSerpentineAgility)) owner.Chara.ability.Remove(Constants.ActSerpentineAgility);
+                if (owner.Chara.ability.Has(SPELL.weapon_Poison)) owner.Chara.ability.Remove(SPELL.weapon_Poison);
             }
         }
 
-        return null;
+        return hints;
     }
 }
 ```
 
 </details>
 
-## Sheet Editing: Creating a Custom Adventurer
+## シート編集：カスタム冒険者を作る
 
-Now that we have a Custom Race Set up, let's bring it to life with a Custom Adventurer! Create and set up the Chara sheet in your Source.xlsx file, and start filling out your custom character. This part is mostly going to be your own imagination, but you still want to fill everything out properly. For this example, I'm going to add a Naga Bard, Sirimil.
+カスタム種族ができたので、次は `Chara` シートでカスタム冒険者を作ります。内容の大部分は自由に決められます。この例では、ナーガの音楽家 Simiril を追加します。
 
-A very important column to call out is the `tag` column. You can read more details about the column [here](https://elin-modding-resources.github.io/Elin.Docs/articles/10_Source%20Sheets/character#spawn-setting).
-- addZone(specwing) will make my custom character spawn in the fairy city of Specwing.
-- addBio(simiril) will link a biography file I can include to flesh out her background a bit more.
-- addThing(instrument_violin) will give her a violin to start, which makes sense for a pianist.
-- addThing(cloak_feather#Normal) will give her a Feather Cloak.
-- addThing(sword_nagawhip) will give her a unique weapon I will define in the next section.
+`trait` を `AdventurerCustom` にすると、キャラクターが冒険者になります。冒険者の出現場所と持ち物は `tag` 列で決めます。
+- `addZone(specwing)`：妖精の街スペクウィングに出現させます。
+- `addBio(simiril)`：伝記ファイル `bio_simiril.json` を関連付けます。キャラクターの背景を補うためのファイルで、`LangMod/EN/Data` フォルダに置きます。
+- `addThing(instrument_violin)`：ヴァイオリンを持たせます。
+- `addEq(martial_chakram#Superior)`：高品質（`Superior`）の円月輪を装備させます。
+- `addEq(cloak_feather#Normal)`：普通（`Normal`）の羽を装備させます。羽は背中の装備です。
+- `addThing(sword_nagawhip)`：次の節で定義する専用武器を持たせます。
+
+`addEq` はアイテムを装備させ、`addThing` は所持品に入れるだけです。詳しくは[生成設定](../../10_Source%20Sheets/character#生成設定)を参照してください。
 
 <details>
-<summary>Custom Naga Adventurer: Sirimil</summary>
+<summary>ナーガのカスタム冒険者：Simiril</summary>
 
-| ColumnId | Value |
+| 列名 | 値 |
 | ----------- | ----------- |
-| `id` | sirimil |
+| `id` | simiril |
 | `_id` | 89062107 |
-| `name` | Sirimil |
+| `name` | Simiril |
 | `aka` | Mystic Mantra |
-| `renderData` | @chara |
+| `_idRenderData` | @chara |
 | `colorMod` | 0 |
 | `LV` | 40 |
 | `chance` | 0 |
@@ -695,7 +722,7 @@ A very important column to call out is the `tag` column. You can read more detai
 | `actCombat` | SongValor,ActGazeDim/50,SpSummonShadow/30 |
 | `elements` | weaponSword/20,music/40,evasion/10,evasionPlus/5,eyeofmind/5 |
 | `category` | chara |
-| `bio` | f/29/550/470/friendly|私|君 |
+| `bio` | f/29/550/470/friendly\|私\|君 |
 | `works` | Instrument |
 | `idText` | bard |
 
@@ -704,7 +731,7 @@ A very important column to call out is the `tag` column. You can read more detai
 <details>
 <summary>bio_simiril.json</summary>
 
-```
+```json
 {
     "BirthDay": 21,
     "BirthMonth": 6,
@@ -713,7 +740,7 @@ A very important column to call out is the `tag` column. You can read more detai
     "BirthLocation": "Kjaraht",
     "Mom": "Temple Guardian",
     "Dad": "Temple Guardian",
-    "Background": "A traveling musician from a far away desert region. Although initially people are frightened by her monstrous body, they are quickly won over when witnessing her enchanting performance of dance and song. Her presence is a welcome one for any bar, bringing up the spirits all the patrons.",
+    "Background": "A traveling musician from a far away desert region. Although initially people are frightened by her monstrous body, they are quickly won over when witnessing her enchanting performance of dance and song. Her presence is a welcome one for any bar, bringing up the spirits of all the patrons.",
     "FavFood": "yakiimo",
     "FavCategory": "booze",
     "LikeThing": "goods_charm",
@@ -723,20 +750,20 @@ A very important column to call out is the `tag` column. You can read more detai
 
 </details>
 
-## Sheet Editing: Creating a Custom Weapon for the Adventurer
+## シート編集：冒険者のカスタム武器を作る
 
-Let's give our custom pianist a little more flair. I'm going to create a unique sword for her, a Naga Swordwhip.
+専用武器は、Naga Whipsword（ナーガの蛇腹剣）という長剣です。`Thing` シートに追加します。すべての列の説明は [Thing シング](../../10_Source%20Sheets/thing)を参照してください。
 
 <details>
-<summary>Custom Weapon: Naga Whipsword</summary>
+<summary>カスタム武器：Naga Whipsword</summary>
 
-| ColumnId | Value |
+| 列名 | 値 |
 | ----------- | ----------- |
 | `id` | sword_nagawhip |
 | `name` | Naga Whipsword |
 | `unknown` | serpent adorned sword |
 | `category` | sword |
-| `renderData` | @obj_S flat |
+| `_idRenderData` | @obj_S flat |
 | `colorMod` | 100 |
 | `recipeKey` | - |
 | `defMat` | steel |
@@ -755,23 +782,42 @@ Let's give our custom pianist a little more flair. I'm going to create a unique 
 
 </details>
 
-## Misc: Finishing Touches
+## その他：仕上げ
 
-Create/Source some sprites for your work, and drop them all into the correct locations, then that actually should be it!
-Build your package and load Elin. After selecting Extra races and classes you should be able to see the newly made Naga class.
+作ったコンテンツ用の画像を用意し、次の場所に置きます。`Portrait` と `Texture` に入れる画像は、背景が透明な `.png` ファイルです。ファイル名は、シートの id または alias と一致させてください。
+
+```txt:no-line-numbers
+Mod_Naga/
+  package.xml
+  preview.jpg
+  MyMod.dll                            ← C# プロジェクトからビルド
+  LangMod/EN/
+    Source.xlsx
+    Data/bio_simiril.json
+  Portrait/
+    UN_simiril.png                     ← ポートレート、240×320
+  Texture/
+    simiril.png                        ← キャラクターのスプライト
+    sword_nagawhip.png                 ← アイテムのスプライト
+    ActSerpentineAgility.png           ← アビリティのアイコン、48×48
+    ActSerpentineConstriction.png
+    ConSerpentineAgility.png           ← 状態のアイコン、32×32
+    ConSerpentConstriction.png
+    ConSerpentConstricting.png
+```
+
+アイコンファイルのないアビリティと状態には、デフォルトのアイコンが表示されます。フィートにアイコンは必要ありません。
+
+C# プロジェクトをビルドし、Elin を起動します。キャラクター作成画面で `追加の種族と職業` にチェックを入れると、新しいナーガの種族を選べるはずです。
 ![](./Assets/NagaRaceSelect.png)
 
-Upon selecting Naga and loading in your game, in your ability bar you should have all 3 of the abilities we wanted them to have.
+キャラクターを作成してゲームを始めると、アビリティの一覧に、2 つの種族アビリティと「毒の唄」が入っています。
 
 ![](./Assets/NagaAbilities.png)
 
 
-Then, head to Specwing, and you should be able to find your new custom adventurer hanging around!  
+次にスペクウィングへ行くと、新しい冒険者が見つかるはずです。冒険者は時間がたつとほかの場所へ移動します。スペクウィングにとどまらせたい場合は、`tag` 列に `addFlag(StayHomeZone)` を追加してください。この例のタグのうち、`addZone` 以外は、冒険者が生成されるときにだけ反映されます。セーブデータにすでにこの冒険者がいる場合は、別のセーブデータで変更を確認してください。  
 ![](./Assets/NagaCustomAdventurer.png)
 ![](./Assets/NagaCustomAdventurerTalk.png)
 
-
-
-
-
-
+ゲームは、Mod を初めて読み込むときに、シートのテキストを `SourceLocalization.json` に書き出します。書き出し先は、`LangMod` 内にあるゲームの言語のフォルダ（`LangMod/JP` など）です。このファイルのテキストは、シートのテキストより優先されます。後から `Source.xlsx` の名前や説明文を変更してもゲームに古いテキストが表示される場合は、このファイルを削除してゲームを再起動してください。すでにこのファイルに翻訳を書いている場合は、削除せずにファイルを直接編集してください。詳しくは [Translation 翻訳](../../10_Source%20Sheets/localization)を参照してください。

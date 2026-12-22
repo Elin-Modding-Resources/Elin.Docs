@@ -1,55 +1,65 @@
 ---
 title: Basic Elin Mod Package
 author: DK
-description: How does mod work in Elin and how to make one.
+description: What an Elin mod folder contains, what each package.xml field does, and how to upload a mod.
 date: 2024/11/6 12:00
 tags: Guide/Mod
 ---
 
 # Elin Mod Package
 
-Elin supports a variety of mod types, let's walk through the steps of creating a basic example mod.
+This page walks through creating a basic example mod and uploading it to the Workshop.
 
 <ModMakerTip kind="package"/>
 
+ModMaker runs in the browser and needs desktop Chrome or Edge. It can also open a mod you already have. You can edit:
++ Characters, races, jobs, talk lines and drama
++ Things, food, recipes, religions and elements
++ Materials, map tiles (Block, Floor, Obj) and zones
++ Sprites, portraits, `.pref` files and the text for each language
+
+If ModMaker has a problem or lacks a feature you need, fill out the source sheets by hand. See [Basic Elin Sheet Modding and You](./sourcesheet_setup).
+
 ## Mod Folder
 
-Your locally developed mod should be placed under `<ElinGamePath>/Package/<ModName>` folder.
+Put the mod you are developing in `<ElinGamePath>/Package/<ModName>`.
 
-If you are not sure where that is, right click Elin in your steam library, go to `Properties`>`Installed Files`:
+To find `<ElinGamePath>`, right click Elin in your Steam library and go to `Properties` > `Installed Files`:
 ![browse local](./assets/browse.png)
 
-Click `Browse` and open up the `Package` folder, this is where local mods are placed, including Elin's own core files. Create a new folder for your mod, all of the mod contents will be placed within.
+Click `Browse...` and open the `Package` folder. Local mods go here, next to Elin's own core files. Create a new folder for your mod and put all of its contents inside.
 ![new folder](./assets/new_mod.png)
 
 ## Show File Extensions
 
-To proceed and make your life easier, file extensions must not be set to hidden:
-![unhide ext](./assets/unhide_ext.png)
+Windows hides file extensions by default. Turn them on, or you cannot rename files correctly in the steps below.
 
 ::: details Windows 10
-+ Open File Explorer; if you do not have an icon for this in the task bar; click Start, click Windows System, and then File Explorer.
-+ Click the View tab in File Explorer.
-+ Click the box next to File name extensions to see file extensions.
++ Press `Win` + `E` to open File Explorer.
++ Click the `View` tab.
++ Check `File name extensions`.
 :::
 
 ::: details Windows 11
-+ Open File Explorer; if you do not have an icon for this in the task bar; click Start, click Windows System, and then File Explorer.
-+ Click the View dropdown in File Explorer.
-+ Click the Display option and check file extensions;
++ Press `Win` + `E` to open File Explorer.
++ Click the `View` dropdown.
++ Click `Show` and check `File name extensions`.
 :::
+
+You can also change this setting in the `Folder Options` window. To open it from File Explorer, click `Options` in the `View` tab on Windows 10, or `...` > `Options` on Windows 11. In the window, open the `View` tab, uncheck `Hide extensions for known file types` and click `OK`.
+![unhide ext](./assets/unhide_ext.png)
 
 ## Preview / Thumbnail (preview.jpg)
 
-A preview image will be used as the thumbnail in workshop page. It has to be named `preview`, in `.jpg` format, and preferably under 1MB in size, otherwise you might encounter upload problem.
+The preview image is the thumbnail on the Workshop page. Put it in the mod folder and name it `preview.jpg`. Keep it under 1MB, otherwise the upload may fail.
 ![preview](./assets/preview.png)
 
 ## Writing package.xml
 
-A `package.xml` describes the mod. Create a new text file in the mod folder and change its name **and extension** to `package.xml`:
+`package.xml` describes the mod. Create a new text file in the mod folder and change its name **and extension** to `package.xml`:
 ![package file](./assets/package_file.png)
 
-Open it with an editor - not chrome/your browser, and fill in the following information:
+Open it with a text editor, not a browser, and fill in the following:
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <Meta>
@@ -65,51 +75,55 @@ Open it with an editor - not chrome/your browser, and fill in the following info
 </Meta>
 ```
 
+`<id>` and `</id>` are a pair of tags. Write the value between them and keep both. In the text, write `&` as `&amp;` and `<` as `&lt;`. If the file cannot be parsed, the game shows the error and does not start until you fix it.
+
 ### title
 
-Your mod title. Enter your mod's title within this tag. When you upload your mod to the Workshop for the first time, the text in this tag will be displayed as the mod's title.
+The title of your mod. It becomes the Workshop title when you upload the mod for the first time.
 
-When updating your mod, this text will be ignored. If you need to change the title, please do so directly in the Workshop.
+Changing it later only changes the name shown in the in-game Mod Viewer. To change the Workshop title, edit it on the Workshop page.
 
 Example: `<title>My Elin Mod</title>`
 
 ### id
 
-Enter a unique ID to identify your mod. If the ID conflicts with an existing mod, the upload will fail. Choose a name unlikely to conflict with others.
+A unique ID that identifies your mod. Choose one that other mods are unlikely to use. When two installed mods have the same ID, the game loads only one of them. A mod without an ID is not loaded and does not appear in the Mod Viewer.
 
 Example: `<id>my.veryunique.modid</id>`
 
 ::: danger Updating Mod
-Do not change the **`id`** of the mod once you publish it. Otherwise it will be treated as a new mod and fail to update.
+Do not change the **`id`** after you publish the mod, not even its upper and lower case. The game finds your Workshop item by this ID, so a changed ID is uploaded as a new mod. If you reuse the ID of another mod you have published, the upload overwrites that mod.
 :::
 
 ### author
 
-Enter the name of the author. You can write anything here.
+The name of the author. You can write anything here.
 
 Example: `<author>Me, Myself, and I</author>`
 
 ### loadPriority
 
-Specifies the default order in which mods are loaded. Enter any number, mods with lower numbers are loaded first. The value is clamped to `-999` ... `999`, and anything that is not a number falls back to the default `100`.
+The default position in the load order. Mods with lower numbers load first. Enter an integer from `-999` to `999`; anything that is not an integer counts as the default `100`.
 
-`loadPriority` only decides where a mod lands the **first** time the game sees it. As soon as the mod is listed in `loadorder.txt` - which happens the moment you reorder or toggle mods in the Mod list - the saved order wins instead. 
+`loadPriority` only matters until the mod is listed in `loadorder.txt`, which is written when you close the Mod Viewer or change anything in it. After that the saved order is used, and changing `loadPriority` has no effect. To move the mod, reorder it in the Mod Viewer. Mods that are not listed yet load after all the listed ones.
 
 Example: `<loadPriority>100</loadPriority>`
 
 ### version
 
-Write the version of the Elin main game that your mod was last confirmed to work with. Currently, it’s okay to skip frequent updates to this value unless necessary. If the Elin main game introduces significant changes to mods, mods with versions older than the main game’s update will no longer be loaded.
+The version of Elin that your mod was last confirmed to work with. For EA 23.212, write `0.23.212`. You do not need to update it often.
+
+When a game update makes major changes to modding, mods with a version older than that update are no longer loaded, and the Mod Viewer shows the version they need.
 
 ::: warning
-This is **not** your mod's version! Set this version to your game's version. 
+This is **not** your mod's version! Set it to your game's version.
 :::
 
 Example: `<version>0.23.212</version>`
 
 ### tags
 
-Specify tags for the Workshop, separated by commas(`,`) if multiple tags are used. You may register any tags you like. Using official tags will make your mod visible in the Workshop categories. 
+Tags for the Workshop, separated by commas (`,`). You can use any tags you like. Official tags also list your mod in the matching Workshop category, where players can find it.
 
 <LinkCard t="Official Tags" u="https://docs.google.com/document/d/e/2PACX-1vR7MjQ_5hAmavFB8iMW6xm7vSYJg_g8I1s8KtvjBO-N_zNATnsmdmyQsmxQ8z9yEpZxNoc-TTdZm8so/pub"/>
 
@@ -117,87 +131,85 @@ Example: `<tags>General,QoL,Utility,My Fun Mods,Use With Caution</tags>`
 
 ### description
 
-Provide a description of your mod. This text will be displayed as the mod's description when it’s first uploaded to the Workshop.
+The description of your mod. The in-game Mod Viewer shows it, and it becomes the Workshop description when you upload the mod for the first time.
 
-When updating your mod, this text will be ignored. If you need to change the description, do so in the Workshop.
+Later uploads do not change the Workshop description. Edit it on the Workshop page.
 
-Example: `<description />` you should do this in workshop page.
+Example: `<description />` (leave it empty and write the description on the Workshop page)
 
 ### builtin
 
-Set this to false. Don't worry about it. Don't think about it.
+Keep this as `false`. The game does not read it, so you can also leave the tag out.
 
 Example: `<builtin>false</builtin>`
 
 ### optional: visibility
 
-Specifies the visibility of the uploaded mod. Possible values are:
+Who can see the mod on the Workshop. Possible values:
 + `Public`
 + `Unlisted`
 + `Private`
 + `FriendsOnly`
 
-If this tag is omitted, the mod will be uploaded as `Public` by default.
+If you leave this tag out or write anything else, including different upper and lower case, the mod is `Public`. Every upload sets the visibility again, so if you set the mod to private on the Workshop page but leave this tag out, the next update makes it public.
 
 Example: `<visibility>Unlisted</visibility>`
 
 ### optional: dependency
 
-Declares another mod that has to be loaded before yours. The target mod's id goes into the `id` **attribute** - text written inside the element is ignored.
+Declares another mod that has to be loaded before yours. Write the ID of that mod in the `id` **attribute**. Text between the tags is ignored.
 
 ```xml
-<dependency id="dk.elinplugins.customwhateverloader" />
+<dependency id="some.required.mod" />
 ```
 
-+ Ids are trimmed and matched case-insensitively, so `id=" Foo.Bar "` and `foo.bar` are the same mod.
-+ Several ids in one attribute, separated by commas(`,`), mean **any one of them** is enough: `<dependency id="mod.a,mod.b" />`
++ Upper and lower case do not matter.
++ Several IDs in one attribute, separated by commas (`,`), mean **any one of them** is enough: `<dependency id="mod.a,mod.b" />`
 + Repeat the element when you need **all** of them:
   ```xml
   <dependency id="mod.a" />
   <dependency id="mod.b" />
   ```
-+ A dependency also implies `loadAfter`: the target is sorted before your mod automatically.
-+ When the requirement is not met your mod is **not loaded**, and the Mod list shows what is missing.
++ The required mod is sorted before yours automatically, so you do not need `loadAfter` for it.
++ When the requirement is not met, your mod is **not loaded**, and the Mod Viewer shows what is missing.
 
 ::: warning Do not depend on builtin packages
-Builtin packages (`_Elona`, `_Lang_Chinese`, `_ModdingKit`, `Mod_Slot`) can not be used as a dependency target - your mod would never load.
+If you declare a builtin package (`_Elona`, `_Lang_Chinese`, `_ModdingKit`, `Mod_Slot`) as a dependency, your mod never loads. Builtin packages always load before other mods, so you do not need to declare them.
 :::
-
-Example: `<dependency id="dk.elinplugins.customwhateverloader" />`
 
 ### optional: incompatible
 
-Declares mods that must never be loaded together with yours. Same syntax as `dependency`.
+Declares mods that must never be loaded together with yours. The syntax is the same as `dependency`.
 
 ```xml
 <incompatible id="some.other.mod" />
 ```
 
-+ The declaration works **both ways** - only one of the two mods needs to declare it.
-+ The mod that loads **first** wins, the other one is blocked and the Mod list shows which mod blocked it.
-+ Declaring your own id is ignored, and so is declaring a builtin package.
++ Only one of the two mods needs to declare it.
++ The mod that comes first in the load order is loaded. The other one is blocked, and the Mod Viewer shows which mod blocked it.
 + `loadAfter` / `loadBefore` between two incompatible mods have no effect.
-
-Example: `<incompatible id="mod.a,mod.b" />`
++ Builtin packages cannot be declared as incompatible.
 
 ### optional: loadAfter / loadBefore
 
-Ordering hints. Unlike `dependency` they never stop a mod from loading.
+Sorts your mod after or before another mod. Unlike `dependency`, they never stop a mod from loading.
 
 ```xml
 <loadAfter id="mod.that.loads.first" />
 <loadBefore id="mod.that.loads.later" />
 ```
 
-+ Same `id` attribute syntax as `dependency` (comma separated, repeatable).
-+ Targets that are not installed are ignored, so it is safe to point at optional mods.
-+ Builtin packages can not be used as a target.
-
-Example: `<loadAfter id="dk.elinplugins.customwhateverloader" />`
++ The `id` attribute is written the same way as in `dependency`: separate several IDs with commas, or repeat the element.
++ Mods that are not installed are ignored.
++ Builtin packages cannot be used as a target.
 
 ## Upload & Update
 
-That's it, a basic empty mod that does nothing has been created. Launch Elin and open the Mod Viewer page, find your mod, it should be loaded as `[Local]` because it's a local mod in the `Package` folder.
+You now have an empty mod that does nothing. Launch Elin and open the Mod Viewer from the title screen, or from `Esc` > `Tool` > `Mod Viewer` in a loaded game. Your mod is listed with a `[Local]` prefix because it is in the `Package` folder.
 
-Click your mod and you should see `Publish` button. If this mod hasn't been published to the workshop yet, it will be **published**. Otherwise the mod will be **updated**.
+Before uploading, save and close every program that has files of the mod open. For example, the upload fails while a sheet is still open in Excel.
+
+Click your mod, then click `Publish`. The button only appears on `[Local]` mods, and only while Steam is online. On your first upload, the game asks you to agree to the terms of use. Then check the title and ID in the dialog and confirm that you made the mod.
+
+If the mod is not on the Workshop yet, it is **published**. Otherwise the existing Workshop item is **updated**.
 ![publish](./assets/publish.png)

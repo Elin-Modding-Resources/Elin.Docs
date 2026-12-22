@@ -1,82 +1,90 @@
 ---
-title: Custom Configurations
+title: カスタム設定
 author: Discoded
-description: Creating Custom Configs
+description: 独自の設定項目を作成する方法
 date: 2024/12/1 01:00
 tags: Guide/Script/Config
 ---
 
-# Overview
+# 概要
 
-Mods will often require user input in order to change its behavior. 
+設定項目を用意すると、プレイヤーが Mod の動作を変更できるようになります。設定項目は BepInEx によってファイルに保存され、ゲーム内の [Mod 設定ページ](../../5_Elin%20API/modconfig.md)からも変更できます。
 
-<LinkCard t="BepInEx Using Configuration Files" u="https://docs.bepinex.dev/v6.0.0-pre.1/articles/dev_guide/plugin_tutorial/4_configuration.html"/>
+<LinkCard t="BepInEx：設定ファイルの使い方（英語）" u="https://docs.bepinex.dev/v6.0.0-pre.1/articles/dev_guide/plugin_tutorial/4_configuration.html"/>
 
 ## BaseUnityPlugin
 
-Using the library `BepInEx.Configuration`,
-simply create a public variable:
+`using BepInEx.Configuration;` を追加し、プラグインクラスに public 変数を宣言します。
 
-`public static ConfigEntry<bool> configName;`
+`public static ConfigEntry<bool> configTestName = null!;`
 
-Then on your Start() function:
+`Awake()` 関数の中でバインドします。
 
 ```c#
 configTestName = Config.Bind(
-    "General.Toggles", // Section where the config will show
-    "configName", // The name that will show on the .cfg
-    true,  // Default value
-    "Config Description");
-                                    
+    "General.Toggles", // 設定項目が属するセクション
+    "configName", // .cfg に表示される名前
+    true,  // デフォルト値
+    "Config Description"); // 説明
 ```
-In this example, we use a `bool` but the config can be an `int` or even a `string`. You also aren't limited to a single variable, feel free to have multiple configuration variables.
 
-Full:
+最初の設定項目を `Start()` でバインドすると、そのプラグインの設定ページはゲーム内に生成されません。
+
+この例では `bool` を使っていますが、`int` や `string` も使えます。設定用の変数は、必要な数だけ宣言できます。
+
+コード全体：
 ```c#
+using BepInEx;
 using BepInEx.Configuration;
+using HarmonyLib;
 
-[BepInPlugin("username.test_mod", "testMod", "1.0.0.0")]
+[BepInPlugin("username.test_mod", "testMod", "1.0.0")]
 public class ExamplePlugin : BaseUnityPlugin
 {
-    public static ConfigEntry<bool> configTestName;
-    private static Harmony harmony;
+    public static ConfigEntry<bool> configTestName = null!;
 
-    private void Start()
+    private void Awake()
     {
         configTestName = Config.Bind("General.Toggles",
                                     "configName",
                                     true,
                                     "Config Description");
-        harmony = new Harmony("PatchName");
+        var harmony = new Harmony("username.test_mod");
         harmony.PatchAll();
     }
-
 }
 ```
 
-## Using the config variable
+## 設定用の変数を使う
 
-Under your Patch class, the config can be accessed using `ExamplePlugin.configTestName.Value`
+パッチクラスでは、`ExamplePlugin.configTestName.Value` で設定値を読み取ります。次の例では、設定値が `true` のとき、アクション「蹴る」が使えなくなります。
 
 ```c#
-[HarmonyPrefix, HarmonyPatch(typeof(ActKick), nameof(ActKick.CanPerform), new Type[] { })]
-public static bool CanPerform(ActKick __instance)
+using System;
+using HarmonyLib;
+
+[HarmonyPatch]
+internal class KickPatch
 {
-    bool theVariable = ExamplePlugin.configTestName.Value;
-    if (theVariable) {
-        return false;
+    [HarmonyPrefix, HarmonyPatch(typeof(ActKick), nameof(ActKick.CanPerform), new Type[] { })]
+    public static bool CanPerform(ActKick __instance)
+    {
+        bool theVariable = ExamplePlugin.configTestName.Value;
+        if (theVariable) {
+            return false;
+        }
+        return true;
     }
-    return true;
 }
 ```
 
-## Config file location
+## 設定ファイルの場所
 
-Direct your users to `Steam\steamapps\common\Elin\BepInEx\config` of which `username.test_mod.cfg` should automatically generate upon first installing the mod and running the game.
+設定ファイルは `Steam\steamapps\common\Elin\BepInEx\config` にあります。ファイル名にはプラグインの GUID が使われ、この例では `username.test_mod.cfg` です。Mod を入れて初めてゲームを起動したときに生成されます。
 
-`username.test_mod.cfg`:
+`username.test_mod.cfg`：
 ```TOML
-## Settings file was created by plugin test_mod v1.0.0
+## Settings file was created by plugin testMod v1.0.0
 ## Plugin GUID: username.test_mod
 
 [General.Toggles]

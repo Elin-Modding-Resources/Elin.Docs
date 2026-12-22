@@ -9,12 +9,10 @@
     "fadeAtStart": false,
     "fadeLength": 0.0,
     "volume": 0.5,
-    "volumeAsMtp": false,
     "allowMultiple": true,
     "skipIfPlaying": false,
     "important": false,
     "alwaysPlay": false,
-    "noSameSound": false,
     "pitch": 1.0,
     "randomPitch": 0.0,
     "reverbMix": 1.0,
@@ -29,7 +27,7 @@
         "pitchDuration": 0.01,
         "parts": [
             {
-                "start": 0.0,
+                "start": 0.01,
                 "duration": 4.0
             },
             {

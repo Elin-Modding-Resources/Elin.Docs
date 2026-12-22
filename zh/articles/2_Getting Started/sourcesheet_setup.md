@@ -8,63 +8,48 @@ tags: Guide/General
 
 # 简介
 
-无需编程，通过填写Excel表格（xlsx 文件）即可制作大部分mod。
+大部分 Elin 模组不需要编程。
 
-通过创建包含必要文件的[模组包](./basic_mod)，并使用正确的 xlsx 文件，你可以将各种各样的东西添加到 Elin 中。
+创建一个[模组包](./basic_mod)，再按正确的格式填写 xlsx 文件（Excel 表格），你就可以向 Elin 添加角色、物品等各种内容。
 
-关于如何填写 xlsx 文件，请移步总目录的 `源表` 分区。<!--Menu=总目录=メニュー-->
-
-::: details  原理简述
-+ 模组包内 package.xml 和 preview.jpg 让Elin能加载你的mod，并形成封面。当然，这需要模组包位于正确的文件路径。
-+ 格式化的 xlsx 文件为游戏加入源数据（SourceData）。
-:::
-
+本页介绍如何准备这些文件。每一列该填什么，请移步总目录的 `源表` 分区。<!--Menu=总目录=メニュー-->
 
 ## 示例模组设置
 
-完整的文件夹结构如下，但你可以省略除模组文件夹（Mod Package）、package.xml、preview.jpg以外，用不到的文件夹：
+完整的文件夹结构如下。模组文件夹本身（Mod Package）、`package.xml` 和 `preview.jpg` 是必需的，其他用不到的文件夹可以省略：
 
 ![img](./assets/mod_package_layout.png)
 
-**LangMod** 文件夹包含以语言代码命名的子文件夹。不过，开始使用时你只需要从 `EN` 或 `JP` 选择其中之一。
+**LangMod** 文件夹包含以语言代码命名的子文件夹。刚开始时，你只需要从 `EN` 和 `JP` 中选一个。
 
-在你选择的语言代码文件夹中，放入你的 mod 数据——例如 Excel文件。该 Excel文件将作为你的源表 (Source Sheets)。（Excel文件，也叫xlsx 文件）
+把你的 xlsx 文件直接放进所选的语言文件夹，它们就是你的源表。所有源表要放在同一个语言文件夹里，因为游戏只从其中一个读取源表。
 
 ## 源表 (Source Sheets)
 
-在导航栏【源表】的下拉菜单中，查看 Elin 的官方源表：
+Elin 的官方源表在导航栏**源表**的下拉菜单里：
 
 ![img](./assets/elin_sources.png)
 
-::: details  找不到这个按钮？
-  如果你屏幕较小，或者缩放太大，都可能看不见这个按钮。请点击汉堡菜单（三条横线），从而找到**源表**。
-  ![](./assets/hamburger_menu.png)
+::: details 如果找不到这个按钮
+如果屏幕较小，或者缩放比例太大，这个按钮可能会被隐藏。请点击汉堡菜单（三条横线），找到**源表**。
+![](./assets/hamburger_menu.png)
 :::
 
-在这里，你将找到开发者上传的所有源表，供模组制作者参考。
+这些文件由开发者上传，供模组制作者参考。每个文件包含多个工作表（sheet），打开文件后可以在底部看到。
 
-::: warning  注意
-你可以参考它，来填写自己的源表。但请不要将官方源表已有的数据行，放入你的源表，否则会覆盖官方。
-
-此外关于如何填写源表，请移步总目录的 `源表` 分区，那里有详细解释。
+::: warning 不要复制官方的数据行
+不要把官方源表已有的数据行留在你的源表里。`id` 相同的行会覆盖官方的行。
 :::
 
-确保你有读写 xlsx 文件的方法。它们是标准的基于 XML 的电子表格。
-处理此类文件最常见的方法是使用 Microsoft Excel。其他选项包括 LibreOffice Calc 或 Google 表格。
+你需要一个能编辑 xlsx 文件的程序，例如 Microsoft Excel、LibreOffice Calc 或 Google 表格。
 
-云盘中有多个按类别划分的源文件。每个类别包含多个工作表（sheets）。当你打开其中一个文件时，在底部你可以看到包含的源表格。
-确保这些工作表的名称与原始工作表名称之一匹配（例如 Chara、Race、Job）。
-
-在制作你自己的源表格文件时，你需要确保格式正确。
-你的整个模组可以只有一个包含各种工作表的 Source.xlsx 文件。
-
-根据需要添加新工作表（点击 + 按钮）并在底部重命名它们（右键点击）以匹配原始的源表格。
+为你的模组新建一个 xlsx 文件。根据需要添加工作表（点击 + 按钮），并在底部重命名（右键点击），让每个名称都与官方工作表的名称一致，例如 `Chara`、`Race`、`Job`。
 
 |Excel|LibreOffice|
 |-|-|
 |![](./assets/0_ExcelSheets.png)|![](./assets/1_LibreOfficeCalc.png)|
 
-支持的 `SourceData` 有： 
+支持的游戏数据工作表（`SourceData`）：
 ```txt:no-line-numbers
 Chara, CharaText, Tactics, Race, Job, Hobby
 Thing, ThingV, Food, Recipe, SpawnList, Category, Collectible, KeyItem
@@ -72,77 +57,77 @@ Element, Calc, Stat, Check, Faction, Religion, Zone, ZoneAffix, Quest, Area, Hom
 GlobalTile, Block, Floor, Obj, Deco, CellEffect, Material
 ```
 
-支持的 `SourceLang` 有： 
+支持的文本工作表（`SourceLang`）：
 ```txt:no-line-numbers
 General, Game, List, Word, Note
 ```
 
-请注意，这是**工作表名称**，而不是文件名。
+这些是**工作表名称**，不是文件名。使用其他名称的工作表会被跳过。
 
-你的源表内的工作表名称，必须与官方一致。而你的源表文件名，可以是 `自定义名称.xlsx` ，自定义名称可以使用 英语/数字，不要使用汉语。
+文件名可以自己取，例如 `MyMod.xlsx`。请使用英文字母和数字，不要使用汉语。以 `.` 开头或包含 `~` 的文件会被游戏跳过。
 
-为了方便整理：
-+ 你可以将这些工作表放入一个 xlsx 文件中。
-+ 也可以将这些工作表拆分到多个 xlsx 文件中。
+你可以把所有工作表放在一个 xlsx 文件里，也可以拆分到多个 xlsx 文件。
 
 ## 数据行
 
-所有源表格的数据行都应从第 4 行开始。（dialog.xlsx 例外，但我们稍后再讲）  
-+ **第 1 行**是表头，包含每列代表的内容。不要更改此行。  
-+ **第 2 行**是类型，包含每列应属于的数据类型。  
-+ **第 3 行**是该列的默认值。  
-+ **第 4 行**是你可以开始填写你想修改进游戏里的内容的地方。
-
-在设置工作表时，你应该转到原始工作表并将前 3 行复制到你自己的工作表中。确保复制了整行。
+从同名的官方工作表中，把前 3 行复制到你自己的工作表里。请确保复制了整行。
 ![](./assets/3_CopyHeaderRows.png)
+
++ **第 1 行**是表头，即每一列的名称。不要更改此行。  
++ **第 2 行**是每一列的数据类型。  
++ **第 3 行**是默认值，该列的单元格留空时使用。  
++ **第 4 行**开始填写你自己的数据。
+
+数据行之间不要留空行。游戏读到第一列为空的行时，就会停止读取这个工作表。
+
+`dialog.xlsx` 不是源表，它的数据从第 5 行开始。用法请看[角色](../10_Source%20Sheets/character)页面。
 
 ## 快速总结
 
 ### Lang
-- 语言文件。这有点难解释，但这些就是玩家将看到的文字，从日志到 UI 元素，包罗万象。
-计划添加大量新内容的模组制作者应该熟悉这个文件，但如果你不打算编写代码，可能不需要在这里做太多修改。
+- 玩家看到的文字，从日志到 UI 元素都在这里。如果你不打算编写代码，可能不需要在这里做太多修改。计划添加大量新内容的模组制作者应该熟悉这个文件。
 
 ### SourceCard
 - Thing - 物品。
-- ThingV - 物品的家具变体。
-- Food - 食物及它们的属性。
+- [ThingV](../10_Source%20Sheets/thingv) - 已有物品的变体，例如家具变体。
+- Food - 食物及其属性。
 - Recipe - 制作配方。
-- SpawnList - 商店库存的生成列表，或哪些区域生成哪些怪物的列表。
+- SpawnList - 生成列表，决定商店出售哪些物品、哪些区域生成哪些怪物。
 - Category - 物品类别。
 - Collectible - 垃圾物品，主要用于装饰或任务。
-- KeyItem - 关键物品。
+- KeyItem - 重要物品。
 
 ### SourceChara
-- Chara - 角色条目。
-- CharaText - 情景气泡。在某些情景下，角色会触发特定的台词，并以气泡形式显示在其头顶。
-- Tactics - 战斗 AI。决定每种战术风格在给定回合中采取哪种行动的权重。
+- Chara - 角色。
+- CharaText - 情景气泡。角色在某些情景下（例如进入战斗时）说的台词，以气泡形式显示在头顶。
+- Tactics - 战斗 AI。决定每种战术风格在回合中采取各种行动的权重。
 - Race - 角色种族。
-- Job - 角色职业。也可以被称为 Classes。
-- Hobby - 角色爱好，每个角色至少有两个。
+- Job - 角色职业，也称为 Class。
+- Hobby - 角色的爱好和工作。每个角色至少各有一个。
 
 ### SourceGame
-- Element - 基本上所有的属性/技能/专长/法术/能力都存放在这里。
-- Calc - 各种法术或能力的骰子计算。
-- Stat - 状态，比如增益和减益效果 (Buffs and Debuffs)。
-- Check - 不用管这个。
-- Faction - 游戏阵营。这部分被严重硬编码。
+- Element - 主能力、技能、专长、魔法和能力。
+- Calc - 魔法和能力的骰子计算。
+- Stat - 状态，例如增益和减益效果。
+- Check - 技能检定的设置，可以不用管。
+- Faction - 游戏阵营。这部分大多是硬编码（写死在程序里）的。
 - Religion - 游戏宗教（神的信仰）。
 - Zone - 区域数据。
-- ZoneAffix - 用于随机地牢（奈菲亚/nefias），添加前缀形容词。
-- Quest - 任务数据，如描述、任务发布者是谁、任务名称是什么。
-- Area - 可能的房间类型指定。
-- HomeResource - 区域的各种属性状态。
+- ZoneAffix - 为随机奈菲亚的名称添加的形容词。
+- Quest - 任务数据，例如名称、描述和发布者。
+- Area - 可用的房间类型。
+- HomeResource - 据点的各项数值。
 - Research - 许可证书和奖励。
-- Person - 显式定义的剧情对象（Actor）。不是必须使用的。
+- Person - 显式定义的剧情角色（Actor）。不是必须使用的。
 
 ### SourceBlock
-- GlobalTile - 世界地图上使用的图块，指向当你进入时应该生成什么区域。这不包括预设位置（例如城市、地牢、地宫）。
-- Block - 方块、墙壁、屋顶、楼梯。用于建造。
-- Floor - 地板数据。不言自明。
-- Obj - 物体数据。
+- GlobalTile - 世界地图上使用的图块，以及从该图块进入的区域类型。不包括放置在地图上的地点，例如城市、地牢和奈菲亚。
+- Block - 方块、墙壁、屋顶、楼梯，用于建造。
+- Floor - 地板。
+- Obj - 物体。
 - Deco - 装饰图块（墙面/地面装饰）。
 - CellEffect - 应用于图块的额外效果。
-- Material - 游戏中提供哪些材质。
+- Material - 游戏中可用的材质。
 
 列参考：Block / Floor / Obj / Deco / CellEffect 见[瓦片](/zh/articles/10_Source%20Sheets/tile)，材质见[材质](/zh/articles/10_Source%20Sheets/material)。
 
@@ -150,16 +135,17 @@ General, Game, List, Word, Note
 
 ### 前置知识
 
-源表中，以控制本地化文本的列，来提供多语言支持。
-
-我们先来了解一下前置知识，以 `name_JP` 和 `name` 这样的一组为例子：
-+ 组中带有 `_JP` 后缀的是日文列
-+ 组中无后缀的是英语列，但也可以当作 **翻译列**使用。
+源表的文本列是成对的，每种语言一列。以 `name_JP` 和 `name` 为例：
++ 带有 `_JP` 后缀的是日文列。
++ 无后缀的是英文列，但也可以当作翻译列使用。
 
 ### 例子
 
-以中文 `CN` 为例，创建一个 CN 文件夹。
+以中文 `CN` 为例，创建一个 `CN` 文件夹。
 
-1. 在EN 或 JP 文件夹之一填写源表，然后再复制到 CN 文件夹（不是官方源表）。源表的详细填写方法请移步总目录的 `源表` 分区。<!--Menu=总目录=メニュー-->
-2. 开始翻译你的源表，不要动日文列，把上文无后缀的“翻译列”翻译为中文。（不要动表头，还有其他列作为数据的英语）
-3. 然后，你应将其导出为 `SourceLocalization.json` 的翻译文件并删除 `CN`文件夹中的源表。如何导出 `json`详见[Translation 翻译](../10_Source%20Sheets/localization)页面。你也可以先导出 `SourceLocalization.json`文件，再在 `json`文件里翻译为中文。
+1. 在 `EN` 或 `JP` 文件夹之一填写源表，然后复制到 `CN` 文件夹。这里复制的是你自己的源表，不是官方源表。
+2. 翻译有 `_JP` 列配对的无后缀列。不要改动表头、日文列和其他列，即使其中有英文单词，那些也是数据。
+3. 如果 `CN` 文件夹里已有 `SourceLocalization.json`，先退出游戏，备份并删除这个文件。否则其中已有的文本会保留，你在源表里写的翻译不会导出。
+4. 把结果导出为 `SourceLocalization.json` 翻译文件，然后删除 `CN` 文件夹中的源表。如何导出 `json`，详见[翻译](../10_Source%20Sheets/localization)页面。
+
+你也可以先导出 `SourceLocalization.json` 文件，再直接在 `json` 文件里翻译。

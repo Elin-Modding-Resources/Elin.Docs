@@ -4,7 +4,7 @@ layout: home
 
 hero:
   name: "Elin Modding Wiki"
-  text: "有志によるMOD制作ガイド"
+  text: "有志がまとめた Mod 制作資料集"
   
   image:
     src: "/elin-portrait.png"

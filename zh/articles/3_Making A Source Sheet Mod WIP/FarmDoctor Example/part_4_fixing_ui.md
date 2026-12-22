@@ -1,24 +1,24 @@
 ---
-title: Part 4 - Fixing the UI
+title: 第 4 部分 - 修正 UI
 author: Drakeny
-description: A Generalist guide on making mods - Part 4
+description: 模组制作通用教程 - 第 4 部分
 date: 2024/12/13 12:13
 tags: Guide/General
 ---
 
-# Part 4 - Fixing the UI
+# 第 4 部分 - 修正 UI
 
-Continuing on, as last time, our first order of business is to find our target methods, where we'll be focusing our attention. We once again are privy by past knowledge, remember from part 3 that little bool we briefly touched upon, [IsFoodTrait](https://elin-modding-resources.github.io/Elin-Decompiled/classElement.html#a4a285c3ae82445a9c479a5c77a7d2129), let's take a look at him again...
+和上次一样，先找到目标方法。从第 3 部分看过的属性 [IsFoodTrait](https://elin-modding-resources.github.io/Elin-Decompiled/classElement.html#a716329ae199c949c792979d0be1ffaec) 开始，查看哪些地方用到了它：
 
-> Referenced by `ElementContainer.AddNote()`
+> 被 `AddEncNote()`、`Thing.ListValidTraits()` 等引用。
 
-That very much sounds like what we're looking for, while we're here, take a look just past IsFoodTrait, we have [IsFoodTraitMain](https://elin-modding-resources.github.io/Elin-Decompiled/classElement.html#a1abc0a4871bc31a84f38761f9a4d67fe), since they obviously seem "related", we shall check their references as well. And would look at that:
+紧跟在它后面的是 [IsFoodTraitMain](https://elin-modding-resources.github.io/Elin-Decompiled/classElement.html#ae5019c276c0163db4df1809ce8914a70)。两者看起来有关联，所以也查看它的引用：
 
-> Referenced by `ElementContainer.AddNote()` and `Thing.WriteNote()`.
+> 被 `AddEncNote()`、`Thing.ListLimitedValidTraits()`、`Thing.ListValidTraits()` 等引用。
 
-Hey, looks like we're already almost there, considering both of these are used in "Note" related methods, they could very well be what is locking our Enchantment from showing up, for now let's move from the top. We need to patch the UI tooltip for our item, so considering `ElementContainer` is stored on `Card` and `Thing` is derived of `Card`, we'll start checking out [`Thing.WriteNote()`](https://elin-modding-resources.github.io/Elin-Decompiled/interfaceIInspect.html#a53694e39c0b8ee3f771896555166a20c)
+`AddEncNote()` 的名称里有“Note”，附魔没有显示，可能就是其中某个方法造成的。继续查 `AddEncNote()` 和 `ListValidTraits()` 的调用者，两者都通向 [`Thing.WriteNote()`](https://elin-modding-resources.github.io/Elin-Decompiled/classThing.html#a14ac31cb1836b47b57a0b58402828d39)。我们的枪是 `Thing`，所以它的提示框可能就由这个方法生成。
 
-Very much like before, we'll begin by deploying our "probe" to check if we are at the right place:
+和之前一样，先放一个“探针”，确认位置是否正确。把它写在带有 `[HarmonyPatch]` 的类里，例如第 3 部分的 `ItemCrafting`：
 
 ```cs
 [HarmonyPostfix, HarmonyPatch(typeof(Thing), "WriteNote")]
@@ -28,137 +28,132 @@ public static void WriteNote()
 }
 ```
 
-::: danger Jank Incoming
-From this point forward solutions are fueled by laziness.
-:::
-
-Before we run it, we of course will do a bit of reading... a fair bit of reading... Never mind, let's just ctrl+f and go where IsFoodTrait is used:
-::: details Here.
+把鼠标悬停在物品栏的任意物品上，或打开制作窗口时，探针都会触发，所以这里适合打补丁。这个方法很长，用 Ctrl+F 跳到处理食物特性的地方：
+::: details 在 `Thing.WriteNote()` 中
 
 ```cs
-elements.AddNote(n, (Element e) => list.Contains(e), null, ElementContainer.NoteMode.Trait, addRaceFeat: false, delegate(Element e, string s)
+List<Element> listTrait = ListValidTraits(isCraft: false, !infoMode);
+// 省略……
+elements.AddNote(n, (Element e) => listTrait.Contains(e), null, ElementContainer.NoteMode.BonusTrait, addRaceFeat: false, (Element e, string s) => s + GetTextTrait(e), delegate
 {
-    //trimmed...
-	if (!text8.IsEmpty())
+});
+// 省略……
+string GetTextTrait(Element e)
+{
+	string text9 = e.source.GetText("textExtra");
+	if (text9.IsEmpty())
 	{
-		//trimmed...
-		if (infoMode && e.IsFoodTraitMain) // [!code focus]
-		{
-			text8 += "traitAdditive".lang();
-		}
-		text7 += (" <size=12>" + text8 + "</size>").TagColor(FontColor.Passive);
+		return "";
 	}
-	return text7;
-}, delegate{});
+	// 省略……
+	int num2 = e.Value / 10;
+	num2 = ((e.Value < 0) ? (num2 - 1) : (num2 + 1));
+	string text11 = num2.ToString() ?? "";
+	// 省略……
+	text9 = "Lv." + text11 + text10 + " " + text9;
+	if (infoMode && e.IsFoodTraitMain) // [!code focus]
+	{
+		text9 += "traitAdditive".lang();
+	}
+	return (" <size=12>" + text9 + "</size>").TagColor(FontColor.Passive);
+}
 ```
 
 :::
-::: details And here.
+::: details 在 `ListValidTraits()` 调用的 `Thing.ListLimitedValidTraits()` 中
 
 ```cs
-if (mode == IInspect.NoteMode.Product && HasTag(CTAG.dish_bonus))
+if (base.ShowFoodEnc) // [!code focus]
 {
-	source.model.elements.AddNote(n, (Element e) => e.IsFoodTraitMain, null, ElementContainer.NoteMode.Trait, addRaceFeat: false, delegate(Element e, string s)
+	foreach (Element value in elements.dict.Values)
 	{
-		//trimmed
-		if (!text11.IsEmpty())
+		if (value.IsFoodTraitMain && value.Value > 0)
 		{
-			if (infoMode && e.IsFoodTraitMain)
-			{
-				text11 += "traitAdditive".lang();
-			}
-			text10 += (" <size=12>" + text11 + "</size>").TagColor(FontColor.Passive);
+			list.Add(value);
 		}
-		return text10;
-	});
+	}
+	// 省略……
 }
 ```
 
 :::
 
-Okay, both are the inside the same big if statement, and the second occurrence happens inside another if that checks for `HasTag(CTAG.dish_bonus)`. Going in game and testing we'll see our probe triggers when hovering any item in our inventory and when we open the crafting window, this seems a good enough place for us to patch. We do have other options, but this time we're going with the "brute force-ish" solution. ~~GoAwayFreshClothI'mNotDoingTranspilerPatches~~
+提示框只显示 `listTrait` 里的元素，而主要食物特性只有在 `ShowFoodEnc` 为 true 时才会进入这个列表。食物、饮料、种子和其他有营养值的物品，`ShowFoodEnc` 才是 true。我们的枪是工具，所以它的附魔被略过了。
 
-::: details A Little context
-Hey, I'm writing most of this guide out of memory, it has been several days since I've actually completed the code (Even though I haven't released it yet), so there might be some discrepancies between how I am presenting the steps here to what actually happened, as I'm noticing now, I don't really remember much of this part, but i feel it took longer than it should've...
-:::
-
-We shall just postfix a check to see if we're building the tooltip for our Gene Gun and then call `AddNote` again dodging our food check. And for that we can just yoink most of the existing code.
-
-With the yoiking done this is what we've got: (Take note of line 7, we'll need to fix it)
+这里我选择简单粗暴的办法，不写 transpiler 补丁（修改方法内部指令的补丁）。把探针换成真正的 postfix 补丁：先确认提示框属于我们的基因枪，然后去掉 `ShowFoodEnc` 检查，再调用一次 `AddNote`。大部分代码可以从 `GetTextTrait()` 复制。请留意第 7 行，后面需要修正它：
 
 ```cs{4,7}
 [HarmonyPostfix, HarmonyPatch(typeof(Thing), "WriteNote")]
-    public static void WriteNote(Thing __instance, UINote n, IInspect.NoteMode mode, Recipe recipe)
-    {
-        if (__instance.id != "gene_gun") return;
-        __instance.elements.AddNote(n, (Element e) => e.IsFoodTraitMain, null, ElementContainer.NoteMode.Trait, addRaceFeat: false, delegate (Element e, string s)
-                {
-                    string text10 = s;
-                    string text11 = e.source.GetText("textExtra");
-                    if (!text11.IsEmpty())
-                    {
-                        string text12 = "";
-                        int num3 = e.Value / 10;
-                        num3 = (e.Value < 0) ? (num3 - 1) : (num3 + 1);
-                        text11 = "Lv." + num3 + text12 + " " + text11;
-                        if (mode == IInspect.NoteMode.Info)
-                        {
-
-                            text11 += "traitAdditive".lang();
-                        }
-                        text10 += (" <size=12>" + text11 + "</size>").TagColor(FontColor.Passive);
-                    }
-                    return text10;
-                });
-    }
-```
-
-And in game...
-![Works, but not correctly](./Assets/worksbutwrong.png)
-
-Hum, well it works, but not as I was expecting... It seems `text10` is getting our `textPhase` instead of the `textAlt`, time to go into `AddNote` find out how the `textAlt` is used and yoink some more code...
-
-::: tip More Context
-Well, just dropped some random names on you didn't I, these are columns on the Element sheet of SourceGame.xlsx, the `textAlt` column contains the names that are used to represent the "levels" of elements, the seed I'm using has a level 2 `Sustain PER` so its named "\[Slightly Glossy\]" with the fancy brackets around and that's what we want to show on our gun too, Fancy Brackets!
-:::
-
-```cs
-if (e.IsTrait || (flag4 && e.IsFoodTrait))
+public static void WriteNote(Thing __instance, UINote n, IInspect.NoteMode mode)
 {
-    string[] textArray = e.source.GetTextArray("textAlt");
-    int num2 = Mathf.Clamp(e.Value / 10 + 1, (e.Value < 0 || textArray.Length <= 2) ? 1 : 2, textArray.Length - 1);
-    text = "altEnc".lang(textArray[0].IsEmpty(e.Name), textArray[num2], EClass.debug.showExtra ? (e.Value + " " + e.Name) : "");
-    //trimmed
+    if (__instance.id != "gene_gun") return;
+    __instance.elements.AddNote(n, (Element e) => e.IsFoodTraitMain, null, ElementContainer.NoteMode.BonusTrait, addRaceFeat: false, delegate (Element e, string s)
+    {
+        string text = s;
+        string extra = e.source.GetText("textExtra");
+        if (!extra.IsEmpty())
+        {
+            int level = e.Value / 10;
+            level = (e.Value < 0) ? (level - 1) : (level + 1);
+            extra = "Lv." + level + " " + extra;
+            if (mode == IInspect.NoteMode.Info)
+            {
+                extra += "traitAdditive".lang();
+            }
+            text += (" <size=12>" + extra + "</size>").TagColor(FontColor.Passive);
+        }
+        return text;
+    });
 }
 ```
 
-Easy enough, let's transplant that into our patch and we should be good to go!
+游戏里的效果：
+![Works, but not correctly](./Assets/worksbutwrong.png)
+
+这一行显示出来了，但文字与种子上的不同。`text` 得到的是元素的 `textPhase`，而我们需要的是 `textAlt`。
+
+::: tip textPhase 与 textAlt
+它们是 SourceGame.xlsx 中 Element 工作表的列。`textAlt` 列出元素各个“等级”的名称。我用的种子带有 2 级的 `Sustain Charisma`（魅力维持），所以显示为“【Slightly Glossy】”（光泽一般）。枪上也应该显示这个名称。
+:::
+
+传入的文本 `s` 由 [`Element.AddEncNote()`](https://elin-modding-resources.github.io/Elin-Decompiled/classElement.html#a60af76ab6c772294cb7fb96b6f22c666) 生成，所以到那里查看 `textAlt` 的用法：
 
 ```cs
-__instance.elements.AddNote(n, (Element e) => e.IsFoodTraitMain, null, ElementContainer.NoteMode.Trait, addRaceFeat: false, delegate (Element e, string s)
+bool flag4 = Card?.ShowFoodEnc ?? false;
+// 省略……
+if (IsTrait || (flag4 && IsFoodTrait))
+{
+    string[] textArray = source.GetTextArray("textAlt");
+    int num2 = Mathf.Clamp(Value / 10 + 1, (Value < 0 || textArray.Length <= 2) ? 1 : 2, textArray.Length - 1);
+    text = "altEnc".lang(textArray[0].IsEmpty(Name), textArray[num2], EClass.debug.showExtra ? (Value + " " + Name) : "");
+    // 省略……
+}
+```
+
+这里又是同一个 `ShowFoodEnc` 检查。把这三行复制到补丁里，替换 `string text = s;`，并改为从 `e` 取值。`Mathf` 需要 `using UnityEngine;`：
+
+```cs{3-5}
+__instance.elements.AddNote(n, (Element e) => e.IsFoodTraitMain, null, ElementContainer.NoteMode.BonusTrait, addRaceFeat: false, delegate (Element e, string s)
 {
     string[] textArray = e.source.GetTextArray("textAlt");
     int num2 = Mathf.Clamp(e.Value / 10 + 1, (e.Value < 0 || textArray.Length <= 2) ? 1 : 2, textArray.Length - 1);
     string text = "altEnc".lang(textArray[0].IsEmpty(e.Name), textArray[num2], EClass.debug.showExtra ? (e.Value + " " + e.Name) : "");
-    string text10 = text;
-    string text11 = e.source.GetText("textExtra");
-    if (!text11.IsEmpty())
+    string extra = e.source.GetText("textExtra");
+    if (!extra.IsEmpty())
     {
-        string text12 = "";
-        int num3 = e.Value / 10;
-        num3 = (e.Value < 0) ? (num3 - 1) : (num3 + 1);
-        text11 = "Lv." + num3 + text12 + " " + text11;
+        int level = e.Value / 10;
+        level = (e.Value < 0) ? (level - 1) : (level + 1);
+        extra = "Lv." + level + " " + extra;
         if (mode == IInspect.NoteMode.Info)
         {
-
-            text11 += "traitAdditive".lang();
+            extra += "traitAdditive".lang();
         }
-        text10 += (" <size=12>" + text11 + "</size>").TagColor(FontColor.Passive);
+        text += (" <size=12>" + extra + "</size>").TagColor(FontColor.Passive);
     }
-    return text10;
+    return text;
 });
 ```
 
 ![CorrectEnchant](./Assets/correctenchant.png)
 
-Aaaaaaand another bit ~~~gracefully~~ solved. Next up, adding functionality to our gun, disposing of it after its used and a little bit of polish.
+现在提示框与种子一致了。在[第 5 部分](./part_5_custom_trait_functionality)，我们会让枪能够射击、在使用后销毁，并添加音效和特效。

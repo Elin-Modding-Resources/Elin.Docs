@@ -1,7 +1,7 @@
 ---
 title: Zone
 author: DK
-description: How to make new Zone sheet and maps.
+description: How to fill in the Zone sheet and make maps.
 date: 2026/6/16 01:00
 tags: SourceSheet/Zone
 ---
@@ -13,75 +13,73 @@ tags: SourceSheet/Zone
 **When making source sheets, you must copy the first 3 rows of the official source sheet completely and start your data at the 4th row.**
 
 ::: details About columns, empty rows and empty cells
-**Missing columns are filled with empty values.** The game logs a `#source ill-format` warning (visible in Player.log) and keeps loading. Reordered columns are re-mapped by header name automatically. Still, copy the whole official header row as-is so that neither case comes up.
+**Copy the whole official header row as-is.** Missing columns are filled with empty values, and the game logs a `#source ill-format` warning in Player.log. Reordered columns are matched by header name.
 
-**A row with an empty `id` aborts the rest of the sheet**: every row after it is skipped, with no warning. Do not use blank rows to group your data unless you intend to.
+**A row with an empty `id` ends the sheet.** Every row after it is skipped without a warning, so do not separate your data with blank rows.
 
-**An empty cell is not an empty value**: the game falls back to the default on row 3. This sheet defaults `type` to `Zone`, `LV` to `1`, `chance` to `100`, `idBiome` to `Plain`, `dev` to `0` and `image` to `default`.
+**An empty cell takes the default value from row 3**: `Zone` for `type`, `1` for `LV`, `100` for `chance`, `Plain` for `idBiome`, `0` for `dev`, `default` for `image`.
 
-You can change the defaults on row 3 to apply them to all other rows.
+You can change row 3 of your own sheet to set defaults for all of its rows.
 :::
 
 ## Sheet Columns
 
 |Column|Type|Description|
 |-|-|-|
-|id|string|Unique identifier for the zone. If the ID matches a vanilla entry's or another mod's entry's ID, the last sheet to load will override the others. This value cannot contain spaces; use `snake_case` if needed, e.g. `mymod_zone_funk_house`.|
-|parent|string|The parent spatial's ID. On a **new game** the world tree is built by recursing from `world`, creating every row whose `parent` matches the current node. Put `ntyris` here to hang your zone off the North Tyris region. See [Placing the Zone on the World Map](#placing-the-zone-on-the-world-map).|
-|name_JP|string|Zone display name in Japanese.|
-|name|string|Zone display name in English. For other languages, use [`SourceLocalization`](./localization).|
-|type|string|Zone C# type name. This can be an existing Zone type or a Zone subclass from your DLL. For custom code, see [Custom Zone Type](#custom-zone-type) below.|
-|LV|int|Danger level. Written into the spatial's base danger level; child floors compute theirs as `topZone.DangerLv + abs(lv) - 1`.|
-|chance|int|Weight used when the game rolls a random site. Only meaningful together with the `random` tag.|
-|faction|string|Faction ID this zone belongs to.|
-|value|int|Zone value used in the home ranking list. Only zones with `lv == 0` and `value > 0` are ranked.|
-|idProfile|string|Zone profile ID; determines how a **randomly generated** map is built. Ignored when the zone loads a map file. See [Zone Profiles](#zone-profiles).|
-|idFile|string[]|Base name of the map file. Only the first entry is used in practice; see [Where the Game Looks for the Map File](#where-the-game-looks-for-the-map-file). If no file is found, a random map is generated.|
-|idBiome|string|Biome type. Must be an existing `BiomeProfile` id; an unknown value throws. A map file that was exported with a biome override in its map config wins over this column.|
-|idGen|string|Unused. Nothing in the game reads this column; the dungeon generator comes from the C# type's `IDGenerator` property instead.|
-|idPlaylist|string|Playlist. Falls back to `Underground` for any zone with `lv != 0`. Custom playlists currently require CWL.|
-|tag|string[]|A comma-separated list of tags applied to this zone. See [Tag Reference](#tag-reference) below.|
-|costSkyTravel|int|Sky travel (moongate) cost. Also used as a destination requirement in Survival mode.|
+|id|string|Unique ID of the zone. If it matches the ID of a base game entry or another mod's entry, the last sheet to load replaces the others. Do not use spaces; use snake_case instead, e.g. `mymod_zone_funk_house`.|
+|parent|string|ID of the parent zone. Use `ntyris` to put the zone in North Tyris. This column only creates zones in a **new game**. See [Placing the Zone on the World Map](#placing-the-zone-on-the-world-map).|
+|name_JP|string|Zone name in Japanese.|
+|name|string|Zone name in English. Other languages use [SourceLocalization.json](./localization).|
+|type|string|C# class name of the zone. Use an existing Zone class or one from your own DLL. See [Custom Zone Type](#custom-zone-type).|
+|LV|int|Danger level of the zone. Floors of the zone use `top zone danger level + abs(lv) - 1`.|
+|chance|int|Weight when the game picks a random site. Only used together with the `random` tag.|
+|faction|string|ID of the faction the zone belongs to, from the Faction sheet in SourceGame, e.g. `palmia`. Blank means `wilds`.|
+|value|int|Value of the zone in the Home Ranking list. Only zones with a value above `0` at `lv` `0` are ranked.|
+|idProfile|string|Zone profile ID. It decides how a **randomly generated** map is built and is ignored when the zone loads a map file. See [Zone Profiles](#zone-profiles).|
+|idFile|string[]|File name of the map, without `.z`. Only the first entry is used. If no file is found, a random map is generated. See [Where the game looks for the map file](#where-the-game-looks-for-the-map-file).|
+|idBiome|string|Biome ID. Use one that exists in the game; an unknown ID causes an error. A biome set inside the map file takes priority over this column.|
+|idGen|string|Unused.|
+|idPlaylist|string|Name of a built-in playlist, e.g. `Dungeon` or `Underground`. Playlists added by mods cannot be used here. Blank means `Underground` for zones whose `lv` is not `0`, and `Day` for random maps at `lv` `0`. A playlist saved in the map file takes priority, and it can contain BGM added by mods. See [Edit the map](#edit-the-map).|
+|tag|string[]|Comma-separated tags. See [Tag Reference](#tag-reference).|
+|costSkyTravel|int|Number of skyfarer tickets the airship helm charges for travelling to this zone in Survival mode (the `One Block (Test)` prologue). Only zones with a value above `0` can appear as fixed destinations of the helm.|
 |cost|int|Unused.|
-|dev|int|Default zone development level.|
-|image|string|Name of the picture shown in the zone selection UI, loaded from the game's built-in `Media/Graphics/Image/Zone/` resources. Blank means `default`. Custom images are not supported.|
-|pos|int[]|Zone position on the world map, formatted as `x,y,icon ID`. **All three values are required**: if the cell is non-empty, the game reads the third value unconditionally. Leaving it blank puts the zone at `-1000,-1000`, i.e. nowhere on the world map. To find the `icon ID`, see [World Icon ID](#world-icon-id) below.|
-|questTag|string[]|Possible quest types in this zone, each entry formatted as `tag/weight`, e.g. `deliver/7,food/8`. Ignored when the zone belongs to the player's faction (a fixed list is used instead).|
-|textFlavor_JP|string|Flavor text shown when entering the zone, in Japanese.|
-|textFlavor|string|Flavor text shown when entering the zone, in English. For other languages, use [`SourceLocalization`](./localization).|
-|detail_JP|string|Description of the zone, in Japanese.|
-|detail|string|Description of the zone, in English. For other languages, use [`SourceLocalization`](./localization).|
+|dev|int|Initial development of the zone.|
+|image|string|Picture shown in the zone selection UI: `default`, `forest`, `hill`, `plain` or `snow`. Custom images are not supported.|
+|pos|int[]|Position on the world map, as `x,y,icon ID`. **Fill in all three values**; two values cause an error. Blank places the zone at `-1000,-1000`, outside the world map. See [World Icon ID](#world-icon-id).|
+|questTag|string[]|Weights of the random quests offered in the zone, each written as `tag/weight`, e.g. `deliver/7,food/8`. `0` disables a type, and types you do not list have a weight of `1`. The tags are `deliver`, `supply`, `food`, `escort`, `monster`, `war`, `farm` and `music`. Only used by zones whose class derives from `Zone_Town`, at `lv` `0`. Ignored once the zone belongs to the player's faction.|
+|textFlavor_JP|string|Message shown when the player steps on the zone on the world map, in Japanese. Blank shows a generic message with the zone name.|
+|textFlavor|string|The same message in English. Other languages use [SourceLocalization.json](./localization).|
+|detail_JP|string|Description of the zone in Japanese.|
+|detail|string|Description of the zone in English. Other languages use [SourceLocalization.json](./localization).|
 
 ## Tag Reference
 
-Tags recognised in the `tag` column:
-
 |Tag|Description|
 |-|-|
-|`addMap`|Has two effects: it lets the zone look for a map file inside mod packages even when `idFile` is empty, and it makes the game spawn the zone into the world on every game load, so it also works on existing saves. Accepts a parent: `addMap(ntyris)` (or the legacy CWL form `addMap_ntyris`). See [Placing the Zone on the World Map](#placing-the-zone-on-the-world-map).|
-|`random`|Allow this zone to be picked as a random site on the world map, weighted by `chance`.|
-|`debug`|Only created/rolled while dev mode is enabled. Useful for test zones you do not want to ship as live content.|
-|`closed`|Marks the zone as closed: entering from the world map is refused with `zoneClosed`, fast travel is disabled, it is skipped as a delivery destination, and the world map draws a closed overlay on its tile.|
-|`return`|Allow this zone to be used as a return location, even if it is not the player's home.|
-|`light`|Enable lighting in this zone, even if it is not a player faction zone.|
-|`tech`|Use tech-style boxes for merchant inventory backgrounds.|
-|`iconFlag`|Force the world map icon to the flag tile, overriding the icon ID from `pos`.|
+|`addMap`|Creates the zone whenever a save that does not have it is loaded, so it also works on existing saves. To set the parent in the tag, write `addMap(ntyris)`; the older form `addMap_ntyris` also works. See [Placing the Zone on the World Map](#placing-the-zone-on-the-world-map). With any of these forms, the zone can also load a map file from your mod while `idFile` is empty. See [Where the game looks for the map file](#where-the-game-looks-for-the-map-file).|
+|`random`|The zone can be picked as a random site on the world map, weighted by `chance`.|
+|`debug`|The zone is only created in a new game, or picked as a random site, while dev mode is on. It does not stop `addMap`.|
+|`closed`|The zone cannot be entered from the world map; the player sees "A mysterious power holds it under seal." It is also excluded from fast travel and delivery quests, and marked as closed on the world map.|
+|`return`|The zone can be chosen as a Return destination after the player has visited it. In a multi-level zone, the destination is the deepest floor created so far. In Survival mode only Nefia can be chosen.|
+|`light`|The zone is lit up on the world map at night.|
+|`tech`|Merchant inventories in the zone use a tech-style background.|
+|`iconFlag`|The world map always shows a flag for the zone instead of the icon from `pos`. `pos` still needs all three values.|
 
 ## World Icon ID
 
-The `pos` column uses `x,y,icon ID` format. The third value `icon ID` is the numeric ID of a world-map icon from the game's built-in tileset. Hover over the tileset below to see each icon's ID, then use it in your `pos` column.
+The icon ID in the `pos` column is the number of a world map icon in the game's tileset. Hover over the tileset below to see the ID of each icon.
 
-Custom zone icons from external sprites are not yet supported.
+Custom icons are not supported.
 
 ::: details Tileset Viewer
 <TilesetViewer src="/assets/world.png" />
 :::
 
-To find the `x,y` coordinates for a zone, use the console command `mod.pos`. It gives the world map coordinates where the player character currently stands.
+To find the `x,y` coordinates, stand on the tile on the world map and run `mod.pos` in the [in-game console](../5_Elin%20API/scripting#console).
 
 ## Custom Zone Type
 
-You can use a custom zone type defined in a C# DLL.
+Define a class in your DLL that derives from `Zone` or any of its subclasses:
 
 ```cs
 public class Zone_MyFunkHouse : Zone_Civilized
@@ -90,92 +88,101 @@ public class Zone_MyFunkHouse : Zone_Civilized
 }
 ```
 
-The base class must derive from `Zone`; any `Zone` type will do.
+Write the class name in the `type` column, e.g. `Zone_MyFunkHouse`. The namespace is not needed. **An unknown name does not raise an error.** The game creates a plain `Zone` instead, so check the spelling first if your code never runs.
 
-The `type` column is resolved by reflection: the game first tries the game assembly, then every assembly registered by loaded mods, matching on the plain type name (a namespaced name works too if the assembly is registered). **A name that cannot be resolved does not raise an error.** The game silently falls back to a plain `Zone`, so if your custom behaviour never runs, check the spelling first.
-
-Useful hooks when subclassing:
+Members you can override:
 
 |Member|Purpose|
 |-|-|
-|`OnVisitNewMapOrRegenerate()`|Runs the first time the map is generated **or imported**. Use it to post-process a hand-made map.|
+|`OnVisitNewMapOrRegenerate()`|Runs after the map has been generated, imported or regenerated. Use it to adjust a hand-made map.|
 |`OnActivate()`|Runs every time the player enters the zone.|
-|`GetNewZoneID(int level)`|Which zone row a newly created floor should use. See [Multi-Level Zones](#multi-level-zones).|
-|`StartLV`|The `lv` a freshly created zone starts at (`0` by default).|
-|`IDGenerator`|A non-null value switches map generation to the DunGen dungeon generator.|
-|`IdProfile` / `IdBiome` / `IDPlayList`|Override the corresponding sheet columns at runtime.|
+|`GetNewZoneID(int level)`|ID of the zone row used for a new floor. See [Multi-Level Zones](#multi-level-zones).|
+|`StartLV`|The `lv` of a newly created zone. `0` by default, `-1` for classes derived from `Zone_Dungeon`.|
+|`IDGenerator`|Return a non-null value to generate the map with the dungeon generator.|
+|`IdProfile` / `IdBiome` / `IDPlayList`|Override the sheet columns of the same name.|
 
-## Creating a Map!
+## Creating a Map
 
 noa's original quote:
 > All map creation—such as placing NPCs, furniture, and laying out blocks—is done entirely within the in-game build mode (using dev mode). Once the map is complete, I export it using the F1 key's "Export Map" function. Then, in the Zone sheet of SourceGame.xlsx, I copy an existing zone entry, modify fields like id, name, type, and pos, and set the idFile to the filename of the map I just exported. Basically, that's all I do to add a new map to the game.
 
-The sections below walk through each step of that workflow in the current build.
+"Export Map" is called `Export Zone` in the current game.
 
 ### Enter dev mode
 
-You can enter dev mode by console command `mod.elin_dev` or by launching the game with the `-dev` argument. `mod.elin_dev false` turns it back off without restarting.
+Run `mod.elin_dev` in the [in-game console](../5_Elin%20API/scripting#console), or launch the game with the `-dev` argument. `mod.elin_dev false` turns dev mode off. Both console commands save and reload the current game.
 
 ### Edit the map
 
-Everything is done in the normal build mode. Dev mode adds a few shortcuts while build mode is active:
+In dev mode you can open build mode in any zone. The simplest way is to add your row with `idFile`, `pos` and the `addMap` tag first, restart the game, load a save and enter the zone. It opens as a random map until a file for it exists. These keys work while build mode is active:
 
 |Key|Action|
 |-|-|
-|`F1`|Open the debug command layer (this is where the export commands live).|
-|`F2`|Force the zone to regenerate, which re-imports the map file. Handy for checking that the game picks up your `.z`.|
-|`K` / `L` (copy tool)|Export / import a **map piece** (`.mp`), a rectangular chunk you can paste into other maps. Map pieces live in `Map Piece/` and are not the same thing as a zone map.|
+|`F1` (dev mode)|Opens the debug command list, which contains the export commands.|
+|`F2` (dev mode)|Regenerates the zone from its map file. Use it to check that the game finds your `.z`. Terrain and furniture changes you have not exported are lost. Nothing changes if no file is found.|
+|`K` / `L` (copy tool)|Exports / imports a **map piece** (`.mp`), a rectangular part of a map that you can paste into other maps. It cannot be used as a zone map.|
+
+::: warning
+Outside build mode, `F2` runs a different debug action that changes your save.
+:::
+
+To set the music, use a gramophone (`record`) in the zone and edit its playlist. In dev mode the list shows every track, including [BGM added by mods](../20_Sound%20Mods/2_bgm). The exported map contains the current playlist of the zone even if you never edited it, and that playlist replaces `idPlaylist`. Check the music before you export.
 
 ### Export the map
 
-Open `F1` and use one of:
+Press `F1` and use one of these commands:
 
 |Command|Result|
 |-|-|
-|`Export Zone`|Writes to `<game>/Package/_Elona/Map/<idFile>.z`, after copying the previous file of that name into `Map/Backup/`. If the zone's `idFile` is empty the file is named `_new.z`, which the game deliberately never loads back, so **set `idFile` before exporting**.|
-|`Export Zone(Dialog)`|Same export, but you pick the destination path yourself.|
-|`Import Zone(Dialog)`|Pick any `.z` and the game creates a `Zone_User` for it plus a teleporter at your feet leading into it. Good for previewing someone else's map without touching the sheet.|
+|`Export Zone`|Writes to `<ElinGamePath>/Package/_Elona/Map/<idFile>.z` and copies the previous file of that name into `Map/Backup/`. `<ElinGamePath>` is the [folder Elin is installed in](../2_Getting%20Started/basic_mod). `<idFile>` comes from the row of the zone you are in. For any floor other than `0`, `_F<lv>` is added to the file name. **Fill in `idFile` before exporting**; without it the file is named `_new.z`, which the game never loads. In an official zone this command overwrites the official map file.|
+|`Export Zone(Dialog)`|The same export, but you choose the path, for example the `Maps` folder of your mod.|
+|`Import Zone(Dialog)`|Registers the chosen `.z` as a zone and drops a moongate at your feet. The moongate does not lead to that zone; it opens a random online map as usual. You cannot preview a map with this command.|
 
-::: warning Only player-creation cards are exported
-The terrain (blocks, floors, objects, bridges, roofs, heights, decals, decos…) is always written out in full. **Things and characters are only written out when their `isPlayerCreation` flag is set.** Anything the map generator or a debug spawn command put there is dropped on export.
+::: warning Only player creations are exported
+Terrain such as blocks, floors, objects, bridges and roofs is always exported. **Things and characters are only exported when their `isPlayerCreation` flag is set.** Anything placed by the map generator or a debug spawn command is left out.
 
-Objects you build yourself in build mode are player creations, so furniture generally survives. Characters usually do not; noa's own tooling flips the flag on everything in the map before exporting, and a script mod can do the same:
+Furniture you build in build mode has the flag. Characters usually do not. To flag everything on the map before exporting, run this code from a script mod or with `cs.eval` in the [in-game console](../5_Elin%20API/scripting#console):
 
 ```cs
 foreach (var t in EClass._map.things) t.isPlayerCreation = true;
 foreach (var c in EClass._map.charas) c.isPlayerCreation = true;
 ```
+
+Global characters, such as party members and adventurers, are never exported.
 :::
 
 ::: details What is inside a .z file
-A `.z` is a zip containing:
-+ the per-cell terrain byte arrays (`blocks`, `floors`, `objs`, `heights`, `bridges`, `roofBlocks`, …)
-+ `map`: the serialized `Map` object, including its `MapConfig` (biome override, indoor flag, scene profile, LUT, fog, weather…) but with the thing list stripped
-+ `export`: the serialized cards (the player-creation things and charas)
-+ `meta`: name, id, tag and the game version the map was exported with; an outdated version makes the map fail validation
-+ `Texture Replace/`: the zone's local texture replacement folder, if any
+A `.z` is a zip archive. You can open it to check what was exported:
++ `blocks`, `floors`, `objs`, `heights`, `bridges`, `roofBlocks` and similar: terrain
++ `map`: map settings such as size, biome, indoor flag, weather and playlist
++ `export`: the exported things and characters
++ `meta`: name, id, tag and the game version used for the export
++ `Texture Replace/`: the texture replacements of the zone, if any
 :::
 
 ### Where the game looks for the map file
 
-When a zone is activated for the first time, the lookup order is:
+When the player enters a zone for the first time, the game looks in this order:
 
-1. `<game>/Package/_Elona/Map/<idExport>.z`, where `idExport` is `idFile[0]` plus a `_F<lv>` suffix for any floor other than `0`. `_new.z` is explicitly excluded.
-2. If that file does not exist **and** the row has a non-empty `idFile` or the `addMap` tag, every activated mod package is searched for these relative paths, in order:
-   + `Maps/<idExport>.z`
+1. `<ElinGamePath>/Package/_Elona/Map/<file>.z`. `<file>` is `idFile`, plus `_F<lv>` for any floor other than `0`. `_new.z` is skipped.
+2. The active mods, if `idFile` is filled in or the row has an `addMap` tag. These paths are tried in order:
+   + `Maps/<file>.z`
    + `Maps/Zone_<id>@<lv>.z`
-   + `Map/<idExport>.z`
+   + `Map/<file>.z`
    + `Map/Zone_<id>@<lv>.z`
-3. If nothing is found, the map is generated randomly from `idProfile`.
+3. If nothing is found, a random map is generated from `idProfile`.
 
-Two consequences:
+`Zone_<id>@<lv>` is the *full name* of the zone. With this file name and an `addMap` tag, you can leave `idFile` empty.
 
-+ The `Zone_<id>@<lv>` form (the zone's *full name*) lets you ship maps without filling `idFile` at all, as long as the row carries the `addMap` tag.
-+ When several packages provide the same relative path, the **last** one wins. And because step 1 comes first, a leftover export in `Package/_Elona/Map/` will shadow the copy inside your mod. Delete or rename it while testing.
+If several mods contain the same path, the mod loaded last is used.
+
+::: warning
+The file in `Package/_Elona/Map/` comes before the one in your mod. Delete or rename your exported file there when you test the mod.
+:::
 
 ### Ship it in your mod
 
-Put the exported `.z` next to your source sheet, in a folder named `Maps` at the root of your mod package:
+Put the exported `.z` in a folder named `Maps` at the root of your mod package. Files in `Map` also load, but they are listed as saved maps in the moongate as well.
 
 ```
 MyMod/
@@ -187,34 +194,38 @@ MyMod/
 ```
 
 ::: tip A visited zone keeps its own copy
-Once the player has entered a zone, its map is stored inside the save and the `.z` is no longer consulted. Updating your map file will not change an already-visited zone until it regenerates. While iterating, either start a fresh save or use `F2` in build mode.
+After the first visit the map is stored in the save, and changes to your `.z` no longer show up there. While testing, start a new save or press `F2` in build mode.
+
+Zones whose class derives from `Zone_Civilized` import the file again when the player enters at least 30 in-game days after the last import. Override `ShouldRegenerate` to return `false` if you do not want this.
+
+Both `F2` and this import keep the characters that are already in the zone and only add new ones. To test characters you moved, changed or removed, start a new save.
 :::
 
 ## Placing the Zone on the World Map
 
-There are two mechanisms, and they behave differently.
+There are two ways to create the zone. Both need `pos`, and the parent must be `ntyris` for the zone to stay on the world map.
 
-**`parent`: new games only.** At world creation the game recurses from the `world` row and instantiates every row whose `parent` points at the node it is currently building. Setting `parent` to a region id such as `ntyris` therefore places your zone in that region for any character created *afterwards*. Rows tagged `debug` are skipped unless dev mode is on. Existing saves are unaffected.
+**`parent` works in new games only.** When a new game is created, the game starts from the `world` row and creates every row whose `parent` is a zone it has already created. Rows tagged `debug` are skipped unless dev mode is on. Existing saves do not get the zone.
 
-**`addMap`: every game load, including existing saves.** For a zone row that comes from a mod package, the tag registers a custom-content entry that on each load checks whether the zone already exists and, if not, creates it and stamps it onto the region's world map at the row's `pos`. The parent is resolved in this order:
+**`addMap` works in new games and existing saves.** Each time a save is loaded, the game checks whether the zone exists. If not, it creates the zone and puts it on the world map at `pos`. The parent is taken from the first of these that is filled in:
 
-1. the value inside the tag, e.g. `addMap(ntyris)` (legacy CWL syntax `addMap_ntyris` is also accepted)
+1. the value in the tag, e.g. `addMap(ntyris)`
 2. the `parent` column
 3. `ntyris`
 
-The parent is looked up by *zone full name*, so `Zone_<id>@<lv>` and a bare `<id>` both work, and the floor is created on demand if it does not exist yet.
+The parent can be an `<id>` or a full name such as `Zone_<id>@<lv>`. If the parent does not exist, the zone is not created and a mod error is shown.
 
 ::: warning
-`pos` must contain three values and must point at a free world map tile. A zone without `pos` ends up at `-1000,-1000` and will never be visible or reachable, no matter which tag you use.
+`pos` must contain three values and point to a free tile. A zone without `pos` is outside the world map, so the player cannot see it or walk to it.
 :::
 
 ## Multi-Level Zones
 
-### The level model
+### Floors and map files
 
-Zones form a shallow tree: `world` → region → **top zone** → its floors. `lv` is `0` on the surface, negative underground and positive in the sky. `GetTopZone()` only walks up a single step, so floors must be direct children of the top zone; you cannot nest floors under floors.
+A zone placed on the world map is a *top zone*, and its floors are its direct children. `lv` is `0` on the surface, negative underground and positive in the sky.
 
-By default every floor of a dungeon reuses **the same sheet row** as the top zone. Floors are told apart by the `_F<lv>` suffix on the map file name:
+By default every floor uses the same sheet row as the top zone. Map files are told apart by the `_F<lv>` suffix:
 
 ```
 Maps/mymod_dungeon.z        →  lv  0
@@ -223,19 +234,15 @@ Maps/mymod_dungeon_F-2.z    →  lv -2
 Maps/mymod_dungeon_F1.z     →  lv  1   (sky level)
 ```
 
-The full-name form works the same way: `Maps/Zone_mymod_dungeon@-1.z`.
+The full name works the same way: `Maps/Zone_mymod_dungeon@-1.z`.
 
-Any floor without a map file falls back to random generation, so you can hand-make the entrance and let the deeper levels be generated.
+A floor without a map file is generated randomly. Only the dungeon generator adds stairs that lead further down. To make the entrance by hand and generate several floors below it, use a class derived from `Zone_Dungeon`. See [Dungeon classes](#dungeon-classes).
 
 ### Stairs
 
-`TraitStairsDown` and `TraitStairsUp` (and their subclasses `TraitMineEntrance`, `TraitManhole`) resolve their destination at use time:
+Stairs with the trait `StairsDown` lead to `lv - 1`, and `StairsUp` leads to `lv + 1`. `MineEntrance` and `Manhole` work like `StairsDown`. If the floor does not exist yet, it is created when the player takes the stairs. If the top zone itself starts at `lv` `-1`, the stairs up from there lead to the world map.
 
-1. target level = current `lv` ∓ 1
-2. `GetTopZone().FindZone(targetLv)`: reuse the floor if it already exists
-3. otherwise create it: `SpatialGen.Create(GetTopZone().GetNewZoneID(targetLv), topZone, …)` with `lv` set to the target
-
-Since the default `GetNewZoneID` returns the zone's own id, step 3 keeps everything on one sheet row. Override it in your `Zone` subclass when a particular depth needs different data, such as a different name, type, faction or boss:
+New floors use the sheet row of the top zone. To use another row for a floor, for example with a different name, type or faction, override `GetNewZoneID` in the class of the top zone:
 
 ```cs
 public override string GetNewZoneID(int level)
@@ -246,46 +253,75 @@ public override string GetNewZoneID(int level)
 ```
 
 ::: tip You usually do not need to place the return stairs
-When neither side uses the DunGen generator, taking stairs queues a pre-enter event that builds the matching opposite stairs at the same coordinates on the destination floor, using the biome's stairs style. It is skipped if a suitable staircase (or a `TraitStairsLocked`) already sits on that tile, so hand-placed stairs are respected.
+When the player takes stairs, the game builds the matching stairs back at the same coordinates on the destination floor. It does not do this if that tile already has matching stairs or a `StairsLocked` object, or if the class of either floor uses the dungeon generator (`IDGenerator`).
 :::
 
-Two more transports work inside a single top zone:
+Two more traits move the player between floors:
 
-+ `TraitElevator`: offers a list of the top zone and all its existing floors.
-+ `TraitTeleporter`: pairs with any other teleporter carrying the same engraved id, first inside the map, then across zones.
++ `Elevator`: the player chooses from the top zone and its existing floors.
++ `Teleporter`: leads to another teleporter engraved with the same id. Teleporters on the same map are used first, then those in other zones. An engraved id is not saved in the `.z`. In a map you ship, use parameters instead. See [Linking to a different zone](#linking-to-a-different-zone).
+
+### Dungeon classes
+
+Classes derived from `Zone_Dungeon` use the dungeon generator and behave differently from other zones:
+
++ The zone starts at `lv` `-1`, so its first map file is `mymod_dungeon_F-1.z`.
++ Return stairs are not built for you. Place the stairs up and down by hand on every floor that has a map file.
++ The stairs down on generated floors are locked, and the player cannot open them. Override `LockExit` to open them.
++ While `idFile` is filled in, generated floors have fewer monsters, no respawns, and no ore veins or shrines. Override `idExport` to return an empty string for those floors.
+
+This example has a hand-made floor at `lv` `-1` and generated floors down to `lv` `-5`:
+
+```cs
+public class Zone_MyDungeon : Zone_Dungeon
+{
+    // only lv -1 uses a map file
+    public override string idExport => lv == -1 ? base.idExport : "";
+
+    // stairs down are not locked
+    public override bool LockExit => false;
+
+    // the deepest floor has no stairs down
+    public override int MinLv => -5;
+}
+```
 
 ### Linking to a different zone
 
-To send the player somewhere that is *not* a floor of the current zone, the trait needs parameters. `Trait.Params` is the thing's `trait` column or (per instance) `c_editorTraitVal` with a comma prepended, so the first value you write is `GetParam(1)`:
+To lead to a zone that is not a floor of the current zone, add parameters after the trait name in the `trait` column of a [Thing](./thing#trait):
 
-|Parameter|Meaning|
+|Position|Meaning|
 |-|-|
-|`GetParam(1)`|Target zone id. For non-teleport traits, a non-empty value turns the trait into an *external zone* link: the destination is created as a child of the current zone and flagged `isExternalZone`.|
-|`GetParam(2)`|Target level (`lv`), default `0`.|
-|`GetParam(3)`|Teleport marker id used to choose the arrival spot.|
+|1|ID of the target zone.|
+|2|Target `lv`. Default `0`.|
+|3|`Teleporter` only: a marker id. The player arrives next to the teleporter in the target zone that has the same id. In a map you ship, set that id in position 3 of the target teleporter's own parameters.|
 
-So a dedicated Thing row such as `TraitStairsDown,mymod_funk_house,0` gives you a staircase that always leads into your zone.
+The result depends on the trait:
 
-::: warning Instance parameters have no in-game editor
-`c_editorTraitVal` and `c_idTrait` are only exposed through Unity's inspector, which ships disabled. In the public build you either define a dedicated Thing row with the parameters baked into its `trait` column, or set the field from a script mod.
++ `Teleporter,mymod_funk_house,0` leads to the zone that exists in North Tyris, such as the one you placed on the world map. Nothing happens if the zone does not exist.
++ `StairsDown,mymod_funk_house,0` creates a separate copy of the zone that is only reached from these stairs. Stairs inside that copy cannot create further floors or zones.
 
-`TraitNewZone.OnImportMap()` also clears `c_uidZone` on import, so **a map file never remembers which concrete zone instance a staircase pointed at.** The link must be re-derivable from the trait parameters or the level arithmetic.
+::: warning Parameters of a placed object
+The game has no editor for the parameters of a single placed object. Use a Thing row of its own with the parameters in the `trait` column, or set `c_editorTraitVal` from a script mod before exporting. `c_editorTraitVal` contains only the parameters, e.g. `mymod_funk_house,0`, and is saved in the `.z`.
+
+A map file does not remember which zone its stairs led to when you exported it. After import, the destination comes from the parameters or the floor number.
 :::
 
 ## Zone Profiles
 
-`idProfile` names a `ZoneProfile` asset under `World/Zone/Profile/`. It only matters for zones that generate their map randomly. When left blank the game picks one automatically: `Underground` for `lv < 0`, `Sky` for `lv > 0`, and for a surface zone directly under a region, the profile assigned to that world map tile.
+`idProfile` only matters for zones that generate their map randomly. When it is blank, the game uses `Underground` for `lv < 0`, `Sky` for `lv > 0`, and the profile of the world map tile for a surface zone in a region.
 
-Built-in profiles include `Default`, `Dungeon`, `DungeonForest`, `DungeonWater`, `DungeonFactory`, `DungeonDead`, `DungeonCursedManor`, `Lesimas`, `Mine`, `Sky`, `Underground`, `U_Hill`, `U_Plain`, `U_PlainSmall`, `U_Seaside`, `U_Snow`, `U_Valley`, and the `Random/` set (`Random/R_Plain`, `Random/R_Forest`, `Random/R_Mountain`, `Random/R_Shore`, `Random/R_Snow`, `Random/R_Water`, `Random/R_Undersea`, …). These are Unity resources, so mods cannot add new ones from a sheet.
+The built-in profiles are `Default`, `Dungeon`, `DungeonForest`, `DungeonWater`, `DungeonFactory`, `DungeonDead`, `DungeonCursedManor`, `Lesimas`, `Mine`, `Sky`, `Underground`, `U_Hill`, `U_Plain`, `U_PlainSmall`, `U_Seaside`, `U_Snow`, `U_Valley`, `Random`, `Random/I_Harvest`, `Random/R_Plain`, `Random/R_Forest`, `Random/R_Forest_cherry`, `Random/R_Mountain`, `Random/R_Shore`, `Random/R_Snow`, `Random/R_Water` and `Random/R_Undersea`. Mods cannot add new ones from a sheet.
 
 ## Troubleshooting
 
 |Symptom|Likely cause|
 |-|-|
-|The zone loads a random map instead of yours|`idFile` does not match the file name, the file is not under `Maps/`, or the zone was already visited in this save.|
-|Your custom `Zone` subclass never runs|`type` failed to resolve and silently fell back to plain `Zone`. Check the spelling and that your assembly is registered.|
-|Nothing appears on the world map|`pos` is empty or has fewer than three values, or the row has neither a `parent` reachable from `world` nor the `addMap` tag.|
-|The zone exists but cannot be entered|The `closed` tag.|
-|NPCs and furniture are missing from the imported map|They were not flagged `isPlayerCreation` at export time.|
-|Rows after a certain point were never loaded|An empty `id` cell aborts the rest of the sheet.|
-|Stairs go nowhere|`Msg.SayNothingHappen` fires when no destination could be resolved, usually because of a missing `GetParam(1)` on an external-zone link.|
+|The zone loads a random map instead of yours|`idFile` does not match the file name; the file is not in `Maps/`; `idFile` is empty, and the file is not named `Zone_<id>@<lv>.z` or the row has no `addMap` tag; or the zone was already visited in this save.|
+|The zone loads an old version of your map|An exported file with the same name is still in `Package/_Elona/Map/`, or the zone was already visited in this save.|
+|Your custom `Zone` subclass never runs|The name in `type` is misspelled or your DLL is not loaded, and the game created a plain `Zone`.|
+|Nothing appears on the world map|`pos` is empty, or the save was created before you added the row and the row has no `addMap` tag.|
+|The zone exists but cannot be entered|The row has the `closed` tag.|
+|NPCs and furniture are missing from the imported map|`isPlayerCreation` was not set on them when you exported the map.|
+|Rows after a certain point were never loaded|A row has an empty `id`.|
+|Using stairs or a teleporter only shows "Nothing seems to happen..."|The target zone of the teleporter does not exist, or the stairs are inside a copy created by [another staircase](#linking-to-a-different-zone).|

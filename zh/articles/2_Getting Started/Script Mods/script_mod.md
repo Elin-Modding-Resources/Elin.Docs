@@ -1,56 +1,57 @@
 ---
-title: Setup Script Mod Project
+title: 创建脚本模组项目
 author: DK
-description: How to setup a basic C# script project with Elin.
+description: 如何为 Elin 创建一个基础的 C# 脚本项目。
 date: 2024/11/26 12:01
 tags: Guide/Script
 ---
 
-# Script Mods
+# 脚本模组
 
-Script mods are class libraries written in C# and loaded into game by BepInEx loader. To make a script mod, you'd need the following tools:
+脚本模组是用 C# 编写的类库，由 BepInEx 加载到游戏中。制作脚本模组需要以下工具：
 
-## Code Editor/IDE
+## 代码编辑器/IDE
+
+任选一个：
 
 + [Visual Studio Code](https://code.visualstudio.com/)
 + [Visual Studio](https://visualstudio.microsoft.com/)
-+ [JetBrain Rider(free now!)](https://www.jetbrains.com/rider/)
++ [JetBrains Rider](https://www.jetbrains.com/rider/)（非商业用途免费）
 
-Pick your poison and make sure you have .NET development package installed for Visual Studio families.
+构建模组还需要安装 [.NET SDK](https://dotnet.microsoft.com/download)。下文的项目模板要求 10.0 或更高版本。
 
-## Decompiler
+## 反编译器
 
-To modify game code, you'd need to know what to modify first. You'll want a .NET decompiler to browse the game source code. 
+修改游戏代码之前，要先找到该改的代码，这需要用 .NET 反编译器浏览游戏源码。只靠 IDE 自带的反编译功能不够，请从下面选一个安装：
 
-No, do not solely rely on your IDE's auto decompiling, use an actual decompiler from the following:
 + [ILSpy](https://github.com/icsharpcode/ILSpy/releases)
 + [dnSpyEx](https://github.com/dnSpyEx/dnSpy)
 + [dotPeek](https://www.jetbrains.com/decompiler/)
 
-If you are using dnSpyEx, don't forget to turn off metadata tokens and RVA display, you won't need those info.
+使用 dnSpyEx 时，请关闭元数据标记（metadata token）和 RVA 的显示，这些信息用不到。
 
-Simply open the `Elin/Elin_Data/Managed/Elin.dll` in the decompiler and load its dependencies, now you can freely browse game source code, search for constants, and analyze usages.
+在反编译器中打开 `Elin/Elin_Data/Managed/Elin.dll`，并从同一文件夹加载它的依赖，之后就可以浏览游戏源码、搜索常量、分析引用。
 
-## C# Project
+## C# 项目
 
-If you are already familiar with C# and bepinex modding/Unity, you can skip to [Debugging](./debugging).
+如果你已经熟悉 C# 和 BepInEx 或 Unity 模组开发，可以直接跳到[调试](./debugging)。
 
-Please follow the instructions in the README:
+按照 README 安装模板、创建项目并构建：
 
-<LinkCard t="Elin Plugin Template" u="https://github.com/gottyduke/Elin.Plugins/tree/master/PluginTemplate#readme"/>
+<LinkCard t="Elin 插件模板" u="https://github.com/gottyduke/Elin.Plugins/blob/master/PluginTemplate/README.zh.md"/>
 
-## Basic Plugin
+## 基础插件
 
-We are making a BepInEx plugin, the mod entry is as follows:
+脚本模组就是一个 BepInEx 插件，入口代码如下：
 
 <<< ../assets/mod_entry.cs#plugin_snippet
 
-Here we chose the same Guid as mod ID in `package.xml`. This needs to be a unique identifier for your mod, so make it very unique.
+`Guid` 不能与其他任何模组重复。这里用的是与 `package.xml` 中模组 ID 相同的值。
 
-After building the project and launching the game, you should see the message in the log output, either via BepInEx console or `Player.log` at `%localappdata%low\Lafrontier\Elin\Player.log`.
+构建项目并启动游戏后，这条消息会出现在 BepInEx 控制台和 `%localappdata%low\Lafrontier\Elin\Player.log` 中。控制台默认关闭。
 
-::: details Enable BepInEx Console
-Open the BepInEx config file at `Elin\BepInEx\config\BepInEx.cfg` and change the following:
+::: details 启用 BepInEx 控制台
+打开 BepInEx 的配置文件 `Elin\BepInEx\config\BepInEx.cfg`，修改以下内容：
 ```ini
 [Logging.Console]
 
@@ -61,10 +62,10 @@ Enabled = true
 ```
 :::
 
-## Script Events
+## 脚本事件
 
-You can use the following methods to execute your code:
+在插件类中添加以下方法，即可在游戏启动过程中执行代码。这里按调用顺序排列：
 
-+ `void Awake()`: Unity event, called immediately when the plugin is loaded. Most of the operations can be done here without any problem. 
-+ `void OnStartCore()`: Elin event, called when **all** plugins are loaded. This happens after `Awake`. Use this if you have any codes that may depend on other plugins/data.
-+ `void Start()` or `IEnumerator Start()`: Unity event, called after all data are loaded. This happens after `OnStartCore`. **Do not** load source sheets here and afterwards. 
++ `void Awake()`：Unity 事件，插件加载后立即调用。大部分初始化操作都可以放在这里。
++ `void OnStartCore()`：Elin 事件，在**所有**插件加载之后、源表导入之前调用。依赖其他插件的代码放在这里。
++ `void Start()` 或 `IEnumerator Start()`：Unity 事件，在游戏和所有模组的源表导入之后调用。**不要**在这里或之后加载源表。

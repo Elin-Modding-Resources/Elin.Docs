@@ -1,64 +1,70 @@
 ---
 title: Contributing Guidelines
 author: DK
-description: Thank you for being a part of the modding community!
+description: How to write articles for this wiki and submit them.
 date: 2024/11/26 11:00
 tags: Wiki
 ---
 
-# Welcome to the Wiki!
+# Contributing Guidelines
 
-If you're interested in sharing your guides, write-ups, notes, modding ideas, thought processes, learning experiences, or anything else you find worth sharing with the community, I encourage you to contribute here!
+You can contribute guides, write-ups, notes, modding ideas, learning experiences, or anything else you find worth sharing with the community.
 
-The wiki is built with [vitepress](https://github.com/vuejs/vitepress) and currently hosted on Elin Modding Resources using GitHub Pages. To join and contribute, you'll need to have a GitHub account.
+The wiki is built with [VitePress](https://github.com/vuejs/vitepress) and hosted under Elin Modding Resources using GitHub Pages. To contribute, you need a GitHub account.
 
 <LinkCard t="Elin Modding Resources" u="https://github.com/Elin-Modding-Resources"/>
 
-**Markdown** is the primary syntax used with the wiki, you could also use **HTML**, or the combination of both.
+Articles are written in Markdown, HTML, or a combination of both.
 
 ## Setup Wiki Dev Environment
 
-If you do not need to live preview your page locally before commiting, or have worked with vitepress/static sites before, you can skip to [Wiki Layout](#wiki-layout).
+The dev environment lets you preview your pages locally before submitting them. If you don't need the preview, you only need Git or GitHub Desktop and a code editor: [clone the wiki](#clone-the-wiki), then skip to [Wiki Layout](#wiki-layout).
 
 ### Install Tools
 
-You need to have some necessary tools installed on your PC.
-+ [Git/GitHub desktop](https://git-scm.com/downloads)
-+ [Node.JS](https://nodejs.org/en)
+Install these tools on your PC:
++ [Git](https://git-scm.com/downloads) or [GitHub Desktop](https://desktop.github.com/download/)
++ [Node.js](https://nodejs.org/en) 20.19 or later 20.x, or 22.12 and above
 + [pnpm](https://pnpm.io/installation)
 + A code editor, like [Visual Studio Code](https://code.visualstudio.com/)
 
 ### GitHub Codespace
 
-Instead of manually installing above kits, you could also use GitHub Codespace, that comes with everything pre-packed. Each GitHub free account includes a monthly allocation of 120 core-hours, which roughly equals to 60 real-world hours when using a default GitHub image. This should be more than sufficient for wiki editing purposes.
+Instead of installing the tools above, you can use GitHub Codespace, an online dev environment that comes with all of them. Each free GitHub account includes 120 core-hours per month, about 60 hours of use on the default 2-core machine.
 
 ::: details One Click Setup
-Go to the wiki's repository page, and start your codespace.
+Go to the [wiki's repository page](https://github.com/Elin-Modding-Resources/Elin.Docs), and start your codespace.
 ![codespace](./assets/codespace_click.png)
 :::
 
 ### Clone the Wiki
 
-Use GitHub desktop application or Git in your favorite terminal, clone the wiki repository onto your local environment. You can skip this step if you are using a GitHub Codespace.
+Skip this step if you are using a GitHub Codespace. If you don't have write access, GitHub links the codespace to your own fork when you commit; if the terminal asks you to confirm, enter `y`.
+
+If you don't have write access to the wiki repository, open its [GitHub page](https://github.com/Elin-Modding-Resources/Elin.Docs) and click `Fork` to create your own copy first.
+
+Then clone the repository with GitHub Desktop, or with Git in a terminal. If you forked it, replace `Elin-Modding-Resources` in the URL with your GitHub username:
 ```ps
 git clone https://github.com/Elin-Modding-Resources/Elin.Docs.git
 ```
 
 ### Install Dependencies
 
-At the repo's root directory, use `pnpm` to install dependencies:
+In the repository's root directory, install the dependencies with `pnpm`:
 ```ps
 pnpm i
 ```
 
 ### Start Local Site
 
-You have finished setting up the dev environment and are ready to edit, use `pnpm` to start vitepress dev mode:
+Start the local site in dev mode:
 ```ps
 pnpm docs:dev
 ```
 
-You should now see the wiki site served on your localhost. The site content **refreshes each time you make changes to any file and save**(`Ctrl+S`). To stop the local dev site, focus on the terminal and press `Ctrl+C` to terminate the localhost.
+Open the address printed in the terminal to view the site. The page refreshes each time you save (`Ctrl+S`) a file. The sidebar does not: after adding an article, changing its title or date, or editing `meta.json`, restart the local site to see the change there.
+
+To stop the local site, focus on the terminal and press `Ctrl+C`.
 
 ## Wiki Layout
 
@@ -71,84 +77,106 @@ You should now see the wiki site served on your localhost. The site content **re
 + `ja/articles` (Japanese content)
 + `<other files>`
 
-Unless you are making changes to the wiki itself, including changing styles, modifying vue components, site configs, etc, the main folders you should care about are the `articles`, `zh/articles`, and `ja/articles` folders.
+To write articles, you only need the `articles`, `zh/articles`, and `ja/articles` folders. The other folders are for the site itself, such as styles, Vue components, and site configs.
 
 ### Multi-Language Support
 
-The wiki supports multiple languages, utilizing different folders to separate them based on the structure shown above. 
-* The root `articles` folder is dedicated exclusively to default **English** content. 
-* The `zh/articles` folder is for **Simplified Chinese** (简体中文) content.
-* The `ja/articles` folder is for **Japanese** (日本語) content.
+Each language has its own folder:
+* `articles` is for **English**, the default language.
+* `zh/articles` is for **Simplified Chinese** (简体中文).
+* `ja/articles` is for **Japanese** (日本語).
 
-For the site's language switching functionality to work correctly, **every `.md` article and `assets` file must exist across all language folders**, maintaining the exact same file name and directory structure. The only difference being the `zh/` or `ja/` prefix in the path.
+Every `.md` article and every file in `assets` must exist in all three folders, with the same file name and directory structure. Otherwise, readers cannot switch that page to the missing language.
 
-When you create a new article, please ensure you copy all your new files to the corresponding paths in both the `zh` and `ja` folders, even if the translation is not yet complete.
+When you create a new article, copy all your new files to the corresponding paths in the other two folders, even if the translation is not yet complete.
 
 ### Category
 
-Upon opening the `articles` folder, you'll notice folders with names prefixed by a numeric index followed by an underscore (`_`). These folders represent categories which is shown on the left, and the numbers indicate their sorting order.
+Folders directly under `articles` are the categories shown in the sidebar on the left. They are named `number_name`, such as `1_About Wiki`, and the number sets their sorting order. A folder without an underscore (`_`) in its name does not show up in the sidebar.
 
-Articles should be placed within the appropriate category folder. If an existing category doesn't fit your article, feel free to create a new folder. The `uncategorized` folder should only be used temporarily and is not intended for actual storage.
+Place your article in the category that fits it. If none does, create a new folder. By default, the sidebar shows the folder name without the number, so `1_About Wiki` appears as `About Wiki`. To show a translated name, add an entry to `meta.json` in that language's `articles` folder. Use the full folder name as the key and put the name in the `text` field, such as `"1_About Wiki": { "text": "About Wiki" }`.
 
-You can also create sub categories, by creating a sub folder under a category folder and place articles inside, note that sub categories do not use numeric prefix for sorting.
+To create a subcategory, create a folder inside a category folder and place articles in it. Subcategories do not need a number prefix. Their translated names go in the `items` field of the category's entry in `meta.json`.
 
-![category](./assets/category.png)
+For example:
+
+```txt
+articles/
+├─ 1_About Wiki/  (category)
+│  ├─ assets/
+│  ├─ contributing.md
+│  └─ external_guides.md
+├─ 2_Getting Started/  (category)
+│  ├─ Script Mods/  (subcategory)
+│  │  ├─ assets/
+│  │  ├─ script_mod.md
+│  │  └─ ...
+│  ├─ assets/
+│  ├─ basic_mod.md
+│  └─ ...
+├─ 5_Elin API/  (category)
+├─ 10_Source Sheets/  (category)
+├─ ...
+└─ meta.json
+```
 
 ### Article
 
-Each article is a **Markdown** file (`.md`), but you can freely use **HTML** syntax in there too. To write a new article, create a file in the category folder and change its extension to `.md`.
+Each article is a Markdown file (`.md`). To write a new article, create a file with the `.md` extension in the category folder. Put its images in the `assets` folder next to it.
 
 ### Frontmatter
 
-You should always write frontmatter at the beginning, it contains the metadata about the article. Let's take the example of current page:
+Frontmatter is the article's metadata. Write it at the very beginning of the file, as `key: value` pairs surrounded by triple dashes (`---`). This page's frontmatter looks like this:
 ```md
 ---
 title: Contributing Guidelines
 author: DK
-description: Thanks for being a part of the modding community!
-date: 2024/11/26
+description: How to write articles for this wiki and submit them.
+date: 2024/11/26 11:00
 tags: Wiki
 ---
 
-# Welcome to the Wiki!
+# Contributing Guidelines
 ... normal content continues
 ```
 
-As you can see, frontmatter is surrounded by triple dashes (`---`), and they are just simple `key: value` pairs.
+`title` is the name shown in the sidebar, and `description` is the summary shown in the article list on the home page. `date` sets the order of articles within a category, from oldest to newest.
 
-The keys are pretty much self-explanatory, there's one special note about the `tags`: you can assign multiple tags to one article by separating them with forward slash (`/`), like so:
+You can assign multiple `tags` to one article by separating them with a forward slash (`/`):
 ```md
 tags: Hello/Just a Thought/Okay
 ```
 
-And it would look like this:  
+They are displayed like this:  
 <span class="elin-tag mr-1.5" v-for="(tag, index) in ['Hello', 'Just a Thought', 'Okay']" :key="index">{{ tag }}</span>
 
 ### Formatting & Snippets
 
-You can use **Markdown** and **HTML** syntax in the article, common ones including but not limited to:
+Common Markdown and HTML syntax includes:
 ```md
 *italic*
 **bold**
 <u>underline</u>
 ~~strikethrough~~
 [url text](https://google.com)
-![img caption](./image_name.png)
+![img caption](./assets/image_name.png)
 ![img caption](https://image_url)
 ```
 
-To write code snippets, use triple backtick blocks (\`\`\`) with syntax highlighting:
+To write code snippets, use triple backtick blocks (\`\`\`), and add the language name after the opening backticks for syntax highlighting:
 
 <<< ./assets/code_block.md#snippet
 
-There are more useful formattings, you can always check them out later:
+VitePress supports more formatting, such as tip blocks and tables:
 
 <LinkCard t="VitePress Markdown Extension" u="https://vitepress.dev/guide/markdown#markdown-extensions"/>
 
 ## Upload the Article
 
-🥳 Congrats! Now you have finished the write up and are satisfied with the result in your local dev site, you can use Git or GitHub desktop application to push the changes onto upstream. Once committed, the Wiki will automatically build itself and serve the latest content.
+1. If you set up the dev environment, run `pnpm docs:build` to check that the site builds without errors. Links to pages that don't exist also cause an error.
+2. Commit your changes and push them with Git or GitHub Desktop.
+3. If you are working on a fork or your own branch, open a pull request (a request to merge your changes) to the `master` branch of the wiki repository.
 
-Should any problem regarding the wiki occur, please reach me @freshcloth on Elona discord or via GitHub.
+Once your changes are in `master`, the wiki automatically builds itself and serves the latest content.
 
-**Thank you for being a part of the modding community!**
+If you run into any problem with the wiki, reach me @freshcloth on Elona Discord or via GitHub.

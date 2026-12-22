@@ -1,118 +1,115 @@
 ---
 title: Chara 角色
 author: DK
-description: 如何填写角色数据
+description: 如何填写角色数据。
 date: 2026/5/2 03:00
 tags: SourceSheet/Chara
 ---
 
 # 角色表 (Chara)
 
-## 表格解释
+<LinkCard t="SourceChara" u="https://docs.google.com/spreadsheets/d/1CJqsXFF2FLlpPz710oCpNFYF4W_5yoVn/edit?gid=381811303#gid=381811303" />
 
-<LinkCard t="SourceChara" u="https://docs.google.com/spreadsheets/d/1CJqsXFF2FLlpPz710oCpNFYF4W_5yoVn/edit?gid=1953808581#gid=1953808581" />
-
-**制作源表时，必须完整复制官方源表的前三行，并将你的数据从第四行开始录入。**
+**制作源表时，必须完整复制官方源表的前 3 行，并将你的数据从第 4 行开始录入。**
 
 ::: details 关于列、空行和空格子
-**缺少的列会被填成空值**，游戏会在日志（Player.log）里输出 `#source ill-format` 警告并继续加载；列顺序被打乱时会按表头名自动重新映射。尽管如此，还是建议把官方表头整行原样复制，从源头避免这两种情况。
+**把官方表头整行原样复制过来。** 缺少的列会填成空值，游戏会在 Player.log 里输出 `#source ill-format` 警告。列顺序打乱时，游戏按表头名对应。
 
-**`id` 留空的那一行会中止整张表的读取**，它之后的所有行都不会载入，而且没有任何提示。除非你是有意为之，否则不要用空行给数据分组。
+**`id` 留空的行会让整张表到此为止。** 它之后的所有行都不会载入，也没有警告，所以不要用空行给数据分组。
 
-**空格子不等于空值**：游戏会改用第 3 行的默认值。`race` 默认 `norland`、`job` 默认 `none`、`category` 默认 `chara`、`_idRenderData` 默认 `chara`、`LV` 默认 `1`、`chance` 默认 `100`、`tiles` 与 `colorMod` 默认 `0`。
+**空格子使用第 3 行的默认值**：`race` 是 `norland`，`job` 是 `none`，`category` 和 `_idRenderData` 是 `chara`，`LV` 是 `1`，`chance` 是 `100`，`tiles` 和 `colorMod` 是 `0`。
 
-你也可以改第 3 行的默认值，让它作用到其余所有行。
+你可以修改自己表中的第 3 行，为表里的所有行设置默认值。
 :::
+
+## 表格解释
 
 |列|类型|描述|
 |-|-|-|
-|id|文本|条目的唯一标识，用来在角色表中区分各个条目。如果与原版条目或其他模组条目的 ID 相同，最后加载的表会覆盖其他表。不能包含空格，需要时可以用 snake_case 风格，例如 `mymod_chara_yajyuu_senpai`。|
-|_id|整数|图鉴中的排序值，可以填任意数，不必唯一。|
-|name_JP|文本|角色在游戏内显示的日文名。|
-|name|文本|角色在游戏内显示的英文名。其他语言使用 [SourceLocalization.json](./localization)。|
-|aka_JP|文本|角色在游戏内的别名/称号（日文）。|
-|aka|文本|角色在游戏内的别名/称号（英文）。其他语言使用 [SourceLocalization.json](./localization)。|
-|idActor|文本[]|控制角色是否使用 PCC 部件渲染。示例：`pcc,unique,jure` 会从 `pcc/unique/jure` 加载 PCC 部件。|
+|id|文本|角色的唯一 ID。与本体条目或其他模组条目的 ID 相同时，最后加载的表会覆盖其他表。不要包含空格，可以用 snake_case 写法，例如 `mymod_chara_yajyuu_senpai`。|
+|_id|整数|图鉴中的排序值，可以填任意整数，不必唯一。|
+|name_JP|文本|游戏内显示的日文名。|
+|name|文本|游戏内显示的英文名。其他语言使用 [SourceLocalization.json](./localization)。|
+|aka_JP|文本|游戏内的日文别名/称号。|
+|aka|文本|游戏内的英文别名/称号。其他语言使用 [SourceLocalization.json](./localization)。|
+|idActor|文本[]|只有用 [PCC 部件](../15_Texture%20Mods/pcc)绘制的角色才填。`pcc` 随机选取部件。`pcc,unique,jure` 使用 `Actor/PCC/unique` 里的身体 `pcc_body_jure`。|
 |sort|整数|在 SourceChara 中未使用。|
-|size|整数[]|角色占用的图块尺寸，通常留空。例如 `2,2` 让角色占用 2×2 图块，并且不会被推挤。|
-|_idRenderData|文本|控制精灵表引用。`chara`/`chara_L` 等使用 **Texture Replace** 中的纹理和 `tiles` 中的图块 ID（插槽有限，可被覆盖）。`@chara` 使用 **Texture** 中相同 ID 的纹理。模组角色**必须**使用 `@chara`。注意留空**不等于没有渲染数据**：留空会取第 3 行的默认值 `chara`，也就是图集模式。模组角色不写 `@chara` 时贴图不对，就是这个原因。|
-|tiles|整数[]|精灵表的图块 ID，或模组角色的 [skinset](../15_Texture%20Mods/skins)。|
-|tiles_snow|整数[]|在雪地地图上使用的替代图块序列。模组角色改为使用 [贴图变体](../15_Texture%20Mods/variation)。|
-|colorMod|整数|颜色饱和度修正。目前主要与 `100` 配合使用，让灰度精灵继承 `mainElement` 的颜色。`0` 表示不着色。|
+|size|整数[]|角色占用的图块数。通常留空，表示占一格。`2,2` 占用 2×2 图块。填了 `size` 的角色不能被推开，并且只有填了 `recruitItems` 才能招募。|
+|_idRenderData|文本|精灵图的来源。`@chara` 使用 **Texture** 文件夹中 ID 相同的贴图，自带贴图的模组角色**必须**填它。`chara`、`chara_L` 等使用游戏图集中由 `tiles` 指定的图块，这些图块可以通过 **Texture Replace** 替换（插槽有限，其他模组也可能替换同一格）。留空等于 `chara`，所以模组角色不写 `@chara` 时贴图不对。|
+|tiles|整数[]|图集中的图块 ID，或模组角色的 [皮肤集](../15_Texture%20Mods/variation#角色皮肤集)。|
+|tiles_snow|整数[]|在雪地地图上使用的图块 ID。模组角色改用[贴图变体](../15_Texture%20Mods/variation)。|
+|colorMod|整数|颜色饱和度修正。主要填 `100`，让灰度贴图使用 `mainElement` 的颜色。`0` 表示不着色。|
 |components|文本[]|在 SourceChara 中未使用。|
-|defMat|文本|默认尸体材质，从 SourceBlock 内 Material 分表的 alias 列中选择。留空则使用种族的默认材质。|
-|LV|整数|角色的“危险等级”。影响按地图危险度生成时的阈值、奴隶主/驯兽师处的选择成本，以及根据种族/职业特征生成的基础属性。|
-|chance|整数|地图生成几率的修正值（可能也影响销售列表）。默认值为 `100`。|
-|quality|整数|稀有度等级，留空按 `0` 处理。**制作 mod 时只在 `0`、`3`、`4` 之间选。** `0`：普通。`3`：具名怪物（名字两侧带 `《》`；受精蛋可孵化出同类）。`4`：独特角色（名字两侧带 `『』`；受精蛋仅能孵化出鸡；地图重新生成时不会重复生成）。`3` 与 `4` 都无法使用精灵球捕捉，也无法驯服，但都可以通过好感度招募入队。只要填了非 `0` 的值，这个角色就不会出现在招募名单、狩猎任务目标、奴隶商人这类随机名单里，也不会被随机提升为传说 boss。中间的 `1`、`2` 是游戏在生成角色时随机赋予的档位（到了 `2` 就已经不可捕捉、名字也带 `『』`），写进源表只会关掉这份随机性，因此不要填。自定义冒险者无需填写此列。|
-|hostility|文本|对玩家/盟友/旁观者的性情。可填 `Enemy` / `Neutral` / `Friend` / `Ally`。注意敌对写作 `Enemy`，不是 `Hostile`。留空按 `Enemy`（敌对）处理。`Neutral`：除非被攻击否则不会主动攻击。`Friend`：会攻击任何对友方单位敌对的目标；自身被激怒后，也会攻击玩家及其同伴。|
-|biome|文本|把随机生成限制在某一种生态里。填了这一列，角色就只在同名的生态中出现；留空则不限生态。这是是/否过滤，不是几率加权。填生态的名字（如 `Water`、`Sand`、`Plain`），**区分大小写**。|
-|tag|文本[]|同时承担**行为标签**（裸词）与**生成配置**（带参数，见下文）两件事。行为标签的取值是一份固定清单，写法必须完全一致且**区分大小写**，详见 [行为标签](#行为标签)章节及之后的几个章节。|
-|trait|文本[]|角色的特性，对应 `Trait*` C# 类（填写时省略 `Trait` 前缀）。若你的角色是冒险者，请阅读 [创建冒险者](#创建冒险者)章节。**这一列虽然能填多个，但只有第一个生效**，其余的会被静默忽略。|
-|race|文本|从 SourceRace 的种族 ID 列中选择。留空时默认为 `norland`：没填种族的角色是北地之民，而不是「没有种族的角色」。|
-|job|文本|从 SourceJob 的职业 ID 列中选择；默认为 `none`。|
-|tactics|文本|覆盖所分配职业的默认战术。|
-|aiIdle|文本|空闲时的移动方式。留空时每回合有小概率随机走动；`stand` 不再随机走动；`root` 在此之上还不跟随主人、不追赶队长。**必须全小写**。写成 `Stand` 不会生效，角色照常随机走动，也不会有任何报错。|
-|aiParam|整数[]|三个数值：首选与敌人的距离、每回合移动到该距离的概率，以及（很少使用）再次移动的额外概率。|
-|actCombat|文本[]|战斗中可使用的主动能力/魔法，从 SourceElement 条目中选择，用半角逗号分隔。添加 `/N` 可设置固定使用概率。增益效果可添加 `/pt` 使其作用于整个队伍（仅限友方状态）。示例：`ActThrowPotion/30,SpWeakness,SpSpeedDown,SpWisdom/50/pt`。默认概率为 100。|
-|mainElement|文本[]|主要元素亲和力：`Fire`、`Cold`、`Lightning`、`Darkness`、`Mind`、`Nether`、`Nerve`、`Sound`、`Chaos`、`Poison`、`Holy`、`Cut`、`Acid`、`Impact`。**可以用逗号填多个**，游戏会按角色 `LV` 与各元素的 `eleP` 加权随机挑一个。加 `/N` 可指定元素等级（不写为 `10`），例如 `Poison/80`。游戏会给填的值加上 `ele` 前缀（`Fire` → `eleFire`），再到 SourceElement 的 alias 列查找，**写错会在角色生成时抛异常**。|
-|elements|文本|被动效果，如专长、附魔，从 SourceElement 条目中选择，用半角逗号分隔。使用时添加 `/N` 表示等级/数值。`0` 或负值可修改继承自种族的元素。示例：`invisibility/1` 为启用，`invisibility/0` 为禁用继承效果；`antidote/-30` 会让肉带毒，`antidote/30` 可解毒或抵消种族的 `-30`。|
-|equip|文本|覆盖随机的职业装备模板。留空则跟随职业（Job 表的 `equip` 列）；填 `none` 会完全跳过装备生成。真正有效果的取值只有三个，且**区分大小写、均为小写**：`archer`（弓/弩）、`inquisitor` 与 `gunner`（枪）。另外，只要这一列非空，即使种族的 EQ 为空，也会触发装备生成。|
-|loot|文本[]|额外掉落物（Thing/ThingV ID），用逗号分隔，**每一项都必须带 `/N`**，漏写会直接出错。`N` 是**千分制**：小于 1000 时表示掉 1 个的概率（`medal/500` = 50%）；大于等于 1000 必定掉落，`N / 1000` 是保底个数，余数是再多掉一个的千分概率（`medal/3000` = 必定 3 个；`medal/2500` = 2 个，另有 50% 概率第 3 个）。玩家阵营的角色和自建地图里不掉落。|
-|category|文本|大多数条目使用默认的 `chara`。|
+|defMat|文本|角色的材质。尸体不是肉时，尸体也使用这个材质。从 SourceBlock 中 Material 工作表的 alias 列选择。留空使用种族的材质。|
+|LV|整数|角色的“危险等级”。影响角色能在多高的危险度下生成、雇用或购买的价格，以及由种族和职业算出的基础数值。|
+|chance|整数|随机生成的权重，也用于奴隶商人和驯兽师的名单。默认 `100`。填 `0` 则不会出现在这些地方。|
+|quality|整数|稀有度等级，留空按 `0` 处理。**只填 `0`、`3` 或 `4`。** `0`：普通。`3`：具名怪物，名字用 `《》` 括起，受精蛋孵出同类。`4`：独特角色，名字用 `『』` 括起，受精蛋只会孵出鸡，地图重新生成时不会重复生成。`3` 和 `4` 都不能用精灵球捕捉，也不能驯服，但可以靠好感度招募。只要不是 `0`，角色就不会出现在招募名单、狩猎任务目标以及奴隶商人和驯兽师的名单里，也不会以小概率生成为更强的 Legendary 个体。`1` 和 `2` 是游戏在运行中自行赋予的等级。自定义冒险者可以留空。|
+|hostility|文本|对玩家、盟友和旁观者的态度，可填 `Enemy`、`Neutral`、`Friend`、`Ally`。留空按 `Enemy` 处理。填其他值（如 `Hostile`）会在创建角色时抛出异常。`Neutral`：不被攻击就不会主动攻击。`Friend`：攻击任何对友方单位敌对的目标；被激怒后，也会攻击玩家及其同伴。|
+|biome|文本|在本体的生态中没有效果。只有生态没有配置生成清单时游戏才会查看这一列，而本体的生态都配置了清单。请改用[生成过滤标签](#另一类标签-生成过滤)。|
+|tag|文本[]|可以填[行为标签](#行为标签)（不带括号）和[生成配置](#生成配置)（带括号）。标签**区分大小写**。|
+|trait|文本[]|角色的特性，对应 `Trait*` C# 类，填写时省略 `Trait` 前缀。**只有第一个生效**，其余的会被忽略，没有警告。写错名称时使用普通角色的特性，同样没有警告。冒险者请看[创建冒险者](#创建冒险者)。|
+|race|文本|从 SourceRace 的 ID 列中选择。留空或 ID 不存在时使用 `norland`（北地之民）。|
+|job|文本|从 SourceJob 的 ID 列中选择。留空或 ID 不存在时使用 `none`。|
+|tactics|文本|战斗战术，从 Tactics 工作表的 ID 列中选择。留空时使用与角色 ID 同名的战术，没有则使用与职业同名的战术，再没有则使用 `predator`。ID 不存在会抛出异常。|
+|aiIdle|文本|空闲时的移动方式。留空：每回合有小概率随机走动。`stand`：不随机走动。`root`：不随机走动，也不跟随主人和队长。**必须全小写**，其他写法等于留空，没有警告。|
+|aiParam|整数[]|三个数值：与敌人保持的距离、每回合移动到该距离的概率、再移动一次的概率（默认 `100`，很少使用）。前两个不填时使用战术的设置。|
+|actCombat|文本[]|战斗中使用的能力和魔法，从 SourceElement 的 alias 列中选择，用半角逗号分隔。加 `/N` 设置使用概率（默认 `100`）。要让增益作用于整个队伍，在概率后面再加 `/pt`（仅在角色是友方时有效）。示例：`ActThrowPotion/30,SpWeakness,SpSpeedDown,SpWisdom/50/pt`。游戏会去掉不存在的条目，并显示模组错误。|
+|mainElement|文本[]|主元素：`Fire`、`Cold`、`Lightning`、`Darkness`、`Mind`、`Nether`、`Nerve`、`Sound`、`Chaos`、`Poison`、`Holy`、`Cut`、`Acid`、`Impact`、`Magic`、`Ether`、`Void`。加 `/N` 设置元素等级（默认 `10`），例如 `Poison/80`。可以用半角逗号填多个，游戏随机选一个，选中较强的元素时会提高角色的等级。**元素名写错会在创建角色时抛出异常。**|
+|elements|文本|专长、附魔等被动效果，从 SourceElement 的 alias 列中选择，用半角逗号分隔。加 `/N` 设置等级或数值（默认 `1`）。数值会与种族和职业的数值**相加**，所以要用负数抵消继承来的效果，填 `0` 没有作用。示例：`invisibility/1` 让角色透明化；`antidote/-30` 让角色的肉带毒；`antidote/30` 让肉可以解毒，或抵消种族的 `-30`。写错的条目没有效果，Player.log 里会出现 `#element not found`。|
+|equip|文本|替换职业的装备模板（Job 表的 `equip` 列）。留空使用职业的模板。`none` 不生成任何装备。`archer` 添加弓或弩，`inquisitor` 和 `gunner` 添加枪。其他值（如 `warrior`）不添加远程武器。**区分大小写**。填了这一列的角色，即使种族的 `EQ` 列为空也会生成装备。|
+|loot|文本[]|额外掉落物（Thing 或 ThingV 的 ID），用半角逗号分隔。**每一项都要带 `/N`**，漏写会在角色死亡时报错。`N` 是千分比。小于 1000 时是掉落 1 个的概率，`medal/500` 即 50%。1000 及以上时必定掉落 `N / 1000` 个，余数是再多掉 1 个的概率：`medal/3000` 必定掉 3 个，`medal/2500` 掉 2 个，另有 50% 的概率掉第 3 个。玩家阵营的角色不掉落，在用户地图里也不掉落。|
+|category|文本|留空，使用默认的 `chara`。|
 |filter|文本[]|在 SourceChara 中未使用。|
-|gachaFilter|文本[]|决定这个角色能不能被扭蛋抽到。**这一列只认两个值：`resident` 与 `livestock`**，可以同时填。扭蛋自身的类别（居民 / 家畜 / 独特）是另一回事：抽居民时要求含 `resident`，抽家畜时要求含 `livestock`，而抽独特时要求含 `resident` **且** `quality` 为 `4`。过滤值里没有 `Unique` 或 `default`。|
-|tone|文本|**游戏读取这一列后再没有用到它**，填了不会有任何效果。真正生效的语气是 `bio` 的第 5 段。|
-|actIdle|文本[]|非战斗时的行为。**可以用逗号填多个，游戏每次随机取一个**。`readBook`、`buffMage` / `buffThief` / `buffGuildWatch` / `buffHealer`、`torture_snail` / `janitor` / `cast`、`bartender`、`baker`、`butcher`、`banker`、`fisher`。|
-|lightData|文本|发光的颜色。对角色同样生效，本体就用了 `wisp`、`wisp_bright`、`fireplace`。|
-|idExtra|文本|额外的渲染数据。对角色同样生效（本体：`deep_jellyfish`）。|
-|bio|文本|用斜杠分隔的值（无空格）：`gender`（`m`/`f`/`n`）、`age`、`height`、`weight`、来自 `chara_tone.xlsx` 的 `tone`、来自 `chara_talk.xlsx` 的 `talk`。示例：`f/51044/152/46/friendly\|私\|あなた`。可选的段**只能从尾部省略**，详见 [bio 列](#bio-列)。|
-|faith|文本|固定的宗教。设置后游戏内无法更改。|
-|works|文本[]|从 SourceHobby 的 alias 列中选择。|
-|hobbies|文本[]|从 SourceHobby 的 alias 列中选择。|
-|idText|文本|对应 `CharaText` 表中的条目，即角色头顶的情景气泡台词，详见 [情景气泡](#情景气泡) 章节。|
-|moveAnime|文本|移动动画类型。`hop` 或留空。|
+|gachaFilter|文本[]|让扭蛋可以抽到这个角色。只能填 `resident` 和 `livestock`，可以同时填。居民扭蛋要求有 `resident`，家畜扭蛋要求有 `livestock`，独特扭蛋要求有 `resident` 并且 `quality` 为 `4`。|
+|tone|文本|没有效果。语气填在 `bio` 的第 5 段。|
+|actIdle|文本[]|非战斗时的行为。用半角逗号填多个时，游戏每次随机选一个。可选值：`readBook`、`buffMage`、`buffThief`、`buffGuildWatch`、`buffHealer`、`torture_snail`、`janitor`、`cast`、`bartender`、`baker`、`butcher`、`banker`、`fisher`。|
+|lightData|文本|角色发光的颜色。本体的角色使用了 `wisp`、`wisp_bright`、`fireplace`。|
+|idExtra|文本|额外的渲染数据。本体有角色使用了 `deep_jellyfish`。|
+|bio|文本|用斜杠分隔的值，不含空格：`gender`（`m`/`f`/`n`）、`age`、`height`、`weight`、来自 `chara_tone.xlsx` 的 `tone`、来自 `chara_talk.xlsx` 的 `talk`。示例：`f/51044/152/46/friendly\|私\|あなた`。详见 [bio 列](#bio-列)。|
+|faith|文本|信仰的 ID。固定了信仰的角色在游戏内无法改信。留空则随机。ID 不存在会在创建角色时抛出异常。|
+|works|文本[]|从 SourceHobby 的 alias 列中选择。留空则随机一个。alias 不存在的条目会被跳过，并显示模组错误。|
+|hobbies|文本[]|与 `works` 相同。|
+|idText|文本|`CharaText` 表中的行 ID。留空使用与角色 ID 相同的行。详见[情景气泡](#情景气泡)。|
+|moveAnime|文本|移动动画。填 `hop` 或留空。|
 |factory|文本[]|在 SourceChara 中未使用。|
-|components|文本[]|在 SourceChara 中未使用；这是重复列。表里出现同名列时，**靠后的那个才生效**。|
-|recruitItems|文本[]|特殊招募对话物品，目前仅 mani 使用。|
-|detail_JP|文本|在 SourceChara 中未使用；可用于备注。|
-|detail|文本|在 SourceChara 中未使用；可用于备注。|
+|components|文本[]|重复的列，在 SourceChara 中未使用。表里有同名列时，使用**靠后的那一列**。|
+|recruitItems|文本[]|特性不允许邀请的角色（如 `UniqueCharaNoJoin`），玩家交出这里的物品才能招募。写作 `物品ID/数量`，只有第一项有效。|
+|detail_JP|文本|在 SourceChara 中未使用，可用于备注。|
+|detail|文本|在 SourceChara 中未使用，可用于备注。|
 
 ## bio 列
 
 ```
-性别 / 年龄 / 身高 / 体重 / 语气 / 话题
+gender/age/height/weight/tone/talk
 ```
 
-没有哪一段是硬性必填的，但可选的段**只能从尾部省略**，`f////friendly` 这种写法不行。
+六段依次是性别、年龄、身高、体重、语气、话题。**只能从末尾开始省略。** 中间的年龄、身高或体重留空（如 `f////friendly`）会在创建角色时抛出异常。
 
-性别（`m` / `f` / `n`）需要单独说一句，因为「留空」有两种完全不同的含义：
+性别留空的结果取决于这一列的其余部分：
 
-- **整列留空**：包括性别在内的所有内容都随机生成，这是完全正常的写法。
-- **只把第一段留空**（比如 `/17/152/46`）**不会**随机。只要这一列非空，游戏就一定会读第一段；既不是 `n` 也不是 `f` 的值会进入兜底分支，得到**男性**。留空或写成 `M` 这种大小写错误，都会静默生成一个男性角色。
+- **整列留空**：包括性别在内，全部随机。
+- **只有第一段留空**（如 `/17/152/46`）：角色是**男性**。除 `f` 和 `n` 之外的值都得到男性，写错大小写的 `F` 也一样。
 
-另外两件从表上看不出来的事：
+年龄填岁数，游戏据此算出出生年。身高和体重以厘米和千克显示。
 
-- **年龄填的是岁数，不是年份。** 游戏拿它反推出生年（出生年 = 当前年 − 年龄）。身高、体重没有明确单位，游戏原样显示这两个数。
-- **填了年龄会关掉随机立绘**，除非角色带 `randomPortrait` 标签。填了年龄还会让游戏去找 `Data/PCC/<id>.txt`，不过那个可以不管。
+人类角色默认使用随机肖像。**填了年龄就不再随机**，除非角色带有 `randomPortrait` 标签。
 
-语气那一段自己还能再用 `|` 分成三节：
+语气一段可以用 `|` 再分成三节：
 
 ```
-语气id|第一人称|第二人称
+toneId|第一人称|第二人称
 ```
 
-`语气id` 取自 `chara_tone.xlsx`，留空按 `default` 处理。后两节用来替换台词里的第一人称和第二人称，但这个替换**只在日文下生效**，其他语言下填了完全没有效果。
+`toneId` 是 `chara_tone.xlsx` 中的 ID，留空使用 `default`。后两节替换台词里的第一人称和第二人称，**只在游戏语言为日文时生效**。
 
-这一列和下文的 `addBio(ID)` / `bio_ID.json` 是两回事：这里是**生成**角色时用的参数，那边是角色资料页里显示的传记文本。
+要修改角色资料里显示的传记，请使用 `addBio(ID)`，详见[自定义传记](#自定义传记)。
 
 ## 行为标签
 
-`tag` 列里不带括号的裸词就是行为标签。可用的标签是下面这份固定清单，写法必须完全一致，
-**区分大小写**。差一个字母就等于这个标签不存在，也不会有任何报错。
+`tag` 列里不带括号的标签是行为标签。游戏能识别下面这些标签。写错的标签没有效果，也不会报错。
 
 ::: warning 这份清单与物品共用
-清单由物品与角色共用，所以其中有不少取值（`seed`、`gift`、`currency`、`dish_bonus` 等）
-只对物品有意义，写在角色上不会有任何效果。
+`seed`、`gift`、`currency`、`dish_bonus` 等标签只对物品有效，写在角色上没有作用。
 :::
 
 ```
@@ -123,118 +120,135 @@ randomSkin, noPortrait, randomPortrait, rareResource, tourism, staticSkin,
 godArtifact, noWish, dish_bonus, dish_fail, random_color, noRandomEnc, noMix,
 bigFish, noSkinRecipe, animal, human, undead, machine, horror, fish, fairy, god,
 dragon, plant, antiSpider, shield, humanSpeak, throwBall, alwaysDropCorpse,
-allowDevour, noRide, ride, allowIngredient
+allowDevour, noRide, ride, allowIngredient, nurse, notMeAgain, fixedMat
 ```
 
-其中几个对角色的效果是明确的：
+下面这些标签对角色有如下效果。`mini`、`maxi`、`water` 不在上面的清单里，但用法相同。
 
 |标签|效果|
 |-|-|
-|`mini`|身高变成十分之一。|
-|`humanSpeak`|对话时不使用括号，详见下一节。|
-|`randomPortrait`|即使填了 `bio` 的年龄，仍然随机分配立绘（填了年龄默认会关掉随机立绘）。|
-|`water`|**水生行为**：待机时会主动游向深水，随机走动时也不会从深水走上岸。它同时也是下面那种生成过滤标签。|
+|`mini`|随机生成的身高除以 10。|
+|`maxi`|随机生成的身高乘以 10。|
+|`humanSpeak`|对话时不使用括号，详见[使用人类对话](#使用人类对话)。|
+|`randomPortrait`|即使 `bio` 填了年龄，仍使用随机肖像。|
+|`noPortrait`|不使用随机肖像。|
+|`water`|空闲时会前往深水，随机走动时不会从深水走上岸。它也是下文的生成过滤标签。|
 
 ### 另一类标签：生成过滤
 
-上表里的标签由游戏代码直接读取。还有一类标签**不会出现在代码里**，而是由生成清单
-（SpawnList）按名字筛选，链路是「生态 → 生成清单 → 标签」：
+随机生成时，游戏从生成清单（SpawnList 工作表）里抽取角色，清单再按标签筛选角色。例如：
 
 ```
 Snow（雪地生态）  →  生成清单 c_snow  →  要求标签 snow、排除标签 neutral
 ```
 
-筛选时**同时查看角色自己的 `tag` 与它所属种族的 `tag`**，任一命中即可。常见的有：
+标签写在**角色或它的种族**上都算数。常见的有：
 
 |标签|作用|
 |-|-|
-|`snow`|进入雪地生态的生成池；同时被荒野与地下城的清单排除。|
-|`sand`|进入沙地生态的生成池。|
-|`water`|进入水域生态的生成池。|
-|`randomFish`|进入钓鱼的产出池。|
-|`neutral`|进入中立角色的生成池（访客、城镇居民等）。这是本体用得最多的标签。|
-|`pawn`|进入随从的生成池。|
+|`snow`|进入雪地生态的生成池。不进入荒野和地下城的生成池。|
+|`sand`|进入沙地和水域生态的生成池。|
+|`water`|进入水域生态和水下区域的生成池。不进入荒野和地下城的生成池。|
+|`randomFish`|进入水下区域的鱼类生成池。|
+|`neutral`|进入中立角色的生成池（访客、城镇居民、招募名单）。不进入荒野、地下城和雪地的生成池。|
+|`pawn`|进入“召唤棋子”魔法的召唤池。|
 
-留空则不进入任何按标签筛选的清单。这一族标签由数据定义，所以 mod 可以自带生成清单并
-自造标签名，上表只列出了本体在用的那些。
+不带这些标签的角色仍有可能在荒野和地下城生成，因为那里的清单只排除标签。要让角色不参与任何随机生成，把 `chance` 填为 `0`。
+
+模组可以添加自己的生成清单，并使用自定的标签名。
 
 ## 使用人类对话
 
-除了在种族（Race）表中添加 `human` 或 `humanSpeak` 标签，你也可以在角色（Chara）表中添加 `humanSpeak` 标签，让角色对话时不使用括号。
+要让角色对话时不使用括号，在 Chara 表中添加 `humanSpeak` 标签，或在 Race 表中添加 `human` 或 `humanSpeak` 标签。
 
 ## 生成配置
 
-生成配置写在 `tag` 列里。
+`tag` 列还可以填带括号的生成配置。括号用半角 `()`，标签之间用半角逗号 `,` 分隔。用了全角括号的标签会被忽略，没有警告。
 
-::: warning CWL旧格式
-CWL 格式已从 Wiki 中移除。旧格式仍然兼容，但推荐使用本文的新格式。
+::: warning CWL 模组的旧格式
+为 Custom Whatever Loader（CWL）制作的模组用下划线书写这些标签，例如 `addZone_derphy`。游戏仍能读取旧格式，但新模组请使用下面的格式。
 :::
 
-可用的 tag 操作：
-+ `addZone(zoneId@level)`
-+ `addEq(ItemId#Rarity)` / `addEquipment(ItemId#Rarity)`
-+ `addThing(ItemId#Count)`
-+ `addFlag(FlagName)` / `addInt(FlagName=1)`
-+ `addFlagValue(FlagName=some_value)` / `addStr(FlagName=some_value)`
-+ `addBio(BioFileId)` / `addBiography(BioFileId)`
-+ `addStock(StockFileId)`
-+ `addDrama(DramaFileId)`
++ `addZone(zoneId@level)`：把角色生成到区域。
++ `addEq(ItemId#Rarity)` / `addEquipment(ItemId#Rarity)`：添加初始装备。
++ `addThing(ItemId#Count)`：添加初始物品。
++ `addFlag(FlagName)` / `addInt(FlagName=1)`：在角色上设置一个数字，默认为 `1`。脚本用 `chara.GetInt("FlagName")` 读取。
++ `addFlagValue(FlagName=some_value)` / `addStr(FlagName=some_value)`：在角色上设置一段文本。脚本用 `chara.GetStr("FlagName")` 读取。
++ `addBio(BioFileId)` / `addBiography(BioFileId)`：设置[传记](#自定义传记)。
++ `addStock(StockFileId)`：设置[商人库存](#自定义商人库存)。
++ `addDrama(DramaFileId)`：设置[剧情](./drama)文件。没有这个标签时，使用与角色 ID 同名的剧情文件。
 
-详细说明见下文。
+除 `addZone` 和 `addBio` 外，这些标签都在创建角色时生效。存档里已有的角色不会随标签的修改而变化。
 
 ### 自动生成到区域
 
-要把角色生成到某个区域，在角色源表的 `tag` 列添加 `addZone(*)`，把 `*`（星号）换成区域 **id**；保留星号则生成到随机区域。也可以用 `@n` 指定区域层级。
+要把角色生成到某个区域，添加标签 `addZone(zoneId)`。区域 ID 见 [SourceGame/Zone](https://docs.google.com/spreadsheets/d/16-LkHtVqjuN9U0rripjBn-nYwyqqSGg_/edit?gid=1819250752#gid=1819250752) 的 **id** 列。用 `@n` 指定区域层级，用 `addZone(*)` 生成到随机城镇。
 
-例如，要在起始原野中生成角色，使用 `addZone(startSite)`；要在特尔斐地下一层生成角色，使用 `addZone(derphy@-1)`。区域 ID 见 [SourceGame/Zone](https://docs.google.com/spreadsheets/d/16-LkHtVqjuN9U0rripjBn-nYwyqqSGg_/edit?gid=1819250752#gid=1819250752) 的 **id** 列。
+例如，`addZone(startSite)` 把角色生成到原野，`addZone(derphy@-1)` 生成到特尔斐的地下一层。
 
 ![img](./assets/spawn_chara.png)
 
-每个 `addZone` 标签都会在对应区域生成一个角色。例如，`addZone(lumiest),addZone(little_garden),addZone(specwing),addZone(*)` 会在指定的三个区域和一个随机区域各生成一个（同时存在）。
+每个 `addZone` 标签生成一个角色。例如，`addZone(lumiest),addZone(little_garden),addZone(specwing),addZone(*)` 会在指定的三个区域和一个随机城镇各生成一个。冒险者例外，只在第一个有效的区域生成一次。
 
-`tag` 列的写法：
-+ 括号和逗号都用英文半角 `,`  
-+ 英文逗号 `,` 用来分隔 tag。
-+ 不要连续写两个逗号（如 `,,`），这会插入空值，导致 bug。
+每次读取存档时，游戏都会补上缺少的角色，所以对已有的存档也有效。区域 ID 写错时，游戏会显示模组错误。
 
 ### 添加初始装备/物品
 
-你还可以为角色定义生成时自带的起始装备和物品。
+你可以指定角色生成时自带的装备和物品。只要写了 `addEq` 或 `addThing`，角色初始就只有你列出的装备和物品，原本随机生成的会被移除。
 
-要为角色分配特定装备，使用标签 `addEq(ItemID#Rarity)` 或 `addEquipment(ItemID#Rarity)`，把 `ItemID` 换成物品 ID，`Rarity` 取以下之一：随机（Random）、粗制品（Crude）、凡品（Normal）、优质品（Superior）、奇迹（Legendary）、神器（Mythical）、特殊物品（Artifact）。省略 `#Rarity` 时默认为 `#Random`。`Random` 本身不是一档稀有度，表示交给游戏按常规的装备生成规则随机决定。
+装备使用标签 `addEq(ItemID#Rarity)` 或 `addEquipment(ItemID#Rarity)`，`Rarity` 取以下之一：
 
-例如，要将奇迹的 `BS_Flydragonsword` 和随机的 `axe_machine` 设置为角色的主要武器：
+|Rarity|游戏内名称|
+|-|-|
+|`Random`|按游戏常规的装备生成规则随机。省略 `#Rarity` 时使用它。|
+|`Crude`|粗制品|
+|`Normal`|凡品|
+|`Superior`|优质品|
+|`Legendary`|奇迹|
+|`Mythical`|神器|
+|`Artifact`|特殊物品|
+
+Thing 表中 `quality` 不为 `0` 的物品保持表中的稀有度。
+
+装备会放进对应部位的空槽位。角色没有这样的槽位时，装备不会添加，也不会报错。弓、枪等远程武器没有对应槽位，请用 `addThing` 添加。
+
+例如，把奇迹的 `BS_Flydragonsword` 和随机的 `axe_machine` 作为角色的主要武器：
 ```
 addEq(BS_Flydragonsword#Legendary),addEq(axe_machine)
 ```
 
-要为角色添加起始物品，使用标签 `addThing(ItemID#Count)`。省略 `#Count` 时默认生成 `1` 件。
+物品使用标签 `addThing(ItemID#Count)`。省略 `#Count` 时为 `1` 件。
 
-例如，要为角色添加 `padoru_gift` x10 和 `援军卷轴` x5：
+例如，为角色添加 `padoru_gift` x10 和 `援军卷轴` x5：
 ```
 addThing(padoru_gift#10),addThing(1174#5)
 ```
 
 ### 创建冒险者
 
-::: warning CWL旧格式
-CWL 旧格式使用 `AdventurerBacker`，仍然兼容，但推荐使用本文的新格式。
+要让角色成为冒险者，并出现在冒险者排行中：
+
+1. `trait` 列填写 `AdventurerCustom`。
+2. 添加一个 `addZone` 标签，作为冒险者的居住地。没有这个标签，冒险者不会出现。
+
+冒险者会在城镇之间移动。要让他留在居住地，添加标签 `addFlag(StayHomeZone)`。
+
+::: warning CWL 模组的旧格式
+CWL 模组使用的特性是 `AdventurerBacker`，现在仍然有效。新模组请使用 `AdventurerCustom`。
 :::
-
-如果角色的 trait 列填写 **`AdventurerCustom`**，该角色会登记为冒险者，并出现在冒险者排行榜中。
-
-不想让冒险者角色随机移动时，使用标签 `addFlag(StayHomeZone)`。
 
 ## 自定义商人库存
 
-用 `addStock` 标签配合库存文件，可以给商人定义自定义库存。
+标签 `addStock` 让角色开设商店，出售你指定的商品。角色不需要商人特性。如果角色带有 `Merchant` 这类普通商人特性，你的库存会取代随机商品。
 
-库存文件是一个简单的 JSON 文件，放在 `LangMod/**/Data/` 文件夹中，文件名为 `stock_ID.json`，其中 ID 是库存文件或角色的唯一标识，例如 `stock_my_cnpc.json` 或 `stock_unique_armor.json`。
+库存写在名为 `stock_ID.json` 的 JSON 文件里，放在 `LangMod/**/Data/` 文件夹中，例如 `stock_my_cnpc_id.json` 或 `stock_unique_armor.json`。
 
-`addStock` 不带 ID 时默认使用角色 ID。也可以写多个标签来指定或组合多个库存文件，例如：
+`addStock` 不带 ID 时使用角色 ID。找不到文件时，标签不起作用，也不会报错。要组合多个库存文件，就写多个标签：
 `addStock,addStock(unique_items),addStock(unique_armor)`。
 
 ### 库存结构
+
+库存 JSON 文件的结构如下：
 
 ```json
 {
@@ -245,7 +259,7 @@ CWL 旧格式使用 `AdventurerBacker`，仍然兼容，但推荐使用本文的
       "Num": 1,
       "Restock": true,
       "Type": "Item",
-      "Rarity": "Random",
+      "Rarity": "Normal",
       "IdentifyLevel": "Identified"
     },
     {
@@ -263,7 +277,7 @@ CWL 旧格式使用 `AdventurerBacker`，仍然兼容，但推荐使用本文的
       "Num": 1,
       "Restock": false,
       "Type": "Recipe",
-      "Rarity": "Random",
+      "Rarity": "Normal",
       "IdentifyLevel": "Identified"
     },
     {
@@ -275,32 +289,30 @@ CWL 旧格式使用 `AdventurerBacker`，仍然兼容，但推荐使用本文的
 }
 ```
 
-::: tip 字段名的大小写不重要
-游戏读取时不区分字段名的大小写，所以 `Items` 与 `items`、`Id` 与 `id` 都能读。
-本文统一按首字母大写书写，现有 mod 里两种风格都有，沿用哪种都可以。
-:::
+字段名不区分大小写。省略的字段使用默认值。
 
-* `Items` 是库存物品数组。
+* `Items` 是库存物品的列表。
 * `Id`  
   物品（Thing）的 ID，**必填**。  
-  某些库存类型下，这里可以填元素别名、数字 ID 或名称。
+  部分类型在这里填元素别名、数字 ID 或名称，见下文的类型表。
 * `Material`  
-  物品的材质。留空则使用 Thing 数据中定义的默认材质。  
+  材质的 alias。留空使用物品的默认材质。只对 `Item` 和 `Block` 类型有效。  
   默认值：`""`
 * `Num`  
-  物品数量。  
+  物品数量。部分类型有其他含义，见下文的类型表。`Cassette`、`Letter`、`Map`、`Plan`、`Recipe`、`RedBook`、`Usuihon` 会忽略它，固定为 1 件。  
   默认值：`1`
 * `Lv`  
-  物品等级。留 `-1` 则跟随商店等级，填其他值则覆盖它。  
+  物品等级。`-1` 表示跟随商店等级。  
   默认值：`-1`
 * `Restock`  
-  物品是否补货。  
-  设为 `false` 表示限量，只能购买一次。  
+  物品是否补货。`false` 表示限量，只能购买一次。  
   默认值：`true`
 * `Type`  
-  详见下文的 Type 说明表。
+  见下文的类型表。  
+  默认值：`Item`
 * `Rarity`  
-  可选值：`Random`、`Crude`、`Normal`、`Superior`、`Legendary`、`Mythical`、`Artifact`  
+  会替换 Thing 表中的稀有度，所以独特物品要写 `Artifact`。  
+  可选值：`Crude`、`Normal`、`Superior`、`Legendary`、`Mythical`、`Artifact`。也可以填 `Random`，但物品的稀有度会比粗制品更低。  
   默认值：`Normal`
 * `IdentifyLevel`  
   物品的初始鉴定状态。  
@@ -311,53 +323,54 @@ CWL 旧格式使用 `AdventurerBacker`，仍然兼容，但推荐使用本文的
   可选值：`Doomed`、`Cursed`、`Normal`、`Blessed`  
   默认值：`Normal`
 * `PriceCalc`  
-  覆盖物品价格的算术表达式。  
-  参数：`base`（基础价格）、`lv`（物品等级）、`rarity`（物品稀有度）  
+  替换物品价格的算术表达式。  
+  参数：`base`（游戏原本计算出的价格）、`lv`（物品等级）、`rarity`（物品稀有度：Crude `-100`、Normal `0`、Superior `100`、Legendary `200`、Mythical `300`、Artifact `400`）  
   示例：`"base * 0.2 + lv * 5"`
-* 省略的字段使用默认值。
+
+如果你没有使用代码编辑器，可以用 [JSONLint](https://jsonlint.com/) 检查 JSON 格式。
 
 > [!Note]
-> `NoCopy`、`NoRandomSocket`、`Sockets`、`MapStr`、`MapInt` 属于已注册的 Thing 内容（Thing 表 `tag` 列）的属性，不会应用到商店库存生成的物品上。
+> `NoCopy`、`NoRandomSocket`、`Sockets`、`MapStr`、`MapInt` 写在库存文件里没有效果，请在 Thing 表的 `tag` 列里设置。
 
 ### 库存物品类型
 
 |Type|说明|
 |-|-|
-|Item|标准物品。支持材质、等级和堆叠数量。|
-|Block|可放置的方块物品，由方块别名和材质生成。|
-|Cassette|音乐磁带。`Id` 为 BGM 数字 ID。**填了不存在的 ID 不会报错，会静默换成一首随机 BGM。**|
-|Currency|货币物品。`Id` 可以是 `money`、`money2`、`plat`、`medal`、`casino_coin`、`ecopo`。`Num` 表示金额。|
-|Category|从类别生成。`Id` 是类别名称。|
-|Filter|从过滤器生成。`Id` 是过滤器名称。|
-|Tag|从标签生成。`Id` 是标签名称。|
-|Letter|信件物品。`Id` 为信件 ID，txt 文本放在 `LangMod/XX/Text/Scroll` 中。|
-|Map|地图物品。`Id` 为地图 ID。|
-|Perfume|香水。`Id` 为元素别名或 ID。|
-|Plan|计划书。`Id` 为元素别名或 ID。|
-|Potion|药水物品。`Id` 为元素别名或 ID。|
-|Recipe|用于合成的配方物品。|
-|RedBook|红皮书物品。`Id` 为书籍 ID，txt 文本放在 `LangMod/XX/Text/Book` 中。|
-|Rod|魔杖物品。`Id` 为元素别名或 ID。`Num` 定义充能次数。|
-|Rune|符文物品。`Id` 为元素别名或 ID。|
-|RuneFree|免费符文物品。`Id` 为元素别名或 ID。|
-|Scroll|卷轴物品。`Id` 为元素别名或 ID。|
-|Skill|技能书。`Id` 为元素别名或 ID。|
-|Spell|法术书。`Id` 为元素别名或 ID。|
-|Usuihon|特殊物品。`Id` 为宗教 ID。|
-
-如果你没有使用代码编辑器，可以使用 [JSONLint](https://jsonlint.com/) 来验证你的 JSON 格式。
+|Item|物品。`Id` 是 Thing 的 ID。|
+|Block|方块。`Id` 是方块的 alias。|
+|Cassette|盒式磁带。`Id` 是 BGM 的数字 ID。ID 不存在时会变成一首随机 BGM，不会报错。|
+|Currency|货币。`Id` 可以是 `money`、`money2`、`plat`、`medal`、`casino_coin`、`ecopo`。`Num` 是金额。|
+|Category|某个类别中的随机物品。`Id` 是类别的 ID。|
+|Filter|某个生成清单中的随机物品。`Id` 是 SpawnList 工作表中的 ID。|
+|Tag|带有某个标签的随机物品。`Id` 是标签名。|
+|Letter|信件。`Id` 是 `LangMod/XX/Text/Scroll` 中的 txt 文件名。|
+|Map|地图。不使用 `Id`。|
+|Perfume|香水。`Id` 是元素别名或 ID。|
+|Plan|计划书。`Id` 是元素别名或 ID。|
+|Potion|药水。`Id` 是元素别名或 ID。|
+|Recipe|制作配方。`Id` 是配方的 ID。|
+|RedBook|书。`Id` 是 `LangMod/XX/Text/Book` 中的 txt 文件名。|
+|Rod|魔法杖。`Id` 是元素别名或 ID。`Num` 是充能次数。|
+|Rune|卢恩。`Id` 是元素别名或 ID。`Num` 是附魔数值。|
+|RuneFree|无法卢恩。`Id` 和 `Num` 的用法与 `Rune` 相同。|
+|Scroll|卷轴。`Id` 是元素别名或 ID。|
+|Skill|技能书。`Id` 是元素别名或 ID。|
+|Spell|魔法书。`Id` 是元素别名或 ID。`Num` 是充能次数。|
+|Usuihon|同人志。`Id` 是信仰的 ID。|
 
 ## 对话 & 气泡
 
 ### 情景气泡
 
-某些情况下，角色会说出特定台词，以气泡形式显示在头顶。
+情景气泡是角色在特定情况下说的短台词，以气泡形式显示在头顶。
 
 ![](./assets/bark.png)
 
-这些台词写在 **CharaText** 表中，角色在 **idText** 列填入对应的 ID 即可关联。
+台词写在 CharaText 表中，再把该行的 ID 填入 Chara 表的 `idText` 列。
 
 ![](./assets/charatext.png)
+
+一格里可以写多行台词，用换行分隔，游戏随机选一行。每行以 `"`、`“`、`「`、`*` 或 `(` 开头，例如 `"喵！"` 或 `*呼噜呼噜*`。不以这些符号开头的台词只出现在消息日志里，不显示气泡（`dead` 列除外）。
 
 |列|情景|
 |-|-|
@@ -367,80 +380,78 @@ CWL 旧格式使用 `AdventurerBacker`，仍然兼容，但推荐使用本文的
 |dead|死亡时|
 |kill|击杀单位时|
 
+上面的列填写英文台词。日文台词填在带 `_JP` 后缀的列，例如 `calm_JP`，留空时使用英文台词。其他语言使用 [SourceLocalization.json](./localization)。
+
 ### 来聊天吧
 
-要给角色添加 **来聊天吧** 的对话，在 `LangMod/**/Dialog/` 文件夹中准备一个 `dialog.xlsx` 表格。
+**来聊天吧** 选项的台词写在 `dialog.xlsx` 文件里，放在 `LangMod/**/Dialog/` 文件夹中。
 
-格式与游戏的对话表 **Elin/Package/_Elona/Lang/_Dialog/dialog.xlsx** 相同，但只需要 `unique` 表和你的角色 ID 所在的那一行。
+1. 新建名为 `unique` 的工作表，从游戏的对话文件 `<游戏安装目录>/Package/_Elona/Lang/_Dialog/dialog.xlsx` 的 `unique` 工作表中复制前 4 行。
+2. 从第 5 行开始，在 `id` 列填角色 ID，在文本列填台词，用换行分隔多句。`text_JP` 是日文，`text_EN` 是英文，`text` 用于其他语言。
+
+::: warning
+数据从第 5 行开始，与源表的第 4 行不同。
+:::
+
+`quality` 为 `4` 的角色必须在这张表里有对应的行，才会出现 **来聊天吧** 选项。角色还必须对话时不使用括号，详见[使用人类对话](#使用人类对话)。
 
 ![](./assets/unique.png)
 
-这里的 ID 就是角色 ID。
-
-::: warning 格式
-dialog.xlsx 的文本数据从第 5 行开始，而不是源表的第 4 行。
-:::
-
 ## 剧情
 
-剧情是由多选项对话和附加动作组成的交互系统。
-
-剧情的说明在单独的章节中。
+剧情是带有选项和附加动作的对话，说明在单独的页面里：
 
 <LinkCard t="剧情系统" u="/10_Source Sheets/drama.md" />
 
 ## 自定义传记
 
-想给角色增添更多风味，可以用标签 `addBio(ID)` 指定自定义传记。传记文件是 JSON 文件，放在 `LangMod/**/Data/` 文件夹中，文件名为 `bio_ID.json`，ID 是传记文件的唯一 ID，例如 `addBio(MyChara)` 对应 `bio_MyChara.json`。
+要给角色写自定义传记，使用标签 `addBio(ID)`，并在 `LangMod/**/Data/` 文件夹中放一个名为 `bio_ID.json` 的 JSON 文件。例如，`addBio(my_chara)` 读取 `bio_my_chara.json`。多个角色可以使用同一个文件。找不到文件时，标签不起作用，也不会报错。
 
 ```json
 {
-    "Birthday": 11,
-    "Birthmonth": 4,
-    "Birthyear": 514,
-    "Birthplace": "地球",
-    "Birthlocation": "咩咩村",
+    "BirthDay": 11,
+    "BirthMonth": 4,
+    "BirthYear": 514,
+    "BirthPlace": "地球",
+    "BirthLocation": "咩咩村",
     "Mom": "最棒的母亲",
     "Dad": "最棒的爹地",
     "Background": "背景故事",
     "FavFood": "mushroom_rare",
-    "FavCategory": "mushroom",
+    "FavCategory": "food",
     "LikeThing": "stethoscope",
     "LikeHobby": "martial"
 }
 ```
 
-+ `FavFood`: Thing表/ThingV表/Food表中的id。
-+ `FavCategory`: Category表中的id。
-+ `LikeThing`: 喜欢的物品id。
-+ `LikeHobby`: Element表中的alias。
++ `BirthPlace` 和 `BirthLocation`：合起来显示为“`BirthPlace` 的 `BirthLocation`”。
++ `FavFood`：Thing、ThingV 或 Food 表中的 ID。
++ `FavCategory`：Category 表中的 ID。只有 `gift` 列大于 `0` 的类别有效，例如 `food`、`drink`、`booze`、`book`、`furniture`、`instrument`。
++ `LikeThing`：Thing、ThingV 或 Food 表中的 ID。
++ `LikeHobby`：Element 表中的 alias。
 
-如果你没有使用代码编辑器，可以使用 [JSONLint](https://jsonlint.com/) 来验证你的 JSON 格式。
+省略或留空的字段保留随机生成的值。喜好填了无效的 ID 时也一样。
 
 ## 肖像与贴图
 
 ### 肖像
 
-肖像也叫立绘，是与角色对话时弹窗左侧显示的图片。
+肖像也叫立绘，是与角色对话时显示在对话框左侧的图片。
 
-肖像放在 `Portrait` 文件夹中，`Portrait` 文件夹位于你的[模组包](../2_Getting%20Started/basic_mod)里。
-
-肖像的详细说明见 [肖像](../15_Texture%20Mods/portraits#新角色Mod的肖像) 中的角色 mod 肖像章节。
+肖像放在[模组包](../2_Getting%20Started/basic_mod)的 `Portrait` 文件夹中。尺寸和文件名见[新角色Mod的肖像](../15_Texture%20Mods/portraits#新角色mod的肖像)。
 
 ### 贴图（Sprite）
 
-角色在地图上的贴图，准确的说法是精灵图（Sprite）。
+贴图（精灵图，Sprite）是角色在地图上的图像。
 
-给 mod 角色提供新的贴图时，先在源表的 `_idRenderData` 列填入 `@chara`。
+1. 在 Chara 表的 `_idRenderData` 列填入 `@chara`。
+2. 准备一张透明背景的 `.png` 图片，命名为 `ID.png`，ID 与角色 ID 完全一致。
+3. 把图片放进模组包的 `Texture` 文件夹：`<游戏安装目录>/Package/<ModName>/Texture`。
 
-角色贴图是一张透明背景的 `.png` 图片，放在 `Texture` 文件夹中；`Texture` 文件夹位于 `游戏安装目录/Elin/Package/自定义的mod文件夹名字` 下（其中 `自定义的mod文件夹名字` 就是你的 [模组包](../2_Getting%20Started/basic_mod)）。
-
-贴图一般命名为 `ID.png`，ID 即角色 ID。
-
-你还可以使用动画贴图、更大的画布，以及随条件变化的贴图变体，详见总目录的 `贴图模组` 分区。<!--Menu=总目录=メニュー。Texture Mods=贴图模组=テクスチャMOD--> 
+你还可以使用[动画贴图](../15_Texture%20Mods/animation)、[更大的画布](../15_Texture%20Mods/oversized)，以及随条件变化的[贴图变体](../15_Texture%20Mods/variation)。
 
 ### 示例
 
-肖像和贴图可以参考 Tiny Mita 范例：
+肖像和贴图可以参考 Tiny Mita 示例：
 
-<LinkCard t="CWL范例：Tiny Mita" u="https://steamcommunity.com/sharedfiles/filedetails/?id=3396774199" i="https://raw.githubusercontent.com/gottyduke/Elin.Plugins/refs/heads/master/CwlExamples/TinyMita/preview.jpg" />
+<LinkCard t="CWL 示例：Tiny Mita" u="https://steamcommunity.com/sharedfiles/filedetails/?id=3396774199" i="https://raw.githubusercontent.com/gottyduke/Elin.Plugins/refs/heads/master/CwlExamples/TinyMita/preview.jpg" />

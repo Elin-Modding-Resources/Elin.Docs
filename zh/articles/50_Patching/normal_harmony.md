@@ -1,25 +1,27 @@
 ---
-title: Common Patching
+title: 常用补丁
 author: DK
-description: Common patching practices
+description: 常见的 Harmony 补丁写法
 date: 2025/9/23 17:00
 tags: Guide/Patch/C#
 ---
 
-# Harmony Patch
+# Harmony 补丁
 
-... is very well documented here:
+Harmony 可以在游戏方法执行之前或之后运行你自己的方法，从而在运行时改变游戏的行为。官方文档介绍了它的全部功能：
 
 <LinkCard t="Harmony Patching" u="https://harmony.pardeike.net/articles/patching.html"/>
 
-But how do you actually use it?
+本页用 Elin 里的例子介绍最常用的部分。
 
-> note: the code here may be personal flavored.
+> 注：这里的代码可能带有个人风格。
 
-## Patch Class
+## 补丁类
 
-First, you'll need to define a patch class to hold the patches:
+先定义一个补丁类，用来存放补丁：
 ```cs
+using HarmonyLib;
+
 [HarmonyPatch]
 internal class MakeTwoEggsPatch
 {
@@ -29,13 +31,21 @@ internal class MakeTwoEggsPatch
 }
 ```
 
-The `[HarmonyPatch]` attribute makes Harmony able to find this class during `*PatchAll()`. If you omit this attribute, you'll need to use `CreateAndPatchAll(typeof(MakeTwoEggsPatch))` manually.
+然后在插件的 `Awake()` 方法里应用补丁：
+```cs
+private void Awake()
+{
+    new Harmony("your.unique.modguid").PatchAll();
+}
+```
 
-## Target Method
+`PatchAll()` 会应用 DLL 中所有带 `[HarmonyPatch]` 特性（Attribute）的类。没有加这个特性的类，需要自己调用 `Harmony.CreateAndPatchAll(typeof(MakeTwoEggsPatch))` 来应用。
 
-Once you find the method you want to patch, you may use another `[HarmonyPatch]` to set this information. In this example, we want to patch `Card.MakeEgg()` to always drop 2 eggs instead of 1.
+## 目标方法
 
-Target method:
+找到要修改的方法后，用另一个 `[HarmonyPatch]` 指明它。这个例子要给 `Card.MakeEgg()` 打补丁，让它每次都掉落 2 个蛋，而不是 1 个。
+
+目标方法：
 ```cs
 class Card
 {
@@ -47,7 +57,7 @@ class Card
 }
 ```
 
-Our patch:
+我们的补丁：
 ```cs
 [HarmonyPatch]
 internal class MakeTwoEggsPatch
@@ -59,28 +69,28 @@ internal class MakeTwoEggsPatch
 }
 ```
 
-We pass the method declaring type, which is `typeof(Card)`, and method name, which is `nameof(Card.MakeEgg)` to another `[HarmonyPatch]` attribute on our patch method here. Our patch method should be `static`. 
+补丁方法上的 `[HarmonyPatch]` 填两项：声明目标方法的类型 `typeof(Card)`，以及方法名 `nameof(Card.MakeEgg)`。补丁方法必须是 `static`。这时它还没有效果，因为还没指定补丁类型。
 
 ::: tip
-Note that the usage of `nameof(Card.MakeEgg)` is optional as you can also use literal string `"MakeEgg"` directly, however, using `nameof()` ensures compile time correctness - if the target method changes name, then you won't be able to compile and know immediately.  
+方法名也可以直接写成字符串 `"MakeEgg"`。用 `nameof()` 的话，目标方法一旦改名，项目就无法编译，你能马上发现。
 
-`nameof()` also requires the target method's access level to be public.
+`nameof()` 要求你的代码能访问目标方法。私有方法请用字符串。
 :::
 
-## Patch Type
+## 补丁类型
 
-There are two types of patching here:
+本页介绍两种补丁：
 
-### Prefix Patch
+### Prefix 补丁
 
-A **Prefix** patch runs **before** the original method is executed.  
-* Altering the parameters passed into the original method.
-* Skipping the original method entirely by returning `false`.
-* Setting a custom return value by the original method.
+prefix 补丁在原方法之前运行，可以用来：
+* 修改传给原方法的参数。
+* 返回 `false`，跳过原方法。
+* 跳过原方法时，自己设置返回值。
 
-You can create a **Prefix** patch by defining a method with the `[HarmonyPrefix]` attribute. You can access the original method's arguments by including parameters with matching names and exact types or derived types in your prefix method.
+给补丁方法加上 `[HarmonyPrefix]` 特性。要读取原方法的某个参数，就在补丁方法里写一个同名、同类型（或其基类型）的参数。
 
-Here's an example where we change the parameter `int num` to `2` instead of `1`.
+下面的例子把参数 `int num` 从 `1` 改成 `2`。
 
 ```cs
 [HarmonyPatch]
@@ -90,43 +100,46 @@ internal class MakeTwoEggsPatch
     [HarmonyPatch(typeof(Card), nameof(Card.MakeEgg))]
     internal static void DropTwoEggsInstead(ref int num)
     {
-        num = 2;   
+        num = 2;
     }
 }
 ```
 
-In this example, the `ref int num` parameter gices us the original parameter `int num`. Since we are **assigning** a new value for it, we need to use `ref` to pass it as reference.
+`num` 就是原方法的参数 `int num`。我们要给它赋新值，所以必须加 `ref`。不加 `ref` 时，改动的只是补丁方法里的副本。
 
 -----
 
-Another type of **Prefix** patch is skipping the original method execution. Let's return a tax bill instead of eggs:
+prefix 补丁也可以跳过原方法。下面把蛋换成一张税金账单：
 
 ```cs
 [HarmonyPatch]
-internal class MakeTwoEggsPatch
+internal class DropTaxBillPatch
 {
     [HarmonyPrefix]
     [HarmonyPatch(typeof(Card), nameof(Card.MakeEgg))]
-    internal static bool DropTaxBillInstead(ref Thing __result)
+    internal static bool DropTaxBillInstead(Card __instance, bool effect, bool addToZone, ref Thing __result)
     {
-        __result = ThingGen.Create("bill_tax");
+        var bill = ThingGen.Create("bill_tax");
+        __result = addToZone ? __instance.GiveBirth(bill, effect) : bill;
         return false;
     }
 }
 ```
 
-By returning `false`, we are skipping the original method. You can also return `true` to resume.
+返回 `false` 会跳过原方法，返回 `true` 则照常执行原方法。
 
-### Postfix Patch
+`__instance` 是被调用方法所属的对象，这里就是下蛋的 `Card`。`__result` 是调用方得到的返回值。原方法被跳过后，里面的代码都不会执行，所以补丁要自己把账单放到地图上。`MakeEgg` 放蛋时用的就是 `GiveBirth`。
 
-A **Postfix** patch runs **after** the original method has executed.  
-* Reading or modifying the return value of the original method.
-* Running code after the original method's logic has completed.
-* Accessing the original parameters after the method has finished.
+### Postfix 补丁
 
-You create a **Postfix** patch using the `[HarmonyPostfix]` attribute. To access the return value, you include a parameter named `__result` with the same type as the original method's return value.
+postfix 补丁在原方法之后运行，可以用来：
+* 读取或修改原方法的返回值。
+* 在原方法执行完后运行代码。
+* 读取原方法的参数。
 
-Here's an example of a postfix patch that sets the egg created number to `2`.
+给补丁方法加上 `[HarmonyPostfix]` 特性。要访问返回值，就添加一个名为 `__result` 的参数，类型与原方法的返回类型相同。
+
+下面的 postfix 补丁把蛋的数量设为 `2`。
 
 ```cs
 [HarmonyPatch]
@@ -141,41 +154,54 @@ internal class MakeTwoEggsPatch
 }
 ```
 
-In this example, `Thing __result` gives us access to the return value of the original method, which is the egg. Since we are not **assigning** a new value to it, and `Thing` is a `class` which is passed by reference, we can safely access and modifies its members without needing to use `ref`.
+`__result` 是原方法返回的蛋。`Thing` 是类，修改它的成员不需要加 `ref`。
+
+此时蛋已经在地图上。如果它并入了同一格上的另一堆蛋，`__result` 就不在地图上了，`SetNum(2)` 也就看不到效果。prefix 的写法在两种情况下都有效。
 
 -----
 
-To achieve the same effect of `DropTaxBillInstead` with a **Postfix**, we can also do it like this:
+postfix 补丁也可以替换返回值：
 ```cs
 [HarmonyPatch]
-internal class MakeTwoEggsPatch
+internal class DropTaxBillPatch
 {
     [HarmonyPostfix]
     [HarmonyPatch(typeof(Card), nameof(Card.MakeEgg))]
-    internal static void DropTaxBillInstead(ref Thing __result)
+    internal static void DropTaxBillInstead(Card __instance, bool addToZone, ref Thing __result)
     {
-        __result = ThingGen.Create("bill_tax");
+        __result.Destroy();
+        var bill = ThingGen.Create("bill_tax");
+        __result = addToZone ? __instance.GiveBirth(bill, false) : bill;
     }
 }
 ```
 
-Because we are **assigning** a new value to the original value, we use `ref` here, this is regardless of it being a reference type or not.
+给 `__result` 赋新值必须加 `ref`，即使它的类型是类也一样。原方法已经放下了蛋，所以补丁先把它移除。已经并入另一堆的蛋会留在地图上。要完全不产生蛋，请用 prefix 的写法。
 
-## Ambigous Patch
+## 有歧义的补丁
 
-Methods can have overloads, which means by using only the type and method name may not work for some methods that have overloads.  
+一个类里可以有多个同名方法，称为重载。这时只靠类型和方法名找不到唯一的目标，Harmony 应用补丁时会抛出 `Ambiguous match` 异常。
 
-For example, `Card.MakeFoodFrom(string)` and `Card.MakeFoodFrom(Card)` are two overloads that have the same declaring type and method name. In this case, when we define the `[HarmonyPatch]` attribute, we need to pass the parameter types array to distinguish them:
+例如 `Card` 同时有 `MakeFoodFrom(string)` 和 `MakeFoodFrom(Card, bool)`。把参数类型传给 `[HarmonyPatch]` 就能选定其中一个。所有参数类型都要列出，包括有默认值的参数：
 
 ```cs
 [HarmonyPatch]
-internal class MakeTwoEggsPatch
+internal class MakeFoodPatch
 {
     [HarmonyPostfix]
     [HarmonyPatch(typeof(Card), nameof(Card.MakeFoodFrom), typeof(string))]
     internal static void MakeFoodFromString(string _id)
     {
-        // do something
+        // 在这里写代码
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(Card), nameof(Card.MakeFoodFrom), typeof(Card), typeof(bool))]
+    internal static void MakeFoodFromCard(Card c)
+    {
+        // 在这里写代码
     }
 }
 ```
+
+如果游戏的 stable 和 nightly 分支参数不同，参见[找 patch 目标](../5_Elin%20API/dynamic.md#找-patch-目标)。

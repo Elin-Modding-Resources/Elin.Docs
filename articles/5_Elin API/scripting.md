@@ -1,21 +1,21 @@
 ---
 title: Scripting
 author: DK
-description: Plugins.Scripting and runtime C# compilation.
+description: Compile and run C# code while the game is running.
 date: 2026/6/2 19:00
 tags: API/Scripting/C#
 ---
 
 # Plugins.Scripting
 
-`Elin/Elin_Data/Managed/Plugins.Scripting.dll`
+Use the `EScript` class to compile and run C# code while the game is running. To call it from your plugin, reference `Elin/Elin_Data/Managed/Plugins.Scripting.dll`. The plugin template already does.
 
-This assembly contains the `EScript` class and its API definitions for runtime C# scripting and compilation, using [Roslyn compiler 5.3.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp.Scripting/5.3.0).
+The compiler is [Roslyn 5.3.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp.Scripting/5.3.0), included in the built-in Elin Modding Kit. It is not ready yet in your plugin's `Awake()` and `OnStartCore()`, where `EvaluateAsCsharp` and `Compile` throw `EScriptDisabledException`. Call them in `Start()` or later. `EScript.IsScriptingAvailable` tells you whether the compiler is ready.
 
 ## Runtime Spec
 
 + C# language version: 14
-+ Default references: current domain
++ Default references: all loaded game and mod assemblies
 + Default namespaces:
   + `System`
   + `System.Collections`
@@ -39,7 +39,7 @@ This assembly contains the `EScript` class and its API definitions for runtime C
 
 ## Scripting
 
-The C# script can be either fully syntaxed C# code or top-level style statements. The following are all valid:
+A script can be a single expression, top-level statements, or code with its own `using` lines and classes. The value of the last expression is the result.
 
 ::: code-group
 
@@ -48,11 +48,11 @@ var i = 100; return i << 5;
 ```
 
 ```cs [direct execution]
-EClass._map.FindChara("tinymita").MakeAlly()
+EClass._map.FindChara("putty").MakeAlly()
 ```
 
 ```cs [full syntax]
-using SomeLib;
+using System.Globalization;
 
 public class A(string thingy) 
 {
@@ -69,12 +69,12 @@ new A("somethingy").MakeThingy()
 
 ### Console
 
-You can evaluate C# directly in console:
+Open the in-game console from `Esc` > `Other` > `Console`, then run C# code with:
 ```
 cs.eval <code here>
 ```
 
-Script can also be loaded from a file using full path, or relative path under `Elin` game folder or any mod's `Exec` folder.
+To run a script file, give its full path, or a path relative to the `Elin` game folder or to the `Exec` folder of an active mod. You can leave out `.cs`.
 ```
 cs.file D:/MyScript/DoStuff.cs
 cs.file exporters/DoStuff
@@ -85,25 +85,30 @@ cs.file exporters/DoStuff
 ```cs
 string EScript.EvaluateScript(string script)
 ```
-Evaluate and get the pretty formatted result. This does not cache the script, meaning each invocation will go through the compilation process.
+Runs the script and returns the result as formatted text. If the script fails, the text starts with `(err)`. The script is compiled again on every call.
 
 ```cs
-object? EScript.EvaluateAsCsharp(this string script, 
-                                 object? globals = null,
-                                 string useState = null, 
-                                 bool useCache = true, 
-                                 bool throwOnError = false)
+object EScript.EvaluateAsCsharp(this string script,
+                                object globals = null,
+                                string useState = null,
+                                bool useCache = true,
+                                bool throwOnError = false)
 ```
-Evaluate and get the actual return value.
+Runs the script and returns its actual return value.
 
-+ `globals`: an object that all public fields can be accessed inside the script directly.
-+ `useState`: id of an existing script state, created beforehand via console command `cs.state push <id>`. The state is a special globals object exposing an indexer `Script["key"]` that scripts can use to persist values in between evaluations. Passing an unregistered id gives a fresh throwaway state on each call, so nothing persists.
-+ `useCache`: cache the compiled script so the following invocations of the same script can skip compilation to speed up time. This does not persist through game restarts.
-+ `throwOnError`: throw `EScriptCompilationException` if the script has compilation errors.
++ `globals`: an object whose public fields and properties are passed to the script. Read them in the script as `Script["name"]` and cast them to their type.
++ `useState`: id of a script state, created beforehand with the console command `cs.state push <id>`. Values that scripts store in `Script["key"]` are kept in that state between calls. When omitted, the most recently pushed state is used. If no state has been pushed, or the id does not exist, each call gets a temporary state and nothing is kept.
++ `useCache`: keep the compiled script in memory, so the same script is not compiled again until the game restarts.
++ `throwOnError`: throw `EScriptCompilationException` when the script has compile errors. When `false`, compile errors still throw, but as Roslyn's `CompilationErrorException`.
+
+```cs
+// 42
+var result = "(int)Script[\"count\"] * 2".EvaluateAsCsharp(new { count = 21 });
+```
 
 ## Submission
 
-`EScriptSubmission` is a specialized API for persistent scripts, they are more expensive on first creation but much faster when the script content is unchanged, even after game restarts.
+`EScriptSubmission` saves compiled scripts to disk. The first compile is slow. After that, as long as the script text does not change, the saved result is loaded instead, even after a game restart.
 
 ### Batch
 
@@ -111,16 +116,16 @@ Evaluate and get the actual return value.
 EScriptSubmission EScriptSubmission.Create(string submissionKey)
 ```
 
-A batch groups all scripts by `submissionKey`, for example, in Drama sheet scripting, each Drama sheet is assigned a unique batch.
+Creates a batch, or gets the existing one with the same key. `submissionKey` is also the name of the folder the compiled scripts are saved in, so use a unique key that is a valid folder name. For example, each drama sheet has its own batch.
 
 ### Compile
 
 ```cs
 Func<T, object> EScriptSubmission.Compile<T>(string script)
 ```
-Compile or load a script call delegate from this batch. If the script already exists in the batch, it will be loaded using existing chunk instead of new compilation.
+Called on a batch. Returns a delegate that runs the script, compiling the script only if the batch does not have it yet. Throws `EScriptCompilationException` when the script has compile errors.
 
-+ `T`: type of globals object.
++ `T`: type of the globals object, which must be a public class. The script can use its public members directly by name.
 
 ### Execute
 
@@ -129,6 +134,9 @@ Compile or load a script call delegate from this batch. If the script already ex
 public class CustomScriptState : EScriptState {
     public int somethingy = 1000;
 }
+
+// create batch
+var batch = EScriptSubmission.Create("my_mod");
 // create runner
 var runner = batch.Compile<CustomScriptState>("Debug.Log(somethingy)");
 // execute
@@ -140,28 +148,28 @@ runner(new CustomScriptState());
 ```cs
 void EScriptSubmission.Remove(string submissionKey)
 ```
-Delete a batch.
+Deletes a batch and its saved scripts.
 
 ```cs
 string EScriptSubmission.ListAllSubmissions()
 ```
-Get the list of all submission batches.
+Returns the keys of all saved batches, one per line.
 
 ## IScriptProvider
 
-The backend API provides a lower level access to the roslyn compiling features.
+`IScriptProvider` is the interface to the compiler itself. Use it to compile whole assemblies, or implement it to supply your own compiler.
 
 ### Current Provider
 
 ```cs
 IScriptProvider EScript.ScriptProvider { get; }
 ```
-Get the current provider, usually this is the roslyn compiler bundled in Elin Modding Kit.
+Gets the current provider, normally the Roslyn compiler in Elin Modding Kit.
 
 ```cs
 void EScript.SetProvider(IScriptProvider provider = null)
 ```
-Set the new provider, or disable with `null`.
+Sets a new provider. `null` disables scripting.
 
 ### API
 

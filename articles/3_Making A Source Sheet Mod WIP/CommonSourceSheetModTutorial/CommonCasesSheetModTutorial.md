@@ -6,59 +6,47 @@ date: 2026/6/16 12:00
 tags: SourceSheet/Tutorial
 ---
 
-# Welcome to the Common Use Case Sheet Mod Tutorial
-
-| Table of Contents |
-| ----------- |
-| [Introduction](#introduction) |
-| [Prerequisites and Setup](#prerequisites-and-setup) |
-| [Sheet Editing: Creating a new Race](#sheet-editing-creating-a-new-race) |
-| [Sheet Editing: Creating the Feat and the Abilities](#sheet-editing-creating-the-feat-and-the-abilities) |
-| [Sheet Editing: Creating the Conditions applied by the new Abilities](#sheet-editing-creating-the-conditions-applied-by-the-new-abilities) |
-| [Coding: The Abilities and Conditions](#coding-the-abilities-and-conditions) |
-| [Coding: The Feat](#coding-the-feat) |
-| [Sheet Editing: Creating a Custom Adventurer](#sheet-editing-creating-a-custom-adventurer) |
-| [Sheet Editing: Creating a Custom Weapon for the Adventurer](#sheet-editing-creating-a-custom-weapon-for-the-adventurer) |
-| [Misc: Finishing Touches](#misc-finishing-touches) |
+# Common Use Case Sheet Mod Tutorial
 
 ## Introduction
-This tutorial will go through some common types of mods people would like to make.  
-We will first off create a custom race, complete with their own racial feat and racial abilities.  
-We will create a custom adventurer for that race that you can meet in game and recruit.
-That custom adventurer will have a custom artifact weapon unique to them.
+This tutorial goes through some common types of mods people would like to make.  
+We will first create a custom race with its own racial feat and racial abilities.  
+We will then create a custom adventurer of that race, whom you can meet in game and recruit.  
+That adventurer will carry a custom artifact weapon unique to them.
 
 ## Prerequisites and Setup
-It is recommended you go through these tutorials first:
-1) [Basic Elin Mod Package](https://elin-modding-resources.github.io/Elin.Docs/articles/2_Getting%20Started/basic_mod) will teach you how to set up your Mod Package in terms of layout and directory structure.
-2) [Basic Elin Sheet Modding And You](https://elin-modding-resources.github.io/Elin.Docs/articles/2_Getting%20Started/sourcesheet_setup) will teach you what Source Sheets are and how they are used to load data.
+Go through these tutorials first:
+1) [Basic Elin Mod Package](../../2_Getting%20Started/basic_mod) teaches you how to set up the folder of your mod.
+2) [Basic Elin Sheet Modding and You](../../2_Getting%20Started/sourcesheet_setup) teaches you what Source Sheets are and how the game loads them.
 
-In the Elin Modding Wiki, there is a Source Sheets section. Each of these pages target a specific Source Sheet type and go into depth explaining what each column does.
+This tutorial only explains the columns it uses. The `Source Sheets` section of this wiki has a page for each sheet type, which explains what every column does.
 
 ![](./Assets/SourceSheetSidebar.png)  
 
-Also, this is a very text heavy tutorial, and you will need to know a small degree of C# coding, which will increase based on the complexity you seek in your mod.
+The race, the adventurer and the weapon only need sheets. The feat and the abilities also need a small amount of C# code. If you want to make those, set up a project with [Setup Script Mod Project](../../2_Getting%20Started/Script%20Mods/script_mod).
 
-### Setup your workspace.
-1) Set up your new mod package as you've learned from the Basic Mod and SourceSheet Setup links in the Prerequisite section.
-2) Get your favorite coding platform ready (VSCode and Jetbrains Rider are both free options.)
-3) Get your preferred spreadsheet (.xlsx) editing tool ready (Microsoft Excel is the norm, Libreoffice is free.)
-4) For the sake of this tutorial, the Source.xlsx file I have will have Element, Stat, Race, Chara, and Thing.  
+### Set Up Your Workspace
+1) Set up a new mod package, following the first two tutorials above.
+2) Get a code editor ready. VS Code is free, and JetBrains Rider is free for non-commercial use.
+3) Get a program that can edit `.xlsx` files ready, such as Microsoft Excel or LibreOffice Calc, which is free.
+4) Create a file called `Source.xlsx` in the `LangMod/EN` folder of your mod. For this tutorial it has the sheets `Element`, `Stat`, `Race`, `Chara` and `Thing`. A sixth sheet, `Game`, is added [later](#sheet-editing-adding-the-messages-of-the-abilities).  
 ![](./Assets/AllSheets.png)
-5) To set up each of the sheets, either export the Source sheets via launch arguments, or go to the example google document repository noa has provided, then copy the first three rows of each of these sheets.  
+5) For each sheet, open the official sheet of the same name from the **Sources** dropdown on the nav bar, then copy its first three rows into your own sheet. `Element` and `Stat` are in `SourceGame`, `Race` and `Chara` are in `SourceChara`, and `Thing` is in `SourceCard`. Your own data starts on row 4.  
 ![](./Assets/SheetPrep.png)
 
 ## Sheet Editing: Creating a new Race
-In your Source Sheet, set up a new sheet for Race. For this tutorial I will be creating the Naga Race.
+For this tutorial I will be creating the Naga race.
 
-*"A mythical creature possessing a human head and torso, but the lower body of a giant snake. A cross between powerful and flexible giant serpents with the intelligence and inquisisitiveness of humans, the resulting species made them incredible versatile. Although normally reptiles favor warmer and humid climates, some Naga have evolved to be sea-dwellers, allowing them to explore and create fantastic civilizations in the oceans."*
-
-Nagas are very simillar to the vanilla "Mermaid" race, so I've copied that entire row from the Race sheet to start. Then I updated the existing statlines to better fit this race.
-- Balanced their stats. Nagas have lower Charisma, but are focused on magic and endurance. Being snakes they are incredibly perceptive.
+Nagas are very similar to the vanilla `mermaid` race, so I copied that entire row from the official `Race` sheet into row 4 of my own `Race` sheet, then changed it to fit the new race:
+- Changed `id` to `naga`. If you keep the `id` of the row you copied, your row replaces the vanilla race.
+- Balanced their stats. Nagas have lower Charisma, but are focused on magic and endurance. Being snakes, they are very perceptive.
 - Increased their inherent DV and Speed.
-- Reduced the Aquatic Feat to 1 from 2, but the rest is pretty much the same for a Snake.
-- Added resPoison/20 to make them immune to poison, cause snek.
-- Set the playable to 5 so that it can be selected through "Advanced Classes and Races."
-- Under the elements column, in preparation for my racial feat, I added FeatNaga/1.
+- Reduced the Aquatic feat from 2 to 1. The other elements stay about the same.
+- Added `resPoison/20` to make them immune to poison.
+- Set `playable` to 5, so that the race can be selected in character creation after checking `Extra Races and Classes`.
+- Added `FeatNaga/1` to the `elements` column. This is the racial feat we will create in the next section. Leave it out if you only want the race.
+
+The table lists the columns I looked at or changed. The columns that are not listed keep the values of the copied row. If you copy a row, also replace or clear the text in its `_JP` columns. Otherwise Japanese players see the text of the original race.
 
 <details>
 <summary>Naga Race Sheet Data</summary>
@@ -87,28 +75,29 @@ Nagas are very simillar to the vanilla "Mermaid" race, so I've copied that entir
 | `CHA` | 8 |
 | `SPD` | 100 |
 | `elements` | featAquatic/1,featRoran/1,FeatNaga/1,regeneration/4,meditation/3,tactics/3,swimming/3,resPoison/20 |
-| `figure` | 頭|首|体|背|手|手|指|指|腕| |
+| `figure` | 頭\|首\|体\|背\|手\|手\|指\|指\|腕\| |
 | `geneCap` | 6 |
 | `height` | 450 |
-| `detail` | A mythical creature possessing a human head and torso, but the lower body of a giant snake. A cross between powerful and flexible giant serpents with the intelligence and inquisisitiveness of humans, the resulting species made them incredible versatile. Although normally reptiles favor warmer and humid climates, some Naga have evolved to be sea-dwellers, allowing them to explore and create fantastic civilizations in the oceans. |
+| `detail` | A mythical creature possessing a human head and torso, but the lower body of a giant snake. A cross between powerful and flexible giant serpents with the intelligence and inquisitiveness of humans, the resulting species is incredibly versatile. Although reptiles normally favor warm and humid climates, some Naga have evolved to be sea-dwellers, allowing them to explore and create fantastic civilizations in the oceans. |
 
 </details>
 
-### Subsection: Creating a Custom Job
-If you've set up a Custom Race, creating a Custom Job is very simillar honestly. They function in the same way, with Job feats being able to be added in the elements column in the Job Sheet.
+See [Race](../../10_Source%20Sheets/race) for all the columns.
+
+### Creating a Custom Job
+Creating a custom job works the same way. Fill in a row in the `Job` sheet and add the job feats to its `elements` column. See [Job](../../10_Source%20Sheets/job).
 
 ## Sheet Editing: Creating the Feat and the Abilities
-In your Source Sheet, set up a new sheet for Element. Remember to start on row 4!
+Feats and abilities both go into the `Element` sheet.
 
-**An Important Note:**
-The `id` used in this tutorial is an example, but these are pretty important when it comes to multiple mods.
-1) Try not using an id already used by another mod. A duplicate Id will result in either your mod or their mod overwriting each other for that entry and could cause unwanted results.
-2) To not conflict with the vanilla game, try to keep all your ids after 60000.
-3) A good idea would be to create yourself a unique number, like your birthday scrambled or something, and use that as a prefix. (e.g. Using 890621 as a prefix, your ids will go from 890621001 to 890621999.)
+Every row needs a numeric `id`. The ids in this tutorial are only examples, so choose your own:
+1) Do not use an id that another mod uses. When two mods have the same id, the one loaded later overwrites the other.
+2) Keep your ids above 60000, so that they do not conflict with the vanilla game.
+3) Pick a number that is unique to you, like your birthday scrambled, and use it as a prefix. With the prefix 890621, your ids go from 89062101 to 89062199.
 
-There's a saying, "Don't Re-invent the wheel." To make things easier, we can copy existing data from the original Element Source Sheet, then edit them as we want to ensure we got the columns filled out properly. For this tutorial, I'm going to add 1 Feat and 2 Abilities, so I start out by making a copy of the FeatVampire row, then two copies of the ActBladeStorm row.
+It is easiest to copy vanilla rows and edit them, because the columns you do not know are then already filled in properly. I need 1 feat and 2 abilities, so I copied the `featVampire` row once and the `ActBladeStorm` row twice from the official `Element` sheet.
 
-Expand each section below to see the data I have used for each row.
+The tables below list the columns to change. Leave the columns that are not listed as they are in the copied row, except for the `_JP` columns, which you replace or clear as before. `type` is the name of the C# class that we will write [later](#coding-the-abilities-and-conditions). Serpentine Agility does not need its own class, so it uses the `Ability` class of the game.
 
 <details>
 <summary>Serpentine Ancestry Feat Sheet Data</summary>
@@ -120,6 +109,7 @@ Expand each section below to see the data I have used for each row.
 | `alias` | FeatNaga |
 | `name` | Serpentine Ancestry |
 | `type` | FeatNaga |
+| `max` | 1 |
 | `detail` | A trait inherited from race. |
 | `textPhase` | You are descended from Great Serpents. |
 | `textExtra` | Grants use of the Serpentine Agility ability,Grants use of the Serpentine Constrict ability |
@@ -136,6 +126,8 @@ Expand each section below to see the data I have used for each row.
 | `alias` | ActSerpentineAgility |
 | `name` | Serpentine Agility |
 | `aliasParent` | DEX |
+| `cost` | 0 |
+| `geneSlot` | -1 |
 | `target` | Self |
 | `proc` | Buff,ConSerpentineAgility |
 | `type` | Ability |
@@ -143,6 +135,7 @@ Expand each section below to see the data I have used for each row.
 | `tag` | noRandomAbility,noShop,noCopy,noCostInc,keepInvisi |
 | `cooldown` | 5 |
 | `detail` | Focus on your lower body mobility, greatly increasing speed and evasion until you perform a hostile action. |
+| `textExtra` | (empty) |
 
 </details>
 
@@ -156,29 +149,43 @@ Expand each section below to see the data I have used for each row.
 | `alias` | ActSerpentineConstriction |
 | `name` | Serpentine Constrict |
 | `aliasParent` | STR |
+| `cost` | 0 |
+| `geneSlot` | -1 |
 | `target` | Neighbor |
 | `proc` | Debuff,ConSerpentConstriction |
 | `type` | ActSerpentineConstriction |
 | `categorySub` | attack |
 | `abilityType` | debuff |
 | `tag` | neg,specialAbility,noRandomAbility,noCostInc |
+| `cooldown` | 0 |
 | `detail` | Constricts a melee target with your powerful tail, choking them over time and limiting their mobility. Both you and the target will suffer from complete loss of DV. |
-| `textExtra` | You must remain adjacent to the target to continue the constriction, You cannot constrict a target already being constricted by another character, Targets can use their Strength to break free. |
+| `textExtra` | You must remain adjacent to the target to continue the constriction,You cannot constrict a target already being constricted by another character,Targets can use their Strength to break free. |
 
 </details>
 
+In `textExtra`, commas separate the text into bullet points.
+
+See [Element](../../10_Source%20Sheets/element) for all the columns.
 
 ## Sheet Editing: Creating the Conditions applied by the new Abilities
 
-My racial abilities apply a Buff and Debuff respectively, so for this reason I will also need entries into the Stat Sheet. Set up the Stat Sheet, and for my purposes I'm going to add 3 rows worth of data.
+My racial abilities apply a buff and debuffs. In the game data these are called conditions, and they go into the `Stat` sheet. I am going to add 3 rows.
+
+These rows are written from scratch, so leave the columns that are not listed empty. The game then uses the default values on row 3. The same applies to the `Game`, `Chara` and `Thing` sheets below.
 
 *Note: For the sake of this tutorial I am keeping these conditions simple. Balancewise, they should probably scale off of power, and personally I would probably do them as multipliers, but that is a little more complicated and out of scope for this tutorial.*
+
+These columns are written in a special way:
+- `type` is the name of the C# class, as in the `Element` sheet.
+- `elements` is a list of pairs: an element alias, then the amount it changes. `SPD,50,DV,50` adds 50 Speed and 50 DV.
+- `element` decides which icon the condition uses. Enter the alias of the condition to use your own icon.
+- In `textPhase` and `textEnd`, `#1` is replaced with the name of the character. Write verbs as `lower(s)` or `are/is`, and the game picks the right form.
 
 <details>
 <summary>Serpentine Agility Condition Sheet Data</summary>
 
 ### Buff Condition: Serpentine Agility
-Serpentine Agility is simple enough, it's a speed and evasion buff that gets cancelled when doing hostile actions, allowing the Naga to ambush or escape situations quickly.
+This is a speed and evasion buff that gets cancelled when doing hostile actions, allowing the Naga to ambush or escape situations quickly.
 
 | ColumnId | Value |
 | ----------- | ----------- |
@@ -192,8 +199,8 @@ Serpentine Agility is simple enough, it's a speed and evasion buff that gets can
 | `colors` | buff |
 | `element` | ConSerpentineAgility |
 | `strPhase` | Serpentine Agility |
-| `textPhase` | #1 lower(s) their body to focus on mobilty. |
-| `textEnd` | #1 return(s) to an upgright position. |
+| `textPhase` | #1 lower(s) their body to focus on mobility. |
+| `textEnd` | #1 return(s) to an upright position. |
 | `gradient` | condition |
 | `invert` | False |
 | `detail` | A condition where you are focusing on your lower serpentine body to maximize your movement. |
@@ -204,7 +211,7 @@ Serpentine Agility is simple enough, it's a speed and evasion buff that gets can
 <summary>Serpent Constricted Condition Sheet Data</summary>
 
 ### Debuff Condition: Serpent Constricted
-Serpent Constriction is simple enough. Since they aren't able to really move, it lowers their speed, evasion, and accuracy.
+This condition is added to the victim. Since they aren't able to really move, it lowers their speed, evasion, and accuracy.
 
 | ColumnId | Value |
 | ----------- | ----------- |
@@ -219,7 +226,7 @@ Serpent Constriction is simple enough. Since they aren't able to really move, it
 | `element` | ConSerpentConstriction |
 | `strPhase` | Serpent Constricted |
 | `textPhase` | #1 are/is constricted. |
-| `textEnd` | #1 are/is no longer constricted |
+| `textEnd` | #1 are/is no longer constricted. |
 | `gradient` | condition |
 | `invert` | False |
 | `detail` | A condition where you are being constricted violently. |
@@ -230,14 +237,15 @@ Serpent Constriction is simple enough. Since they aren't able to really move, it
 <summary>Serpent Constricting Condition Sheet Data</summary>
 
 ### Debuff Condition: Serpent Constricting
-Serpent Constricted is a condition that's added on the Naga themselves when the Naga uses Serpentine Constriction on a victim, limiting their own evasiveness and leaving them open to attack. However, since they're only using their lower body to hold them still, they can still strike at full speed with their humanoid parts.
+This condition is added to the Naga themselves when they use Serpentine Constrict on a victim, limiting their own evasiveness and leaving them open to attack. However, since they're only using their lower body to hold the victim still, they can still strike at full speed with their humanoid parts.
+
 | ColumnId | Value |
 | ----------- | ----------- |
 | `id` | 89062106 |
 | `alias` | ConSerpentConstricting |
 | `name` | Serpent Constricting |
 | `type` | ConSerpentConstricting |
-| `group` | Stance <!-- note: the C# class below overrides Type to Debuff, which takes priority over this column --> |
+| `group` | Debuff |
 | `duration` | 1 |
 | `elements` | DV,-100 |
 | `colors` | stance |
@@ -251,16 +259,34 @@ Serpent Constricted is a condition that's added on the Naga themselves when the 
 
 </details>
 
+## Sheet Editing: Adding the Messages of the Abilities
+
+The code in the next section shows four messages in the log, and it looks up their text by `id`. Add a `Game` sheet to `Source.xlsx`, copy the first three rows from the `Game` sheet of the official `Lang` file, and add the rows below. If an `id` is missing, the log shows the `id` instead of the message.
+
+`#1` and `#2` are replaced with character names. Write the verbs as they are. Do not use the `(s)` and `are/is` forms here.
+
+<details>
+<summary>Game Sheet Data</summary>
+
+| `id` | `text` |
+| ----------- | ----------- |
+| `serpentine_constriction_start` | #1 coils around #2 and starts to constrict. |
+| `serpentine_constriction_damage` | #1 is being choked. |
+| `serpentine_constriction_escape` | #1 breaks free from #2. |
+| `serpentine_constriction_release` | #1 releases #2. |
+
+</details>
+
 ## Coding: The Abilities and Conditions
 
-These are a little more complex, and mostly tailored to my specific scenario. If you want to focus on the Feat itself rather than the abilities and the conditions, [skip this section.](#coding-the-feat)
+This code is a little more complex, and mostly tailored to my specific scenario. If you want to focus on the Feat itself rather than the abilities and the conditions, [skip this section](#coding-the-feat).
 
-I tried to be as thorough as possible in terms of adding extra comments to help explain what each line does.
+The class names must be the same as the `type` values in the sheets. The namespaces can be anything.
 
 <details>
 <summary>Serpentine Agility Code</summary>
 
-The ConSerpentineAgility.cs class itself is pretty short.
+The `ConSerpentineAgility.cs` class itself is pretty short.
 
 ```C#
 namespace MyMod.Stats;
@@ -269,7 +295,7 @@ public class ConSerpentineAgility : BaseBuff
 {
     public override ConditionType Type => ConditionType.Buff;
     
-    // Overriding TimeBased to be true allows this condition to tick on the global turn timer instead of individual ticks
+    // A TimeBased condition ticks as time passes in the game, instead of once per turn of the character.
     public override bool TimeBased => true;
     
     // Since this is more of a "Toggle" ability, this hides the number that normally would show the duration.
@@ -277,12 +303,12 @@ public class ConSerpentineAgility : BaseBuff
     
     public override void Tick()
     {
-        // I overrided the base Tick() function with an empty function. My reasoning is that this ability will remain active until the Naga actually performs a different action.
+        // The base Tick() counts the duration down. This one is empty, so the condition stays active until the Naga performs a hostile action.
     }
 }
 ```
 
-However, to complete its implementation, I will need to add a small Patch Class to cancel it when the user makes a hostile action. So I also add CharaPatches.cs with the following code.
+To cancel the condition when the character makes a hostile action, I also add a small patch class, `CharaPatches.cs`. Patches only work after your plugin has called `Harmony.CreateAndPatchAll`. The `Plugin.cs` of the plugin template already does this.
 
 ```C#
 using HarmonyLib;
@@ -309,8 +335,9 @@ internal class CharaPatches : EClass
 
 </details>
 <details>
-<summary>Serpentine Constricting and Constriction Code</summary>
-To reduce some duplicate code, I've created a HelperFunctioncs.cs class and dropped the following function into it.
+<summary>Serpent Constricting and Serpent Constricted Code</summary>
+
+Both conditions need the same lookup, so I created a `HelperFunctions.cs` class with the following function in it.
 
 ```C#
 using System.Linq;
@@ -328,10 +355,10 @@ public static class HelperFunctions
     /// <returns>If found, the character object that possesses the linked condition.</returns>
     internal static Chara? FindLinkedConditionCarrier(Chara conditionCarrier, int linkedUID)
     {
-        Chara linkedCarrier = null;
+        Chara? linkedCarrier = null;
         conditionCarrier.pos.ForeachNeighbor(delegate(Point p)
         {
-            // ForeachNeighbor actually also grabs the original position too, so skip it if it's the same position as the victim.
+            // ForeachNeighbor also includes the original position, so skip it.
             if (!p.Equals(conditionCarrier.pos))
             {
                 // Look to see if any of the neighboring characters is the character linked.
@@ -348,7 +375,7 @@ public static class HelperFunctions
 }
 ```
 
-Let's start with Serpent Constriction
+`ConSerpentConstriction.cs` is the condition on the victim.
 
 ```C#
 using Newtonsoft.Json;
@@ -357,13 +384,12 @@ namespace MyMod.Stats;
 
 public class ConSerpentConstriction : BaseDebuff
 {
-    // Similar to being suffocated, Prevent Regeneration while being constricted. 
+    // Similar to being suffocated, prevent regeneration while being constricted. 
     public override bool PreventRegen => true;
     
-    // Realistically, a Naga can only constrict a single target at a time.
-    // Using a JsonProperty, I am able to modify the condition to point towards a Unique Identifier.
-    // This way the condition can keep track of what character is being choked.
-    // Make sure when we add this condition that we set this property.
+    // A Naga can only constrict a single target at a time, so the condition stores the unique identifier (uid) of the other character.
+    // JsonProperty makes the game write this value to the save file.
+    // Make sure to set this property when adding the condition.
     [JsonProperty(PropertyName = "L")] public int LinkedUID;
     
     public override ConditionType Type => ConditionType.Debuff;
@@ -380,7 +406,7 @@ public class ConSerpentConstriction : BaseDebuff
 
     public override void Tick()
     {
-        // You're probably not going to be choking someone in the world map, so I'll end this condition if the owner is in the world map.
+        // End this condition if the owner is in the world map.
         if (EClass._zone.IsRegion)
         {
             this.Kill();
@@ -388,20 +414,20 @@ public class ConSerpentConstriction : BaseDebuff
         }
         
         // I want to give the victim a chance to escape.
-        // First, find the Naga currently constricting the target. We know this condition can only be applied in melee range, so I can simply look into the neighboring tiles.
+        // First, find the Naga currently constricting the target. This condition can only be applied in melee range, so I can simply look into the neighboring tiles.
         Chara? constrictor = HelperFunctions.FindLinkedConditionCarrier(owner, LinkedUID);
         
-        // If the victim is being choked by a nonexistent or Dead Naga, go ahead and remove this condition.
+        // If the Naga is dead or no longer adjacent, remove this condition.
         if (constrictor is not { IsAliveInCurrentZone: true })
         {
             this.Kill();
             return;
         }
         
-        // EClass.rnd simply returns a random number between 0 and the provided number
-        // EClass.rndHalf first divides the value in half, then adds a random number between 0 and the halved amount to the original half, guaranteeing half of the value at least.
-        // So this section basically pits the victim's strength against the constrictor's strength, where the constrictor has an advantage.
-        // Then, if if the victim has lower overall strength than their constrictor, they must win a 25% roll to escape.
+        // EClass.rnd(n) returns a random number from 0 to n - 1.
+        // EClass.rndHalf(n) returns half of n plus a random number below that half, so the result is at least half of n.
+        // This pits the victim's strength against the constrictor's strength, with an advantage for the constrictor.
+        // If the victim is not stronger than the constrictor, they must also win a 25% roll to escape.
         if (EClass.rnd(owner.Evalue(SKILL.STR)) > EClass.rndHalf(constrictor.Evalue(SKILL.STR)) &&
             (owner.Evalue(SKILL.STR) > constrictor.Evalue(SKILL.STR) || EClass.rnd(4) == 0))
         {
@@ -411,8 +437,7 @@ public class ConSerpentConstriction : BaseDebuff
         }
         else
         {
-            // Whoops, looks like they're still being choked. Real Shame.
-            // Force Apply ConEntangle to the victim.
+            // They're still being choked. Force apply ConEntangle to the victim, so they cannot move.
             owner.AddCondition<ConEntangle>(this.power, force: true);
             Msg.SayRaw("serpentine_constriction_damage".langGame(owner.NameSimple));
             // They will take choking damage relevant to their Max HP.
@@ -422,7 +447,7 @@ public class ConSerpentConstriction : BaseDebuff
 }
 ```
 
-Serpent Constricting is not as complicated as the victim condition and shares quite a bit of the same code.
+`ConSerpentConstricting.cs` is the condition on the Naga. It shares quite a bit of the same code.
 
 ```C#
 using Newtonsoft.Json;
@@ -431,10 +456,7 @@ namespace MyMod.Stats;
 
 public class ConSerpentConstricting : BaseDebuff
 {
-    // Realistically, a Naga can only constrict a single target at a time.
-    // Using a JsonProperty, I am able to modify the condition to point towards a Unique Identifier.
-    // This way the condition can keep track of what character is being choked.
-    // Make sure when we add this condition that we set this property.
+    // The uid of the victim. Make sure to set this property when adding the condition.
     [JsonProperty(PropertyName = "L")] public int LinkedUID;
 
     // The user can simply choose to stop constricting the target.
@@ -453,16 +475,17 @@ public class ConSerpentConstricting : BaseDebuff
     
     public override void Tick()
     {
-        // You're probably not going to be choking someone in the world map, so I'll end this condition if the owner is in the world map.
+        // End this condition if the owner is in the world map.
         if (EClass._zone.IsRegion)
         {
             this.Kill();
+            return;
         }
         
         // Make sure the victim is still neighboring the Naga and hasn't teleported away or something.
         Chara? victim = HelperFunctions.FindLinkedConditionCarrier(owner, LinkedUID);
         
-        // If the Naga is choking a nonexistent or dead character, go ahead and remove this condition.
+        // If the victim is dead or no longer adjacent, remove this condition.
         if (victim is not { IsAliveInCurrentZone: true })
         {
             this.Kill();
@@ -470,7 +493,7 @@ public class ConSerpentConstricting : BaseDebuff
         }
         
         // Let's give the Naga a little bit of exp in the Serpentine Constrict ability for continually choking someone.
-        owner.elements.ModExp(89062103, 20f); // Constants.ActSerpentineConstriction
+        owner.elements.ModExp(89062103, 20f); // The id of ActSerpentineConstriction in the Element sheet
     }
 }
 ```
@@ -479,7 +502,7 @@ public class ConSerpentConstricting : BaseDebuff
 
 
 <details>
-<summary>Serpentine Constriction Ability Code</summary>
+<summary>Serpentine Constrict Ability Code</summary>
 
 ```C#
 using MyMod.Common;
@@ -492,25 +515,24 @@ public class ActSerpentineConstriction : Ability
     
     public override bool CanPerform()
     {
-        // This ability must be used on a character target.
-        // We should not allow for Ouroboros where the Nagas decide to choke themselves...?
+        // TC is the target and CC is the user of the ability.
+        // This ability must be used on a character target, and not on the user themselves.
         if (TC is not { isChara: true } || TC == CC)
         {
             return false;
         }
         
         // We cannot have multiple Nagas choking the same individual.
-        // I realize now that having recursive choking is technically now a thing, but the thought of that makes me chuckle, so I'm leaving it in.
-        // However, we SHOULD allow it so that if the Naga is currently choking a foo, using the ability on them again will end the bondage.
+        // However, if the Naga is currently choking this target, using the ability on them again ends the constriction, so that has to be allowed.
         ConSerpentConstriction existingConstriction = TC.GetCondition<ConSerpentConstriction>();
         return existingConstriction == null || existingConstriction.LinkedUID == CC.uid;
     }
     
     public override bool Perform()
     {
-        // If the Naga re-uses the ability on the same target, end the constriction and that's it.
         ConSerpentConstricting existingConstricting = CC.GetCondition<ConSerpentConstricting>();
         if (existingConstricting != null) {
+            // If the Naga re-uses the ability on the same target, end the constriction and that's it.
             if (existingConstricting.LinkedUID == TC.uid)
             {
                 CC.RemoveCondition<ConSerpentConstricting>();
@@ -519,21 +541,21 @@ public class ActSerpentineConstriction : Ability
             }
             else
             {
-                // We want to make sure the Naga isn't trying to choke multiple targets.
-                // If the user already has the Constricting Condition, and it isn't the target, remove the condition (which will end the existing link) and add a new one.
+                // The Naga is constricting someone else. Remove the condition, which also ends the existing link, before adding a new one.
                 Chara? previousTarget = HelperFunctions.FindLinkedConditionCarrier(CC, existingConstricting.LinkedUID);
                 if (previousTarget != null) CC.Say("serpentine_constriction_release".langGame(CC.NameSimple, previousTarget.NameSimple));
                 CC.RemoveCondition<ConSerpentConstricting>();
             }
         }
         
-        // Add the Constriction Condition and the Linked UID, then add the Constricting Condition.
-        ConSerpentConstriction victimCondition = TC.Chara.AddCondition<ConSerpentConstriction>(this.GetPower(CC), force:true) as ConSerpentConstriction;
-        if (victimCondition != null)
+        // Add a condition to each character and set the uid of the other one.
+        if (TC.Chara.AddCondition<ConSerpentConstriction>(this.GetPower(CC), force: true) is ConSerpentConstriction victimCondition)
         {
             victimCondition.LinkedUID = CC.uid;
-            ConSerpentConstricting userCondition = CC.Chara.AddCondition<ConSerpentConstricting>(force: true) as ConSerpentConstricting;
-            userCondition.LinkedUID = TC.uid;
+            if (CC.AddCondition<ConSerpentConstricting>(force: true) is ConSerpentConstricting userCondition)
+            {
+                userCondition.LinkedUID = TC.uid;
+            }
             CC.Say("serpentine_constriction_start".langGame(CC.NameSimple, TC.NameSimple));
         }
         
@@ -550,10 +572,12 @@ Create a new class file for your Feat.
 <summary>Template for MyFeat.cs</summary>
 
 ```C#
+using System.Collections.Generic;
+
 // The namespace is used to organize related code in your mod. Since this is an Elements class, it makes sense to add it under Elements.
 namespace MyMod.Elements;
 
-// Make sure to match the Type defined in the Sheet section above. It inherits off the base "Feat" class used in Elin.
+// Make sure the class name matches the type defined in the Element sheet. It inherits from the base "Feat" class used in Elin.
 public class MyFeat : Feat
 {
     // I am overriding the Apply function to allow my mod to add functionality to my Feat. See Feat.cs in the base code to see what goes in there!
@@ -562,8 +586,8 @@ public class MyFeat : Feat
     // bool hint - If this is meant to be called to show hint text or not for this feat.
     public override List<string> Apply(int a, ElementContainer owner, bool hint = false)
     {
-        // For my purposes, I don't need any hint text outside the ones I defined in textPhase and textExtra above. So I go ahead and return immediately if this is a hint.
-        if (hint) return null;
+        // The base function shows the textExtra defined in the sheet as hint text. I don't need any other hint text, so I call it and return.
+        if (hint) return base.Apply(a, owner, hint);
         
         // I add two skeleton sections, one to handle if I am adding the feat...
         if (a == 1)
@@ -574,20 +598,18 @@ public class MyFeat : Feat
         {
         }
 
-        return null;
+        return hints;
     }
 }
 ```
 
 </details>
 
-At this point, I will have another example that a lot of people might find helpful.
-With the advent of Slime, it is possible to gain a spell as an ability, thus bypassing the spellstock requirement.
-So if you want a specific Feat to add an unlimited use spell, this is also where we would add it.
+For the Naga, the feat gives the character the two racial abilities.
 
-For Nagas, they are snakes after all, so to make them venemous, they will start with Poison Intonation (I know Poison isn't Venom, but I'm making do with what we got okay?)
+It also gives them a spell as an ability. A spell that is added this way does not use up spell stock, so this is also how you can make a Feat that grants a spell with unlimited uses. The Nagas start with Intonation of Poison, to make them venomous.
 
-I add a quick Constants class to make it look a little cleaner, then flesh out FeatNaga.cs to make it actually add the abilities to the character when they have the Feat.
+I put the ids into a `Constants` class to make the code easier to read, then filled in `FeatNaga.cs`.
 
 <details>
 <summary>Code for Constants.cs and FeatNaga.cs</summary>
@@ -596,7 +618,7 @@ I add a quick Constants class to make it look a little cleaner, then flesh out F
 namespace MyMod.Common;
 public class Constants
 {
-    // Important thing to note, these 3 are the same Ids I've defined my rows with in the Elements Source.
+    // These 3 are the same ids as in the Element sheet.
     public const int FeatNaga = 89062101; 
     public const int ActSerpentineAgility = 89062102;
     public const int ActSerpentineConstriction = 89062103;
@@ -604,6 +626,7 @@ public class Constants
 ```
 
 ```C#
+using System.Collections.Generic;
 using MyMod.Common;
 namespace MyMod.Elements;
 
@@ -611,13 +634,13 @@ public class FeatNaga : Feat
 {
     public override List<string> Apply(int a, ElementContainer owner, bool hint = false)
     {
-        if (hint) return null;
+        if (hint) return base.Apply(a, owner, hint);
         
         if (a == 1)
         {
             // Players and NPCs are slightly different when gaining abilities.
             // The NPCs maintain a list of abilities they can use, while Players are dependent more on the Element Container.
-            // So when this Feat is added, I need to change the behavior on how it is applied to the character depending on whether the character is player controlled or not.
+            // So the abilities are added in a different way depending on whether the character is the player or not.
             if (owner.Chara.IsPC)
             {
                 if (!owner.Chara.HasElement(Constants.ActSerpentineConstriction)) owner.Chara.elements.ModBase(Constants.ActSerpentineConstriction, 1);
@@ -632,12 +655,12 @@ public class FeatNaga : Feat
             {
                 if (!owner.Chara.ability.Has(Constants.ActSerpentineConstriction)) owner.Chara.ability.Add(Constants.ActSerpentineConstriction, 100, false);
                 if (!owner.Chara.ability.Has(Constants.ActSerpentineAgility)) owner.Chara.ability.Add(Constants.ActSerpentineAgility, 100, false);
-                owner.Chara.ability.Add(SPELL.weapon_Poison, 100, false);
+                if (!owner.Chara.ability.Has(SPELL.weapon_Poison)) owner.Chara.ability.Add(SPELL.weapon_Poison, 100, false);
             }
         }
         else if (a == -1)
         {
-            // Simillar to above, removing also requires me to remove it from different places.
+            // Similar to above, removing also requires me to remove it from different places.
             if (owner.Chara.IsPC)
             {
                 owner.Chara.elements.Remove(Constants.ActSerpentineConstriction);
@@ -645,16 +668,17 @@ public class FeatNaga : Feat
 
                 // This is the process to remove a permanent spell from the PC.
                 owner.Chara._listAbility?.Remove(SPELL.weapon_Poison);
-                if (owner.Chara._listAbility?.Count == 0) owner.Chara._listAbility = (List<int>) null;
+                if (owner.Chara._listAbility?.Count == 0) owner.Chara._listAbility = null;
             }
             else
             {
                 if (owner.Chara.ability.Has(Constants.ActSerpentineConstriction)) owner.Chara.ability.Remove(Constants.ActSerpentineConstriction);
                 if (owner.Chara.ability.Has(Constants.ActSerpentineAgility)) owner.Chara.ability.Remove(Constants.ActSerpentineAgility);
+                if (owner.Chara.ability.Has(SPELL.weapon_Poison)) owner.Chara.ability.Remove(SPELL.weapon_Poison);
             }
         }
 
-        return null;
+        return hints;
     }
 }
 ```
@@ -663,25 +687,28 @@ public class FeatNaga : Feat
 
 ## Sheet Editing: Creating a Custom Adventurer
 
-Now that we have a Custom Race Set up, let's bring it to life with a Custom Adventurer! Create and set up the Chara sheet in your Source.xlsx file, and start filling out your custom character. This part is mostly going to be your own imagination, but you still want to fill everything out properly. For this example, I'm going to add a Naga Bard, Sirimil.
+Now that we have a custom race, let's create a custom adventurer in the `Chara` sheet. Most of this part is up to your own imagination. For this example, I'm going to add a Naga musician, Simiril.
 
-A very important column to call out is the `tag` column. You can read more details about the column [here](https://elin-modding-resources.github.io/Elin.Docs/articles/10_Source%20Sheets/character#spawn-setting).
-- addZone(specwing) will make my custom character spawn in the fairy city of Specwing.
-- addBio(simiril) will link a biography file I can include to flesh out her background a bit more.
-- addThing(instrument_violin) will give her a violin to start, which makes sense for a pianist.
-- addThing(cloak_feather#Normal) will give her a Feather Cloak.
-- addThing(sword_nagawhip) will give her a unique weapon I will define in the next section.
+Set `trait` to `AdventurerCustom` to make the character an adventurer. The `tag` column decides where she appears and what she carries:
+- `addZone(specwing)` spawns her in the fairy city of Specwing.
+- `addBio(simiril)` links the biography file `bio_simiril.json`, which I include to flesh out her background a bit more. Put it in the `LangMod/EN/Data` folder.
+- `addThing(instrument_violin)` gives her a violin to start.
+- `addEq(martial_chakram#Superior)` equips her with a moon chakram of `Superior` rarity.
+- `addEq(cloak_feather#Normal)` equips her with a feather of `Normal` rarity, which is worn on the back.
+- `addThing(sword_nagawhip)` gives her the unique weapon I will define in the next section.
+
+`addEq` equips the item, while `addThing` only puts it in her inventory. See [Spawn Setting](../../10_Source%20Sheets/character#spawn-setting) for details.
 
 <details>
-<summary>Custom Naga Adventurer: Sirimil</summary>
+<summary>Custom Naga Adventurer: Simiril</summary>
 
 | ColumnId | Value |
 | ----------- | ----------- |
-| `id` | sirimil |
+| `id` | simiril |
 | `_id` | 89062107 |
-| `name` | Sirimil |
+| `name` | Simiril |
 | `aka` | Mystic Mantra |
-| `renderData` | @chara |
+| `_idRenderData` | @chara |
 | `colorMod` | 0 |
 | `LV` | 40 |
 | `chance` | 0 |
@@ -695,7 +722,7 @@ A very important column to call out is the `tag` column. You can read more detai
 | `actCombat` | SongValor,ActGazeDim/50,SpSummonShadow/30 |
 | `elements` | weaponSword/20,music/40,evasion/10,evasionPlus/5,eyeofmind/5 |
 | `category` | chara |
-| `bio` | f/29/550/470/friendly|私|君 |
+| `bio` | f/29/550/470/friendly\|私\|君 |
 | `works` | Instrument |
 | `idText` | bard |
 
@@ -704,7 +731,7 @@ A very important column to call out is the `tag` column. You can read more detai
 <details>
 <summary>bio_simiril.json</summary>
 
-```
+```json
 {
     "BirthDay": 21,
     "BirthMonth": 6,
@@ -713,7 +740,7 @@ A very important column to call out is the `tag` column. You can read more detai
     "BirthLocation": "Kjaraht",
     "Mom": "Temple Guardian",
     "Dad": "Temple Guardian",
-    "Background": "A traveling musician from a far away desert region. Although initially people are frightened by her monstrous body, they are quickly won over when witnessing her enchanting performance of dance and song. Her presence is a welcome one for any bar, bringing up the spirits all the patrons.",
+    "Background": "A traveling musician from a far away desert region. Although initially people are frightened by her monstrous body, they are quickly won over when witnessing her enchanting performance of dance and song. Her presence is a welcome one for any bar, bringing up the spirits of all the patrons.",
     "FavFood": "yakiimo",
     "FavCategory": "booze",
     "LikeThing": "goods_charm",
@@ -725,7 +752,7 @@ A very important column to call out is the `tag` column. You can read more detai
 
 ## Sheet Editing: Creating a Custom Weapon for the Adventurer
 
-Let's give our custom pianist a little more flair. I'm going to create a unique sword for her, a Naga Swordwhip.
+The unique weapon is a sword called Naga Whipsword. Add it to the `Thing` sheet. See [Thing](../../10_Source%20Sheets/thing) for all the columns.
 
 <details>
 <summary>Custom Weapon: Naga Whipsword</summary>
@@ -736,7 +763,7 @@ Let's give our custom pianist a little more flair. I'm going to create a unique 
 | `name` | Naga Whipsword |
 | `unknown` | serpent adorned sword |
 | `category` | sword |
-| `renderData` | @obj_S flat |
+| `_idRenderData` | @obj_S flat |
 | `colorMod` | 100 |
 | `recipeKey` | - |
 | `defMat` | steel |
@@ -757,21 +784,40 @@ Let's give our custom pianist a little more flair. I'm going to create a unique 
 
 ## Misc: Finishing Touches
 
-Create/Source some sprites for your work, and drop them all into the correct locations, then that actually should be it!
-Build your package and load Elin. After selecting Extra races and classes you should be able to see the newly made Naga class.
+Make some images for your work and put them in these places. The images in `Portrait` and `Texture` are `.png` files with a transparent background, and their file names must match the ids and aliases in your sheets.
+
+```txt:no-line-numbers
+Mod_Naga/
+  package.xml
+  preview.jpg
+  MyMod.dll                            ← built from your C# project
+  LangMod/EN/
+    Source.xlsx
+    Data/bio_simiril.json
+  Portrait/
+    UN_simiril.png                     ← portrait, 240×320
+  Texture/
+    simiril.png                        ← character sprite
+    sword_nagawhip.png                 ← item sprite
+    ActSerpentineAgility.png           ← ability icons, 48×48
+    ActSerpentineConstriction.png
+    ConSerpentineAgility.png           ← condition icons, 32×32
+    ConSerpentConstriction.png
+    ConSerpentConstricting.png
+```
+
+Abilities and conditions without an icon file show a default icon. The feat does not need an icon.
+
+Build your C# project and start Elin. In character creation, check `Extra Races and Classes`, and you should be able to select the new Naga race.
 ![](./Assets/NagaRaceSelect.png)
 
-Upon selecting Naga and loading in your game, in your ability bar you should have all 3 of the abilities we wanted them to have.
+After you create the character and start the game, the two racial abilities and the spell are in your ability list.
 
 ![](./Assets/NagaAbilities.png)
 
 
-Then, head to Specwing, and you should be able to find your new custom adventurer hanging around!  
+Then head to Specwing, where you should find your new adventurer. Adventurers move to other places over time. If you want her to stay in Specwing, add `addFlag(StayHomeZone)` to the `tag` column. Except for `addZone`, the tags in this example only take effect when she is created. If she already exists in your save, test the change in another save.  
 ![](./Assets/NagaCustomAdventurer.png)
 ![](./Assets/NagaCustomAdventurerTalk.png)
 
-
-
-
-
-
+The first time the game loads your mod, it exports the texts of your sheets to `SourceLocalization.json` in the `LangMod` subfolder of your game language, such as `LangMod/EN`. The texts in this file take priority over the sheets. If you change a name or a description in `Source.xlsx` later and the game still shows the old text, delete this file and restart the game. If you have already translated texts in it, edit the file instead. See [Translation](../../10_Source%20Sheets/localization).

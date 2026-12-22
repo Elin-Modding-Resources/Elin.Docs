@@ -4,7 +4,7 @@ layout: home
 
 hero:
   name: "Elin 模组 Wiki"
-  text: "社区整合Mod制作教程"
+  text: "社区整理的模组制作资源"
   
   image:
     src: "/elin-portrait.png"

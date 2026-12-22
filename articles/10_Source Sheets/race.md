@@ -1,103 +1,100 @@
 ---
 title: Race
 author: Han
-description: Comments about columns of Race sheet.
+description: Reference for the Race source sheet columns.
 date: 2025/9/19 00:00
 tags: SourceSheet/Race
 ---
 
 # Race Sheet
 
-<LinkCard t="SourceChara/Race" u="https://docs.google.com/spreadsheets/d/1CJqsXFF2FLlpPz710oCpNFYF4W_5yoVn/edit?gid=1953808581#gid=1953808581" />
+<LinkCard t="SourceChara/Race" u="https://docs.google.com/spreadsheets/d/1CJqsXFF2FLlpPz710oCpNFYF4W_5yoVn/edit?gid=1235488427#gid=1235488427" />
 
-The Race Sheet is stored inside the Chara sheet; change the tab at the bottom.
+The Race sheet is a tab of the Chara sheet. Switch tabs at the bottom.
 
 **When making source sheets, you must copy the first 3 rows of the official source sheet completely and start your data at the 4th row.**
 
 ::: details About columns, empty rows and empty cells
-**Missing columns are filled with empty values.** The game logs a `#source ill-format` warning (visible in Player.log) and keeps loading. Reordered columns are re-mapped by header name automatically. Still, copy the whole official header row as-is; it avoids both paths entirely.
+**Copy the whole official header row as-is.** Missing columns are filled with empty values, and the game logs a `#source ill-format` warning in Player.log. Reordered columns are matched by header name.
 
-**A row with an empty `id` aborts the rest of the sheet**: every row after it is skipped, with no warning. Do not use blank rows to group your data unless you intend to.
+**A row with an empty `id` ends the sheet.** Every row after it is skipped without a warning, so do not separate your data with blank rows.
 
-**An empty cell is not an empty value**: the game falls back to the default on row 3. This sheet defaults `vigor` to `100`, `DV`/`PV` to `0`, `geneCap` to `3`, `material` to `meat`, `corpse` to `_meat,20`, `blood` to `2`, `age` to `8,50` and `food` to `100`.
+**An empty cell takes the default value from row 3**: `100` for `vigor` and `food`, `0` for `DV` and `PV`, `3` for `geneCap`, `meat` for `material`, `_meat,20` for `corpse`, `2` for `blood`, `8,50` for `age`. The other columns have no default, and empty numbers count as `0`, so always fill in `life`, `mana`, `SPD` and `height`.
 
-You can change the defaults on row 3 to apply them to all other rows.
+You can change row 3 of your own sheet to set defaults for all of its rows.
 :::
 
 ## Sheet Columns
 
 |Column|Type|Description|
 |-|-|-|
-|id|string|The most important cell of an entry that distinguishes it from everything else on the SourceChara sheet. If the ID matches a vanilla entry's or another mod's entry's ID, the last sheet to load will override all the others. This value cannot contain spaces or special characters.|
-|name_JP|string|The name of this race in Japanese.|
-|name|string|The name of this race in English. Other languages use SourceLocalization.json.|
-|playable|integer|Designates whether this race is usable by players during character creation. `1`: available by default. `2`–`6`: requires the "extra races" option. `7`–`8`: requires the "all races" option. `9`: never selectable, usually reserved for special races like gods/demons.|
-|tag|string[]|A comma-separated list of tags applied to this race. See [Tag Reference](#tag-reference) below for common tags.|
-|life|integer|The base life stat; determines HP pool.|
-|mana|integer|The base mana stat; determines MP pool.|
-|vigor|integer|The base vigor stat; determines stamina (SP) pool.|
-|DV|integer|The base dodge value. Gives this race built-in dodging (e.g., fairy).|
-|PV|integer|The base protection value. Gives this race built-in protection (e.g., golem).|
-|PDR|integer|Physical Damage Reduction. A percent reduction in damage taken from physical sources.|
-|EDR|integer|Elemental Damage Reduction. A percent reduction in damage taken from elemental sources.|
-|EP|integer|Evade Perfect. This race has an additional protection layer via perfect evasion, which is a separate evasion roll.|
-|STR/END/DEX/PER/LER/WIL/MAG/CHA/SPD|integer|Base attribute parameters: the starting value at level 1, added to the class's value of the same name. All but SPD scale with character level (`lvFactor` 50). Potential is not set here; attributes always start at 80 potential.|
-|ratio|—|Macro to approximate the race strength; unused in-game. Leave blank.|
-|INT|integer|The "intelligence" of this race. A character with INT less than `10` cannot open **locked** doors on its own; regular doors have no INT requirement.|
-|martial|integer|The starting level of the Martial Arts skill. Like the nine attributes, it is part of what the race grants and is applied when a character is generated.|
-|pen|integer|Unused by the game. Keep the column; the value does not matter.|
-|elements|elements|Inherent elements added to this race, applied through the same element map as the attribute columns. What the value means depends on the element: a **skill** takes a starting level and, when above 1, also adds `value × 10` potential (`weaponSword/3` = +3 levels and +30% potential; `1` only unlocks the skill); an **attribute** takes a starting value; a **feat** takes its level. Every race also implicitly has 21 basic skills at level 1 (crafting, gathering, every weapon, shield, armors, evasion, meditation, faith); listing one of them here overrides that 1. Format: `element_alias/value` (a missing value counts as 1).|
-|skill|string|Unused by the game. Vanilla puts author notes here (`●`, or skill names separated by spaces), which are never read; `elements` is the column that actually applies skills.|
-|figure|string|Dictates what body parts this race starts with. See [Figure Reference](#figure-reference) below.|
-|geneCap|integer|How many gene slots this race has.|
-|material|string|What material this race is made of.|
-|corpse|string[]|The corpse drop, formatted as `itemID,chance`. The chance is a numerator over 1500, so the default `_meat,20` is about 1.3%. **Both parts are required**; a missing chance fails when the drop is rolled.|
-|loot|string[]|Loot specific to this race.|
-|blood|integer|The blood decal this race leaves when wounded, using the same numbering as the material table's `decal` column. `2` is normal red blood. For reference, see the blood column in the `chara` sub-table of the official source. As with other columns, an empty cell uses the default value.|
-|meleeStyle|string|The attack type used when this race attacks **unarmed** (with a weapon in hand the weapon's own type applies, except for martial-arts weapons). Leave blank to randomise between punch and kick each time. Options: `Slash`, `Pierce`, `Blunt`, `Punch`, `Kick`, `Bow`, `Gun`, `Claw`, `Bite`, `Spore`, `Gaze`, `Sting`, `Touch`, `Cane` (**not case sensitive**). A word outside this list is not ignored; it fails when the character attacks unarmed.|
-|castStyle|string|The casting effect of this race. Mostly used for flavor text.|
-|EQ|string[]|Any non-empty value enables equipment generation when a character of this race is created; the content itself is never read. The actual equipment comes from the Chara sheet's `equip` column or the job's `equip`/`weapon`. Vanilla uses `"all"` or blank.|
-|sex|integer|Unused by the game (gender comes from the first segment of the Chara sheet's `bio` column). Keep the column; the value does not matter.|
-|age|integer[]|The age range used when spawning this race, as comma-separated `start,end`. For example, `8,50` means they spawn between ages 8 and 50.|
-|height|integer|The average height of this race. Generated characters vary by about 20% around it. It also has two effects that are easy to miss: corpse weight is derived from height, and characters shorter than 500 without the `webfree` tag can be caught in spider webs.|
-|breeder|integer|The breeding chance while kept as livestock, rolled against a baseline of 2500; higher values breed more often (breeding policies lower the baseline and so raise the chance). **`0` does not mean never**: it still breeds at roughly 1/2500, even though the ranch screen shows 0%.|
-|food|string[]|A multiplier for how good the meat of this race is, as a percentage. Only the first entry is read.|
-|fur|string|The shearing yield, formatted as `itemID/materialAlias` (for example `fiber/wool`). **A non-empty value is what makes the race shearable**, so a half-filled value fails at shearing time. Leave it blank if the race cannot be sheared.|
-|detail_JP|string|The details/backstory of this race in Japanese.|
-|detail|string|The details/backstory of this race in English.|
+|id|string|Unique ID of the race. If it matches the ID of a base game entry or another mod's entry, the last sheet to load replaces the others. Do not use spaces; use snake_case instead, e.g. `mymod_race_naga`.|
+|name_JP|string|Name of the race in Japanese.|
+|name|string|Name of the race in English. Other languages use [SourceLocalization.json](./localization).|
+|playable|int|Whether players can pick this race during character creation. `1`: always. `2`–`6` or blank: only with "Extra Races and Classes" checked on the character creation screen. `7`–`8`: only with "Extended extra races and classes" turned on in the game settings. `9`: never. Adventurers get a random race with a value of `1` or blank.|
+|tag|string[]|Tags, comma-separated. See [Tag Reference](#tag-reference) below.|
+|life|int|Life. Maximum HP as a percentage; `100` is normal.|
+|mana|int|Mana. Maximum MP as a percentage; `100` is normal.|
+|vigor|int|Vigor. Maximum stamina (SP) as a percentage; `100` is normal.|
+|DV|int|Base DV, which dodges physical attacks (e.g. fairy `25`).|
+|PV|int|Base PV, which reduces physical damage (e.g. golem `10`).|
+|PDR|int|Physical Damage Reduction, in percent. Negative values increase the damage.|
+|EDR|int|Elemental Damage Reduction, in percent. Negative values increase the damage.|
+|EP|int|Perfect Evasion: the chance in percent to evade a physical attack, rolled separately from DV.|
+|STR/END/DEX/PER/LER/WIL/MAG/CHA/SPD|int|Attributes at level 1, added to the job's column of the same name. All except SPD grow with character level. The normal SPD is `100`.|
+|ratio|—|Formula that estimates the strength of the race. The game does not read it, so leave it blank.|
+|INT|int|Intelligence. A character with less than `10` cannot open **locked** doors. Unlocked doors have no requirement.|
+|martial|int|Level of the Martial Art skill at character level 1.|
+|pen|int|Unused.|
+|elements|string|Feats, skills and other elements of the race, from the alias column of the [Element sheet](./element), comma-separated. Add `/N` for the level or value (default `1`), e.g. `featUndead/1,meditation/4`. A skill above `1` also starts with `N × 10` extra potential. Every race already has these skills at level 1: Crafting, Lumberjacking, Carpentry, Mining, Gathering, Throwing, Shield, Light Armor, Heavy Armor, Evasion, Meditation, Faith, and all weapon skills except Gun. If you list one of them, your value replaces the 1.|
+|skill|string|Unused. The base game keeps notes here. Skills go into `elements`.|
+|figure|string|Body parts of the race. See [Figure Reference](#figure-reference) below.|
+|geneCap|int|Number of gene slots.|
+|material|string|Material of the race. Select from the alias column of the [Material sheet](./material).|
+|corpse|string[]|Corpse drop, written as `itemID,chance`. The chance is out of 1500, so the default `_meat,20` is about 1.3%. **Both parts are required**; without the chance, an exception occurs when the character dies.|
+|loot|string[]|Extra drops of the race, comma-separated, e.g. `tail_dog/10`. **Every entry needs `/N`**, the chance per mille. The format is the same as `loot` in the [Chara sheet](./character).|
+|blood|int|Number of the blood stain the race leaves when hurt. See [Decal](./material#decal) for the numbers. `2` is red blood.|
+|meleeStyle|string|Attack type of **unarmed** attacks: `Slash`, `Pierce`, `Blunt`, `Punch`, `Kick`, `Bow`, `Gun`, `Claw`, `Bite`, `Spore`, `Gaze`, `Sting`, `Touch` or `Cane`, not case-sensitive. Blank picks punch or kick at random for each attack. Any other word causes an exception when the character attacks unarmed.|
+|castStyle|string|Message shown when the race casts a spell, given as an ID in the Game language sheet. The base game has `castGaze`, `castMachine`, `castSpider`, `castSpill`, `castSpore` and `castTentacle`. Blank shows the normal message.|
+|EQ|string[]|Enter `all` to generate equipment for characters of this race. Any value works. The `equip` column of the character and the `equip` and `weapon` columns of the job decide which equipment is generated.|
+|sex|int|Unused. Gender is set in the `bio` column of the Chara sheet.|
+|age|int[]|Age range of generated characters, as `min,max`. Both numbers are required.|
+|height|int|Average height in cm. Generated characters vary by about 20%. Corpses of taller races are heavier. Races shorter than `500` can be caught in webs unless they have the `webfree` tag.|
+|breeder|int|Chance to lay an egg or give milk each day as livestock, out of about 2500. With `0` the chance is still 1/2500, although the resident list shows 0.|
+|food|string[]|Quality of the meat of this race, in percent. Only the first value is used.|
+|fur|string|Shearing yield, written as `itemID/material alias`, e.g. `fiber/wool`. **Both parts are required**; without the material, an exception occurs when the character is sheared. Blank: cannot be sheared.|
+|detail_JP|string|Description of the race in Japanese.|
+|detail|string|Description of the race in English.|
 
 ## Tag Reference
 
-Common tags used in the `tag` column:
-
 |Tag|Description|
 |-|-|
-|`human`|This race is a humanoid (including humans) and speaks common.|
-|`fairy`|This race is a fairy.|
-|`humanSpeak`|Not a humanoid, but can speak common. Speaking common means let the character talk without parentheses.|
-|`gelatin`|Present on slime-like vanilla races (e.g. Putit); no direct code effect found; the slime material comes from the `material` column (`jelly`). Avoid using the `gelatin` tag.|
-|`sand`|This race will spawn in sand zones.|
-|`ride`|This race has good riding aptitude.|
-|`noRide`|This race has bad riding aptitude.|
-|`mofu`|This race will be indiscriminately cuddled (petted) and vigorously fluffed by everyone and everything.|
-|`fish`|This race is considered a fish. Used for Bane.|
-|`undead`|This race is considered undead. Used for Bane. Cannot be detected with Telepathy.|
-|`god`|This race is considered a god. Used for Bane. Do not watch birds with.|
-|`animal`|This race is considered an animal. Used for Bane; can show up in Animal Tamers.|
-|`sleepBeside`|This race will try to sleep alongside you if it's in your faction and zone.|
-|`insect`|Present on insect vanilla races; no direct code effect found (can still be matched by SpawnList tag filters).|
-|`plant`|This race is considered a plant. Can be dominated by Kumiromi.|
-|`filth`|Usage unclear.|
-|`dragon`|This race is considered a dragon.|
-|`webfree`|This race can freely move through webs; used for spiders.|
-|`cat`|This race is a cat. Do not eat.|
-|`water`|This race will spawn in water zones.|
-|`machine`|This race is considered a machine. Used for Bane. Can be dominated by Mani. Can be upgraded by Mani Shotgun Faction effect.|
-|`horror`|This race is considered a horror. Cannot be detected with Telepathy. Races such as Yith have this tag.|
+|`human`|Humanoid, including humans. Talks without parentheses. Can appear at slave masters. Affected by Man Bane.|
+|`humanSpeak`|Not a humanoid, but talks without parentheses.|
+|`animal`|Animal. Can appear at animal tamers and leaves a corpse more often. Affected by Animal Bane.|
+|`undead`|Undead. Cannot be detected by telepathy. Affected by Undead Bane.|
+|`machine`|Machine. Cannot be detected by telepathy. Affected by Machine Bane. Can be dominated through Favor of the Machine, and strengthened by the Hardware Upgrade enchantment.|
+|`horror`|Horror (e.g. yith). Cannot be detected by telepathy.|
+|`fish`|Fish. Affected by Fish Bane.|
+|`fairy`|Fairy. Affected by Fairy Bane.|
+|`god`|God. Affected by God Bane.|
+|`dragon`|Dragon. Affected by Dragon Bane.|
+|`plant`|Plant. Can be dominated through Favor of the Harvest.|
+|`sand`, `water`|Also spawns in sand or water areas. These are [spawn filter tags](./character#the-other-kind-of-tag-spawn-filters). A race with `water` also heads for deep water when idle.|
+|`ride`|Good riding aptitude.|
+|`noRide`|Bad riding aptitude.|
+|`mofu`|Other characters and the player can cuddle it.|
+|`sleepBeside`|If it belongs to your faction and is in the same zone, it sometimes comes to sleep beside you.|
+|`webfree`|Moves freely through webs.|
+|`cat`|Does not make a race count as a cat. Only the race IDs `cat`, `catsister` and `catgod` do.|
+|`gelatin`, `insect`, `filth`|No effect.|
 
 ## Figure Reference
 
-The `figure` column uses Kanji characters separated by pipes (`|`) to represent body parts. A part can repeat, and each repetition adds one more slot: `手|手|指|指` means two hands and two finger slots. Most vanilla humanoids use `頭|首|体|背|手|手|指|指|腕|腰|脚|足|`.
+The `figure` column lists body parts as Japanese characters separated by `|`. A part can repeat, and each repetition adds one more slot: `手|手|指|指` means two hands and two finger slots. Most humanoids in the base game use `頭|首|体|背|手|手|指|指|腕|腰|脚|足|`.
+
+Copy the characters from the table below. Any other character, including the simplified Chinese form such as `头`, is ignored without a warning.
 
 |Character|Body Part|
 |-|-|
@@ -109,15 +106,5 @@ The `figure` column uses Kanji characters separated by pipes (`|`) to represent 
 |`指`|Finger|
 |`腕`|Arm|
 |`腰`|Waist|
-|`脚`|Leg. **Currently disabled in code**: the entry is skipped and creates no slot (vanilla rows still contain it)|
+|`脚`|Leg. Does not create a slot, although base game rows contain it|
 |`足`|Foot|
-
-<!--注释
-《Elin》相关术语，均是英=中=日
-1.Bane=特攻=特攻
-2.Bird watching=观鸟=鳥を眺める，语境示例: "鳥を眺めにいかない？"
-3.life=生命力=生命，这是参与计算HP的生命力
-4.mana=玛娜=マナ，这是参与计算MP的玛娜
-5.vigor=活力=活力，这是参与计算SP的活力
-6.Yerles=耶鲁人=イエルス
--->

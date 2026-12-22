@@ -8,33 +8,31 @@ tags: Guide/General
 
 # Part 3 - Transplanting enchantments
 
-Now that our Item and Crafting station are done, we might as well test them properly, we know that while crafting items, the enchantment of the ingredients are inherit by the resulting crafted item, but, maybe there are some restriction on what is inherited or not, so lets craft our gun using some seed with enchantments.
+Crafted items inherit enchantments from their ingredients, but there may be restrictions on which ones are inherited. To find out, craft the gun using some seeds with enchantments.
 
 ::: tip
-For that I suggest relying on cheating to save time, in my case the two tools I use mostly are [YK Testing Tool](https://steamcommunity.com/sharedfiles/filedetails/?id=3365678112) and [Unity Explorer](https://steamcommunity.com/sharedfiles/filedetails/?id=3364902496&searchtext=unity), I'll leave how to use them for you to learn.
+I suggest cheating the materials in to save time. The two tools I use most are [YK Testing Tool](https://steamcommunity.com/sharedfiles/filedetails/?id=3365678112) and [Unity Explorer](https://steamcommunity.com/sharedfiles/filedetails/?id=3364902496&searchtext=unity). Unity Explorer lets you look inside objects while the game is running, which we'll do at the end of this part.
 :::
 
-Lets go ahead and cheat ourselves the materials for our gene gun, also making sure that our seed does have a enchantment, I'll be using these:
+Get the materials for the gene gun and make sure the seeds have an enchantment. I'll be using these:
 ![](./Assets/seed.png)
 
-And by going over to our crafting table and imputing our desired ingredients we get...
+Put them into the recipe at our crafting table:
 ![](./Assets/noenccraft.png)
 
-Nothing? Oh well, unfortunately, my suspicion about restrictions was right, not every enchantment is inherited. For you, it might not make sense to suspect these kinds of things, even though this one might be within reason to suspect. The reason I decided to test that right away was previous knowledge of the `Element` class. Let me show you: head over to your decompiler of choice or [Elin Decompiled](https://elin-modding-resources.github.io/Elin-Decompiled/) (courtesy of yours truly) and search for the `Element` class.
+The product doesn't have the enchantment, so not every enchantment is inherited. I suspected this because I already knew the `Element` class. Open your decompiler of choice or [Elin Decompiled](https://elin-modding-resources.github.io/Elin-Decompiled/) (courtesy of yours truly) and search for the `Element` class. Among its properties you'll find this:
 
-In there, if we quickly go through its functions and properties, you'll find this:
+[IsFoodTrait](https://elin-modding-resources.github.io/Elin-Decompiled/classElement.html#a716329ae199c949c792979d0be1ffaec)
 
-[IsFoodTrait](https://elin-modding-resources.github.io/Elin-Decompiled/classElement.html#a4a285c3ae82445a9c479a5c77a7d2129)
+If you read the code that references it, you'll see that crafting only passes these elements on to products such as food, drinks and seeds. Our gun is a tool, so it gets nothing.
 
-Specific, isn't it? I won't make you do that, but if you read around things that reference it, it quickly becomes apparent that "foodTrait" elements only show up in foods (surprise, surprise).
-
-In any case, we would've found this out pretty quickly, and this knowledge alone does nothing for us right now (but it will in the future). What we need to do now is find where and how items are crafted and understand it so we can patch it.
+Next we have to find where and how items are crafted, so we can patch it.
 
 ## Finding our target method
 
-We know exactly what possibly calls the crafting functions: the "Craft" button on the crafting window. To easily find UI element classes, you can just search for classes or files that have "Layer" in their name. Fortunately, searching for [`LayerCraft`](https://elin-modding-resources.github.io/Elin-Decompiled/classLayerCraft.html) lands us exactly where we wanted. Now it's a reading game—let's find out what our little button is calling.
+The "Craft" button on the crafting window has to call the crafting code at some point. To find the class of a UI window, search for classes that have "Layer" in their name. Here that is [`LayerCraft`](https://elin-modding-resources.github.io/Elin-Decompiled/classLayerCraft.html). Now find out what the button calls.
 
-After a bit of reading we can safely assume its [OnClickCraft](https://elin-modding-resources.github.io/Elin-Decompiled/classLayerCraft.html#a209d122805d09c7b140dccc89c9d047f), quickly reading through it doesn't seems it directly calls any methods related to crafting, for now, let's keep going. Our next stop will be [RefreshProduct](https://elin-modding-resources.github.io/Elin-Decompiled/classLayerCraft.html#a2c6414e8cab7664c6aef5a050e70fff1), while following simple logic it doesn't seem to make sense but this method actually calls `recipe.Craft()`
+The button calls [OnClickCraft](https://elin-modding-resources.github.io/Elin-Decompiled/classLayerCraft.html#a209d122805d09c7b140dccc89c9d047f). It doesn't craft anything directly. It only creates an `AI_UseCrafter` and hands it to the player character. Keep that name in mind and look at the rest of the class. [RefreshProduct](https://elin-modding-resources.github.io/Elin-Decompiled/classLayerCraft.html#a2c6414e8cab7664c6aef5a050e70fff1), despite its name, calls `recipe.Craft()`:
 
 ```cs
 foreach (Recipe.Ingredient ingredient in recipe.ingredients)
@@ -52,7 +50,27 @@ if (thing.sockets != null)
 }
 ```
 
-Oh well, its what we have, let's follow it and investigate more, [`Recipe.Craft()`](https://elin-modding-resources.github.io/Elin-Decompiled/classRecipe.html#ac02871547f61b1b6ac605f8e32030463), couple of points to note here, this method is virtual and if we check what references this method you'll see `AI_UseCrafter.Run()`, remember that from `OnClickCraft` earlier? It seems we're on the right track. Time to test, a small postfix patch will give us our answers.
+Follow it to [`Recipe.Craft()`](https://elin-modding-resources.github.io/Elin-Decompiled/classRecipe.html#ac02871547f61b1b6ac605f8e32030463). This method is virtual, and one of the methods that reference it is `AI_UseCrafter.Run()`, the same `AI_UseCrafter` as in `OnClickCraft`. We're on the right track, and a small postfix patch will confirm it.
+
+A patch only runs after Harmony has been told to apply it. If your plugin class doesn't do that yet, add it to `Awake()`. The patches below also use a static `Log`, so set it there too:
+
+```cs
+[BepInPlugin("your.unique.modguid", "My Elin Mod", "1.0.0")]
+public class Plugin : BaseUnityPlugin
+{
+    internal static ManualLogSource Log; // needs using BepInEx.Logging;
+
+    private void Awake()
+    {
+        Log = Logger;
+        new Harmony("your.unique.modguid").PatchAll(); // needs using HarmonyLib;
+    }
+
+    // OnStartCore() from part 2 stays here
+}
+```
+
+Then add the patch:
 
 ```cs
 [HarmonyPatch]
@@ -66,38 +84,40 @@ public class ItemCrafting
 }
 ```
 
-Build it, go in-game, craft our gun, check the console and you'll see... **nothing**. Well, not our expected outcome, but that's how things are, we have other options, one is them is very quick and easy, remember that `Craft()` is virtual? Let's take a look at it's overrides, it so happens that there is only one: [`RecipeCard.Craft`](https://elin-modding-resources.github.io/Elin-Decompiled/classRecipeCard.html#a90e5d744f49ca9e50e8912ef9fbd3f4c), we'll try with this one now:
+Build it, go in-game, craft the gun and check the BepInEx console. Nothing shows up. `Craft()` is virtual, so a subclass may override it, and then our patch on `Recipe` never runs. There is only one override: [`RecipeCard.Craft`](https://elin-modding-resources.github.io/Elin-Decompiled/classRecipeCard.html#a90e5d744f49ca9e50e8912ef9fbd3f4c). Change `typeof(Recipe)` to `typeof(RecipeCard)` and try again:
 
 ![We Crafting boys!](./Assets/found.png)
 
-Target acquired! There it is, this is the method we want, we can now move on by first making sure that our item is really not inheriting our food enchantment and if not, then making sure it receives it.
+This is the method we want. Next we check that the gun really isn't inheriting the enchantment, and then make sure it receives it.
 
 ::: info
-If you happen to be following along you might have noticed that `We crafting boys!` was triggered multiple times, for brevity I'll just spoil right away the reason: One of the logs is our actual item being crafted, the other logs are "ghost" items crafted to display on the crafting window, boring right? Took me a minute to figure out why that was happening.
+`We crafting boys!` is logged multiple times. One of the logs is the actual item being crafted. The others are "ghost" items crafted for display on the crafting window.
 :::
 
 ## Transplanting the enchantment
 
-Time to grab our `__result` and do some iterating...
+The crafted item is the return value of `Craft()`, which Harmony gives us as `__result`. Keep the `[HarmonyPostfix, ...]` line of the patch and replace the method below it, so that it logs all elements of the item:
 
 ```cs{1,5}
 public static void Craft(Thing __result)
 {
     foreach (int k in __result.elements.dict.Keys)
-        {
-            Plugin.Log.LogMessage("Key: " + k + " [Value]Element: " + __result.elements.dict[k].FullName);
-        }
+    {
+        Plugin.Log.LogMessage("Key: " + k + " [Value]Element: " + __result.elements.dict[k].FullName);
+    }
 }
 ```
 
 And that gives us:
 ![Confirmed](./Assets/notraitoncraft.png)
 
-Now that we've confirmed it really isn't there, we just add it. We'll take `List<Thing> ings` and iterate over it, and just to make sure we're only getting our seeds enchantments let's find out what `Trait` seeds have so we can filter them. We can easily find that out on the original SourceCard spreadsheet... Obviously enough seeds have the TraitSeed trait, who would've guessed... Okay, then we shall ignore anything that doesn't have `TraitSeed`, don't forget to log your way out of goofing up and lastly we transplant our so desired enchantment:
+The enchantment isn't there, so we add it ourselves. The ingredients are in the parameter `List<Thing> ings`. We only want the seeds, and the `trait` column of the original SourceCard spreadsheet tells us how to recognize them: seeds have the trait `Seed`, which is the class `TraitSeed` in the code. Skip every ingredient without `TraitSeed`, log what you find, and copy the enchantment to the gun. The method runs for every recipe in the game, so first return if the product isn't our gun:
 
-```cs{1,3,5,13}
-public static void Craft(Thing __result, List<Thing> ings)
+```cs{1,3,7,15}
+public static void Craft(Thing __result, List<Thing> ings) // List needs using System.Collections.Generic;
 {
+    if (__result.id != "gene_gun") return;
+
     ings.ForEach(x =>
     {
         if (x.trait is not TraitSeed) return;
@@ -117,10 +137,10 @@ public static void Craft(Thing __result, List<Thing> ings)
 ```
 
 ![Correct](./Assets/rightenc.png)
-Right, that's the right ingredient, the right element and no errors. But...
+The log shows the right ingredient and the right element, and there are no errors.
 
 ![NoEnchant](./Assets/uinoenc.png)
-Our crafted gun still doesn't show its enchantment... But, inspecting our gun with Unity Explorer we can see that element 447 is there.
+The tooltip of the crafted gun still doesn't show the enchantment. But if we inspect the gun with Unity Explorer, we can see that element 447 is there.
 ![inspecting gun](./Assets/ueinspect.png)
 
-Well that's good news, we can call our transplant a success, but that comes with bad news, we'll have to patch UI so that the enchantment shows up. Onto a bit of UI next.
+The transplant works. What's left is to patch the UI so that the enchantment shows up, which we do in [part 4](./part_4_fixing_ui).

@@ -1,18 +1,18 @@
 ---
-title: Part 5 - Custom trait and Functionality
+title: 第 5 部分 - 自定义特性与功能
 author: Drakeny
-description: A Generalist guide on making mods - Part 5
+description: 模组制作通用教程 - 第 5 部分
 date: 2024/12/15 22:20
 tags: Guide/General
 ---
 
-# Part 5 - Custom trait and Functionality
+# 第 5 部分 - 自定义特性与功能
 
-We are nearing the finish line for our new feature/mod, all that is left is giving our gun the ability to shoot, applying the existing Enchantment that our Gun carries to the target while ensuring the target contains a `GrowSystem` and finally we will embellish our work a bit by playing sound and visual effects during our actions.
+最后一部分要让枪能够射击：先检查目标是不是植物，再把枪携带的附魔附加给它。最后添加音效和视觉特效。
 
-## Creating a new Trait
+## 创建新特性
 
-We are going to start off by making ourselves a new Trait. Create a new .cs file with the name of our trait, in this case `TraitGeneGun.cs`, we'll make a class with the same name and we are going to be deriving it from `TraitTool`, because we are a tool, and tools can't be stacked.
+特性（Trait）是决定物品行为的类。新建一个以特性命名的 .cs 文件 `TraitGeneGun.cs`，在里面写一个同名的类。这把枪是工具，而工具不能堆叠，所以让它继承 `TraitTool`。
 
 ```cs
 class TraitGeneGun : TraitTool
@@ -20,17 +20,17 @@ class TraitGeneGun : TraitTool
 }
 ```
 
-That's it, we now have a new trait, we can go to our Thing sheet and add `GeneGun` to the trait column, yes, without the "Trait" part.
+然后打开 Thing 工作表，在 `gene_gun` 的 `trait` 列填入 `GeneGun`，不写“Trait”前缀。
 
-## Adding functionality
+## 添加功能
 
-Before we continue, I'd like to recommend that if you want to have a better understanding of a fair chunk of how the game works, that you take your time to read the base classes of most common things in the game that we've been interacting so far, such as the `Card` and `Thing` class and in this case, the `Trait` class. This is knowledge that we'll be making use right now as we override a very "obvious" function:
+建议读一读我们一直在接触的那些基类，例如 `Card`、`Thing` 和 `Trait`，从中可以了解游戏的很多运作方式。现在需要重写的方法就在 `Trait` 里：
 
 ```cs
 public override void TrySetHeldAct(ActPlan p)
 ```
 
-This will allow us to execute specific actions while holding our item, the first one we need to do as mentioned earlier is make sure that our target has a `GrowSystem`, additionally let's also make it so that we can only our gun on our territory.
+它用来添加手持物品时可用的动作。首先要确认目标可以生长，也就是带有 `GrowSystem`。另外，枪只能在我们自己的领地上使用：
 
 ```cs
 class TraitGeneGun : TraitTool
@@ -42,13 +42,12 @@ class TraitGeneGun : TraitTool
 }
 ```
 
-Now, we'll add our actual action with [TrySetAct()](https://elin-modding-resources.github.io/Elin-Decompiled/classActPlan.html#ae4547e83c1eaea57c11c2991b0752987) and just so we can go in game to test our trait, we are going to add the disposability part of our item by destroying it on use.
+接着在这一行下面用 [TrySetAct()](https://elin-modding-resources.github.io/Elin-Decompiled/classActPlan.html#ae4547e83c1eaea57c11c2991b0752987) 添加动作本身。为了能先在游戏里测试，这个动作暂时只会销毁枪：
 
 ```cs
-
 p.TrySetAct("Shoot Gene", delegate
 {
-    if (owner.c_charges <= 0) // we've never have any charges to item, so it will be by default 0
+    if (owner.c_charges <= 0) // 我们没有给物品设置充能，所以默认是 0
     {
         EClass.pc.Say("spellbookCrumble", owner);
         owner.Destroy();
@@ -57,30 +56,30 @@ p.TrySetAct("Shoot Gene", delegate
 }, this.owner, CursorSystem.IconRange, 1);
 ```
 
+手持枪，指向身边的一棵树：
+
 ![Shoot!](Assets/shoot.png)
 ![Begone](Assets/dispose.png)
-Awesome, feels a bit bland right now as it doesn't have any visual or auditory feedback but we'll fix that in a bit. Let's move on to applying the new Enchantments to our target.
 
-But first, a small fix is in order, instead of checking if the growth is null, we will use the `TryGetPlant` method for our check, since we can't really put our enchantment on a plant that wasn't planted by us, because the enchantments are actually on the seed. Then remove the existing `FoodTrait`'s from our target, and add the ones from our gun.
+下一步是把附魔附加给目标。植物的附魔保存在种下它的种子上，不是用种子种出来的植物没有地方存放附魔。所以不再检查 `growth`，改用 `TryGetPlant` 取得种子，没有种子就返回。然后移除目标已有的食物特性，再添加枪上的食物特性。`TrySetHeldAct` 的方法体变成：
 
 ```cs
-if (p.pos.cell.TryGetPlant() == null || !EClass._zone.IsPCFaction) return;
 Thing targetPlant = p.pos.cell.TryGetPlant()?.seed;
+if (targetPlant == null || !EClass._zone.IsPCFaction) return;
 Thing gun = owner.Thing;
 
 p.TrySetAct("Shoot Gene", delegate
 {
-
-    foreach (int k in targetPlant.elements.dict.Keys)
+    foreach (int k in targetPlant.elements.dict.Keys.ToList()) // ToList 需要 using System.Linq;
     {
-        if (targetPlant.elements.dict[k].IsFoodTraitMain || targetPlant.elements.dict[k].IsFoodTrait)
+        if (targetPlant.elements.dict[k].IsFoodTrait)
         {
             targetPlant.elements.dict.Remove(k);
         }
     }
     foreach (int k in gun.elements.dict.Keys)
     {
-        if (gun.elements.dict[k].IsFoodTraitMain || gun.elements.dict[k].IsFoodTrait)
+        if (gun.elements.dict[k].IsFoodTrait)
         {
             targetPlant.elements.dict.Add(k, gun.elements.dict[k]);
         }
@@ -95,31 +94,30 @@ p.TrySetAct("Shoot Gene", delegate
 }, this.owner, CursorSystem.IconRange, 1);
 ```
 
-Alright, testing time, we are going to sacrifice this beautiful +20 apple tree to test our gun.
+不要漏掉第一个循环里的 `ToList()`。直接遍历字典的键并同时删除条目，会抛出异常。
 
-::: tip Shameless plug
-I'm inspecting the seed of an already planted and grown tree, this is not possible in the base game. It is a feature of [FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733). You should subscribe to it! _wink wink_
+为了测试这把枪，我们要牺牲这棵漂亮的 +20 苹果树。
+
+::: tip 查看已种下的种子
+图中查看的是一棵已经种下并长大的树的种子。本体没有这个功能，它来自 [FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733)。
 :::
 
-<!-- put these to images in a markdown table -->
-
-|             Before             |             After             |
+|             使用前             |            使用后             |
 | :----------------------------: | :---------------------------: |
 | ![alt text](Assets/before.png) | ![alt text](Assets/after.png) |
 
-Look at us, we successfully ruined a perfectly fine apple tree!
+现在这棵树带有枪上的附魔：CHA Potency（魅力潜力）从 Lv.7 变成了 Lv.2。
 
-## Polish
+## 完善细节
 
-It's our victory lap, let's add our finishing touches. Audio and animations, for that head over to your decompiler(or [Elin-Decompiled](https://elin-modding-resources.github.io/Elin-Decompiled/)) and search for "play", that should give us the answer on how to play sounds and animations. Knowledge is power, again I already have the answer. Because FarmDoctor patches the `TraitFertilizer` and it utilizes these guys:
+要了解如何播放音效和特效，打开反编译器（或 [Elin Decompiled](https://elin-modding-resources.github.io/Elin-Decompiled/)）搜索“play”。我已经知道一处用到它们的地方，因为 FarmDoctor 给 `TraitFertilizer` 打过补丁：
 
 ```cs
 PlaySound("mutation");
 PlayEffect("mutation");
 ```
 
-Perfect fit, sound and effect for the plant? Check. Now we need one for the gun.  
-After a bit of searching, using "gun" as our search term, we also have our sound and effect for the gun. Add them in and head to testing.
+它们适合用在植物上。再搜索“gun”，可以找到适合枪的音效和特效。把这四行加在 `if (owner.c_charges <= 0)` 检查的前面：
 
 ```cs
 gun.PlayEffect("bullet").Emit(1);
@@ -128,31 +126,28 @@ targetPlant.PlaySound("mutation");
 targetPlant.PlayEffect("mutation");
 ```
 
-Well, you'll excuse me now, but I'm not recording a video nor timing a screenshot with the effect in action, you'll just have to trust me, our sounds and effects work!
-
-~~We are finally done!~~ Hold on, one more thing, remember how our gun shows its little action tool tip?
+还有一件事。手持枪时，会出现一个小的动作提示：
 ![Shoot!](Assets/shoot.png)
-I'd like to make clear to the player what Enchantment the gun he is holding contains, before the shoots that innocent plant.
+它还应该在玩家开枪之前说明枪里装着哪种附魔。
 
-## The final touch
+## 收尾
 
-This little detail should be in the `Act` class, based on the fact that we were fiddling with `TrySetAct` on our Trait.  
-A quick little search lands us on `GetTextSmall(Card c)`, quick and easy, awesome, let's postfix this and alter the `__result`, remember to add `ref` keyword to it so we can edit it, and replicate the null checks, while also adding ours. Again to make sure we don't affect other mods and the base game itself we'll also return if it's not our gene gun we're dealing with. Everything else you are already familiar with.
+`TrySetAct` 创建的是 `Act`，所以这段文字很可能由 `Act` 类生成。在那里搜索，很快就能找到 [`GetTextSmall(Card c)`](https://elin-modding-resources.github.io/Elin-Decompiled/classAct.html#ac7b2338760bdf4f253e1591ebcd3ce92)。给它加 postfix 补丁，修改 `__result`。因为要给它赋新值，所以需要 `ref` 关键字。参数 `c` 可能是 null，所以要先检查。物品不是我们的基因枪时也要返回，以免影响其他内容。和之前一样，补丁要写在带有 `[HarmonyPatch]` 的类里：
 
 ```cs
 [HarmonyPostfix, HarmonyPatch(typeof(Act), "GetTextSmall")]
 public static void GetTextSmall(Card c, ref string __result)
 {
-    if (c == null || c.trait == null || c.trait is not TraitGeneGun) return;
+    if (c == null || c.trait is not TraitGeneGun) return;
 
     foreach (int k in c.elements.dict.Keys)
     {
         Element e = c.elements.dict[k];
         if (e.IsFoodTrait)
         {
-            int num3 = e.Value / 10;
-            num3 = (e.Value < 0) ? (num3 - 1) : (num3 + 1);
-            __result = "<size=28>" + c.Name + ": Lv." + num3 + " " + e.source.GetText("textExtra") + "</size>";
+            int level = e.Value / 10;
+            level = (e.Value < 0) ? (level - 1) : (level + 1);
+            __result = "<size=28>" + c.Name + ": Lv." + level + " " + e.source.GetText("textExtra") + "</size>";
         }
     }
 }
@@ -160,12 +155,10 @@ public static void GetTextSmall(Card c, ref string __result)
 
 ![finish](Assets/done.png)
 
-And there we have it, all steps complete and it only took a 5 part guide.
+所有步骤都完成了。希望这篇教程能帮助你开始、继续或完成自己的模组项目。
 
-Jokes aside, if you have weathered though this whole guide I truly hope it has been of any educational value to you and that you are moving on with the knowledge you needed to either start, continue or finish your modding project.
+本教程以 [FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733) 为基础。这个功能的完整代码在 GitHub 上，那里还有 FarmDoctor 的其他代码和我的其他项目。
 
-Once again, this whole guide is based on [FarmDoctor](https://steamcommunity.com/sharedfiles/filedetails/?id=3366547733), and you can find the complete finished code for all that was done during this guide on github along with the rest of the code of FarmDoctor and all my other ~~messes~~ projects.
-
-::: tip [Drakeny's github](https://github.com/Drakeny?tab=repositories&q=Elin)
-[FarmDoctor repo](https://github.com/Drakeny/Elin.FarmDoctor)
+::: tip [Drakeny 的 GitHub](https://github.com/Drakeny?tab=repositories&q=Elin)
+[FarmDoctor 仓库](https://github.com/Drakeny/Elin.FarmDoctor)
 :::

@@ -1,24 +1,24 @@
 ---
 title: Sam's Notes on _idRenderData
 author: SamInJapan
-description: _idRenderData is essential for controlling the placement of items in game.
+description: How each @obj suffix in _idRenderData places an item in the game, with pictures.
 date: 2024/12/20 22:00
 tags: Texture/Color
 ---
 
 # obj _idRenderData
 
-When building custom objects, using the _idRenderData strings after the obj is essential for controlling the placement of items in game.
+For custom items, the word after `@obj` in the `_idRenderData` column controls how the item is placed in the game, for example `@obj door`.
 
-Here are the ones that display uniquely (as of 12/20/2024) with examples of how they are displayed.
+Here are the ones that display differently from each other (as of 12/20/2024), with examples.
 
 Keywords:
 + **Focus Column:** This is the main column on the ground grid that the item (the light diamond for placing items) is being placed on.
 + **Focus Row:** This is the main row on the ground grid that the item is being placed on.
-+ **Object Center (obj center):** These three lines, making a kind of downward arrow, shows where the object sits on the ground grid by default, without any modifiers of any kind.
++ **Object Center (obj center):** These three lines, making a kind of downward arrow, show where the object sits on the ground grid by default, without any suffix.
 + **Clipping Row:** This is the row on the ground grid that clips the edge of the item, giving it the appearance of sitting on the ground. Each row is numbered from the placement down.
 + **Regular:** How the item is placed by default.
-+ **Alternate:** When you rotate or flip the item, how it displays.
++ **Alternate:** How the item displays when you rotate or flip it.
 
 This example uses a 64 x 64 pixel image as a reference.
 
@@ -38,7 +38,7 @@ Obj goes up 2 rows, aligns obj center.
 
 ## @obj door
 
-This is one of the most commonly used settings, so understanding it is important.
+This is one of the most commonly used settings.
 
 ![r-door](https://i.postimg.cc/66YYG50F/r-door.gif)
 
@@ -65,7 +65,7 @@ Overview:
 
 ## @obj doorframe
 
-This placement gave me the most nightmares and inspired this whole endeavor. I still don't quite understand why it handles the way it does.
+This placement gave me the most trouble and is the reason I made these notes. I still don't quite understand why it behaves this way.
 
 ![r-doorframe](https://i.postimg.cc/sf64gHfr/r-doorframe.gif)
 
@@ -77,7 +77,7 @@ This placement gave me the most nightmares and inspired this whole endeavor. I s
 
 ## @obj eq
 
-This is designed to be handheld items so it sets up nicely on the sprite, so not really used for objects unless you have interesting use cases.
+This is designed for handheld items, so it lines up well with the character sprite. It is not normally used for placed objects.
 
 |eq-regular|eq|
 |-|-|
@@ -93,7 +93,7 @@ This is designed to be handheld items so it sets up nicely on the sprite, so not
 
 ## @obj hangboard
 
-I wasn't expecting this one to be as interesting as it is, and has a lot of potential, but be aware of where the clipping happens.
+Be aware of where the clipping happens with this one.
 
 |hangboard|hangboard-placement|
 |-|-|
@@ -102,12 +102,12 @@ I wasn't expecting this one to be as interesting as it is, and has a lot of pote
 |hangboard-regular|hangboard-alternate|
 |-|-|
 |![](https://i.postimg.cc/0NnJHrbs/r-hangboard-regular.png)|![](https://i.postimg.cc/Z5k3W111/r-hangboard-alternate.png)|
-|Obj shifts to the left by 16px, drops down to be 'on' Row 2|Obj shifts up slightly but keeps the center the same as regular|
+|Obj shifts to the left by 16px, drops down to sit on Row 2|Obj shifts up slightly but keeps the center the same as regular|
 |**Clips on Row 3**|**Clips on Row 1**|
 
 ## @obj hangroof
 
-|hangroof-placement|hangrood-notes|
+|hangroof-placement|hangroof-notes|
 |-|-|
 |![](https://i.postimg.cc/j2ww5Xvx/r-hangroof-placement.png)|![](https://i.postimg.cc/FF8k6Ms7/r-hangroof-notes.png)|
 
@@ -138,9 +138,9 @@ I wasn't expecting this one to be as interesting as it is, and has a lot of pote
 |Obj shifts right by 8px or so, and up by 8px or so|Obj shifts left by 8px or so, down by 8px or so|
 |**Clips on Row 1**|**Clips on Row 2**|
 
-## One final note:
+## Checking Your Own Items
 
-For your own items, to give you an idea of where they are positioned, you can overlay this image on a screen shot to help get an idea of where it is and where it's going to help tweak your designs.
+To see where your own item sits on the grid, overlay this image on a screenshot of the game, then adjust your design.
 
 ![Sprite](https://i.postimg.cc/FR11WZMy/Sprite-0010a.png)
 

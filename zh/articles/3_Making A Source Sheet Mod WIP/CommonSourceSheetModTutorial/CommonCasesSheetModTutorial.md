@@ -1,69 +1,57 @@
 ---
-title: Sheet Mod Tutorial
+title: 源表模组教程
 author: Han
-description: The Common Use Case Sheet Mod Tutorial
+description: 源表模组常见用例教程
 date: 2026/6/16 12:00
 tags: SourceSheet/Tutorial
 ---
 
-# Welcome to the Common Use Case Sheet Mod Tutorial
+# 源表模组常见用例教程
 
-| Table of Contents |
-| ----------- |
-| [Introduction](#introduction) |
-| [Prerequisites and Setup](#prerequisites-and-setup) |
-| [Sheet Editing: Creating a new Race](#sheet-editing-creating-a-new-race) |
-| [Sheet Editing: Creating the Feat and the Abilities](#sheet-editing-creating-the-feat-and-the-abilities) |
-| [Sheet Editing: Creating the Conditions applied by the new Abilities](#sheet-editing-creating-the-conditions-applied-by-the-new-abilities) |
-| [Coding: The Abilities and Conditions](#coding-the-abilities-and-conditions) |
-| [Coding: The Feat](#coding-the-feat) |
-| [Sheet Editing: Creating a Custom Adventurer](#sheet-editing-creating-a-custom-adventurer) |
-| [Sheet Editing: Creating a Custom Weapon for the Adventurer](#sheet-editing-creating-a-custom-weapon-for-the-adventurer) |
-| [Misc: Finishing Touches](#misc-finishing-touches) |
+## 简介
+本教程介绍几类大家常做的模组。  
+我们先创建一个自定义种族，它有自己的种族专长和种族能力。  
+然后创建一名该种族的自定义冒险者，你可以在游戏里遇到并招募。  
+这名冒险者会带着一把专属武器，稀有度是特殊物品（Artifact）。
 
-## Introduction
-This tutorial will go through some common types of mods people would like to make.  
-We will first off create a custom race, complete with their own racial feat and racial abilities.  
-We will create a custom adventurer for that race that you can meet in game and recruit.
-That custom adventurer will have a custom artifact weapon unique to them.
+## 前置知识与准备
+请先看完这两篇教程：
+1) [Elin基础Mod包](../../2_Getting%20Started/basic_mod)：如何建立模组的文件夹。
+2) [新手指南：填表制作 Elin 模组](../../2_Getting%20Started/sourcesheet_setup)：源表是什么，游戏如何读取源表。
 
-## Prerequisites and Setup
-It is recommended you go through these tutorials first:
-1) [Basic Elin Mod Package](https://elin-modding-resources.github.io/Elin.Docs/articles/2_Getting%20Started/basic_mod) will teach you how to set up your Mod Package in terms of layout and directory structure.
-2) [Basic Elin Sheet Modding And You](https://elin-modding-resources.github.io/Elin.Docs/articles/2_Getting%20Started/sourcesheet_setup) will teach you what Source Sheets are and how they are used to load data.
-
-In the Elin Modding Wiki, there is a Source Sheets section. Each of these pages target a specific Source Sheet type and go into depth explaining what each column does.
+本教程只说明用到的列。本 Wiki 的 `源表` 分区为每种表各写了一页，说明每一列的作用。
 
 ![](./Assets/SourceSheetSidebar.png)  
 
-Also, this is a very text heavy tutorial, and you will need to know a small degree of C# coding, which will increase based on the complexity you seek in your mod.
+种族、冒险者和武器只需要填表。专长和能力还需要少量 C# 代码，想做这部分的话，请按[创建脚本模组项目](../../2_Getting%20Started/Script%20Mods/script_mod)建立项目。
 
-### Setup your workspace.
-1) Set up your new mod package as you've learned from the Basic Mod and SourceSheet Setup links in the Prerequisite section.
-2) Get your favorite coding platform ready (VSCode and Jetbrains Rider are both free options.)
-3) Get your preferred spreadsheet (.xlsx) editing tool ready (Microsoft Excel is the norm, Libreoffice is free.)
-4) For the sake of this tutorial, the Source.xlsx file I have will have Element, Stat, Race, Chara, and Thing.  
+### 准备工作环境
+1) 按上面的前两篇教程，新建一个模组包。
+2) 准备代码编辑器。VS Code 免费，JetBrains Rider 供非商业用途免费使用。
+3) 准备能编辑 `.xlsx` 文件的程序，例如 Microsoft Excel，或免费的 LibreOffice Calc。
+4) 在模组的 `LangMod/EN` 文件夹里新建 `Source.xlsx`。本教程用到的工作表是 `Element`、`Stat`、`Race`、`Chara` 和 `Thing`，[后面](#adding-the-messages)还会加上第六张 `Game`。  
 ![](./Assets/AllSheets.png)
-5) To set up each of the sheets, either export the Source sheets via launch arguments, or go to the example google document repository noa has provided, then copy the first three rows of each of these sheets.  
+5) 每张工作表都要从导航栏**源表**的下拉菜单里打开同名的官方工作表，把前 3 行复制到自己的工作表里。`Element` 和 `Stat` 在 `SourceGame` 里，`Race` 和 `Chara` 在 `SourceChara` 里，`Thing` 在 `SourceCard` 里。自己的数据从第 4 行开始填。  
 ![](./Assets/SheetPrep.png)
 
-## Sheet Editing: Creating a new Race
-In your Source Sheet, set up a new sheet for Race. For this tutorial I will be creating the Naga Race.
+## 填写源表：创建新种族
+本教程要创建的种族是娜迦（Naga）。
 
-*"A mythical creature possessing a human head and torso, but the lower body of a giant snake. A cross between powerful and flexible giant serpents with the intelligence and inquisisitiveness of humans, the resulting species made them incredible versatile. Although normally reptiles favor warmer and humid climates, some Naga have evolved to be sea-dwellers, allowing them to explore and create fantastic civilizations in the oceans."*
+娜迦和本体的人鱼（`mermaid`）很像，所以我从官方的 `Race` 工作表复制了人鱼的整行，放到自己 `Race` 工作表的第 4 行，再改成适合新种族的数值：
+- 把 `id` 改成 `naga`。如果保留所复制行的 `id`，你的数据会覆盖本体的种族。
+- 调整主能力。娜迦的魅力较低，偏重魔力和体质。她们有蛇的特性，所以感知很高。
+- 提高种族自带的 DV 和速度。
+- 把“水栖”专长（`featAquatic`）从 2 降到 1，其他元素大致不变。
+- 加上 `resPoison/20`，让她们免疫毒。
+- 把 `playable` 设为 5，这样在创建角色时勾选 `追加种族与职业` 后就能选到这个种族。
+- 在 `elements` 列加上 `FeatNaga/1`，也就是下一节要创建的种族专长。如果只做种族，就不要加。
 
-Nagas are very simillar to the vanilla "Mermaid" race, so I've copied that entire row from the Race sheet to start. Then I updated the existing statlines to better fit this race.
-- Balanced their stats. Nagas have lower Charisma, but are focused on magic and endurance. Being snakes they are incredibly perceptive.
-- Increased their inherent DV and Speed.
-- Reduced the Aquatic Feat to 1 from 2, but the rest is pretty much the same for a Snake.
-- Added resPoison/20 to make them immune to poison, cause snek.
-- Set the playable to 5 so that it can be selected through "Advanced Classes and Races."
-- Under the elements column, in preparation for my racial feat, I added FeatNaga/1.
+下表列出我检查或改动过的列，没列出的列保留所复制行的值。复制整行后，还要替换或清空 `_JP` 列里的文字，否则日语玩家看到的是原种族的文字。
 
 <details>
-<summary>Naga Race Sheet Data</summary>
+<summary>娜迦的种族表数据</summary>
 
-| ColumnId | Value |
+| 列名 | 值 |
 | ----------- | ----------- |
 | `id` | naga |
 | `name` | Naga |
@@ -87,39 +75,41 @@ Nagas are very simillar to the vanilla "Mermaid" race, so I've copied that entir
 | `CHA` | 8 |
 | `SPD` | 100 |
 | `elements` | featAquatic/1,featRoran/1,FeatNaga/1,regeneration/4,meditation/3,tactics/3,swimming/3,resPoison/20 |
-| `figure` | 頭|首|体|背|手|手|指|指|腕| |
+| `figure` | 頭\|首\|体\|背\|手\|手\|指\|指\|腕\| |
 | `geneCap` | 6 |
 | `height` | 450 |
-| `detail` | A mythical creature possessing a human head and torso, but the lower body of a giant snake. A cross between powerful and flexible giant serpents with the intelligence and inquisisitiveness of humans, the resulting species made them incredible versatile. Although normally reptiles favor warmer and humid climates, some Naga have evolved to be sea-dwellers, allowing them to explore and create fantastic civilizations in the oceans. |
+| `detail` | A mythical creature possessing a human head and torso, but the lower body of a giant snake. A cross between powerful and flexible giant serpents with the intelligence and inquisitiveness of humans, the resulting species is incredibly versatile. Although reptiles normally favor warm and humid climates, some Naga have evolved to be sea-dwellers, allowing them to explore and create fantastic civilizations in the oceans. |
 
 </details>
 
-### Subsection: Creating a Custom Job
-If you've set up a Custom Race, creating a Custom Job is very simillar honestly. They function in the same way, with Job feats being able to be added in the elements column in the Job Sheet.
+全部列的说明见[种族](../../10_Source%20Sheets/race)。
 
-## Sheet Editing: Creating the Feat and the Abilities
-In your Source Sheet, set up a new sheet for Element. Remember to start on row 4!
+### 创建自定义职业
+自定义职业的做法相同：在 `Job` 工作表里填一行，把职业专长加到 `elements` 列。详见[职业](../../10_Source%20Sheets/job)。
 
-**An Important Note:**
-The `id` used in this tutorial is an example, but these are pretty important when it comes to multiple mods.
-1) Try not using an id already used by another mod. A duplicate Id will result in either your mod or their mod overwriting each other for that entry and could cause unwanted results.
-2) To not conflict with the vanilla game, try to keep all your ids after 60000.
-3) A good idea would be to create yourself a unique number, like your birthday scrambled or something, and use that as a prefix. (e.g. Using 890621 as a prefix, your ids will go from 890621001 to 890621999.)
+## 填写源表：创建专长和能力
+专长和能力都填在 `Element` 工作表里。
 
-There's a saying, "Don't Re-invent the wheel." To make things easier, we can copy existing data from the original Element Source Sheet, then edit them as we want to ensure we got the columns filled out properly. For this tutorial, I'm going to add 1 Feat and 2 Abilities, so I start out by making a copy of the FeatVampire row, then two copies of the ActBladeStorm row.
+每一行都需要一个数字 `id`。教程里的 id 只是示例，请自己选：
+1) 不要使用其他模组用过的 id。两个模组的 id 相同时，后加载的会覆盖先加载的。
+2) id 要大于 60000，避免和本体冲突。
+3) 选一个别人不容易用到的数字当前缀，例如打乱顺序的生日。前缀是 890621 时，你的 id 就是 89062101 到 89062199。
 
-Expand each section below to see the data I have used for each row.
+最省事的办法是复制本体的行再修改，这样不了解的列也已经填好了合适的值。我需要 1 个专长和 2 个能力，所以从官方的 `Element` 工作表复制了 1 次 `featVampire` 行和 2 次 `ActBladeStorm` 行。
+
+下面的表格列出要改的列。没列出的列保留所复制行的值，`_JP` 列除外，和之前一样替换或清空。`type` 填 C# 类的名称，这些类在[后面](#coding-the-abilities-and-conditions)编写。Serpentine Agility 不需要自己的类，所以直接用游戏的 `Ability` 类。
 
 <details>
-<summary>Serpentine Ancestry Feat Sheet Data</summary>
+<summary>专长 Serpentine Ancestry 的源表数据</summary>
 
-### Racial Feat: Serpentine Ancestry
-| ColumnId | Value |
+### 种族专长：Serpentine Ancestry（巨蛇血统）
+| 列名 | 值 |
 | ----------- | ----------- |
 | `id` | 89062101 |
 | `alias` | FeatNaga |
 | `name` | Serpentine Ancestry |
 | `type` | FeatNaga |
+| `max` | 1 |
 | `detail` | A trait inherited from race. |
 | `textPhase` | You are descended from Great Serpents. |
 | `textExtra` | Grants use of the Serpentine Agility ability,Grants use of the Serpentine Constrict ability |
@@ -127,15 +117,17 @@ Expand each section below to see the data I have used for each row.
 </details>
 
 <details>
-<summary>Serpentine Agility Ability Sheet Data</summary>
+<summary>能力 Serpentine Agility 的源表数据</summary>
 
-### Racial Ability: Serpentine Agility
-| ColumnId | Value |
+### 种族能力：Serpentine Agility（蛇行）
+| 列名 | 值 |
 | ----------- | ----------- |
 | `id` | 89062102 |
 | `alias` | ActSerpentineAgility |
 | `name` | Serpentine Agility |
 | `aliasParent` | DEX |
+| `cost` | 0 |
+| `geneSlot` | -1 |
 | `target` | Self |
 | `proc` | Buff,ConSerpentineAgility |
 | `type` | Ability |
@@ -143,44 +135,59 @@ Expand each section below to see the data I have used for each row.
 | `tag` | noRandomAbility,noShop,noCopy,noCostInc,keepInvisi |
 | `cooldown` | 5 |
 | `detail` | Focus on your lower body mobility, greatly increasing speed and evasion until you perform a hostile action. |
+| `textExtra` | （留空） |
 
 </details>
 
 <details>
-<summary>Serpentine Constrict Ability Sheet Data</summary>
+<summary>能力 Serpentine Constrict 的源表数据</summary>
 
-### Racial Ability: Serpentine Constrict
-| ColumnId | Value |
+### 种族能力：Serpentine Constrict（缠绕）
+| 列名 | 值 |
 | ----------- | ----------- |
 | `id` | 89062103 |
 | `alias` | ActSerpentineConstriction |
 | `name` | Serpentine Constrict |
 | `aliasParent` | STR |
+| `cost` | 0 |
+| `geneSlot` | -1 |
 | `target` | Neighbor |
 | `proc` | Debuff,ConSerpentConstriction |
 | `type` | ActSerpentineConstriction |
 | `categorySub` | attack |
 | `abilityType` | debuff |
 | `tag` | neg,specialAbility,noRandomAbility,noCostInc |
+| `cooldown` | 0 |
 | `detail` | Constricts a melee target with your powerful tail, choking them over time and limiting their mobility. Both you and the target will suffer from complete loss of DV. |
-| `textExtra` | You must remain adjacent to the target to continue the constriction, You cannot constrict a target already being constricted by another character, Targets can use their Strength to break free. |
+| `textExtra` | You must remain adjacent to the target to continue the constriction,You cannot constrict a target already being constricted by another character,Targets can use their Strength to break free. |
 
 </details>
 
+`textExtra` 里的英文逗号会把文字分成多条要点。
 
-## Sheet Editing: Creating the Conditions applied by the new Abilities
+全部列的说明见[元素](../../10_Source%20Sheets/element)。
 
-My racial abilities apply a Buff and Debuff respectively, so for this reason I will also need entries into the Stat Sheet. Set up the Stat Sheet, and for my purposes I'm going to add 3 rows worth of data.
+## 填写源表：创建新能力附加的状态
 
-*Note: For the sake of this tutorial I am keeping these conditions simple. Balancewise, they should probably scale off of power, and personally I would probably do them as multipliers, but that is a little more complicated and out of scope for this tutorial.*
+这两个种族能力会附加增益和减益效果。它们在游戏数据里叫状态（condition），填在 `Stat` 工作表里。我要添加 3 行。
+
+这几行是从头填写的，没列出的列留空即可，游戏会使用第 3 行的默认值。后面的 `Game`、`Chara` 和 `Thing` 工作表也一样。
+
+*注：为了方便讲解，这几个状态做得很简单。从平衡上说，数值也许应该随强度变化，我个人大概会做成倍率，但那样更复杂，超出了本教程的范围。*
+
+这几列的写法比较特别：
+- `type` 和 `Element` 工作表一样，填 C# 类的名称。
+- `elements` 两项一组，先写元素的 alias，再写增减的数值。`SPD,50,DV,50` 表示速度 +50、DV +50。
+- `element` 决定状态使用哪个图标。要用自己的图标，就填这个状态的 alias。
+- `textPhase` 和 `textEnd` 里的 `#1` 会换成角色的名字。英文动词写成 `lower(s)` 或 `are/is`，游戏会自动选用正确的形式。
 
 <details>
-<summary>Serpentine Agility Condition Sheet Data</summary>
+<summary>状态 Serpentine Agility 的源表数据</summary>
 
-### Buff Condition: Serpentine Agility
-Serpentine Agility is simple enough, it's a speed and evasion buff that gets cancelled when doing hostile actions, allowing the Naga to ambush or escape situations quickly.
+### 增益状态：Serpentine Agility（蛇行）
+提高速度和闪避的增益，做出敌对行动时会解除。娜迦可以用它伏击或快速脱身。
 
-| ColumnId | Value |
+| 列名 | 值 |
 | ----------- | ----------- |
 | `id` | 89062104 |
 | `alias` | ConSerpentineAgility |
@@ -192,8 +199,8 @@ Serpentine Agility is simple enough, it's a speed and evasion buff that gets can
 | `colors` | buff |
 | `element` | ConSerpentineAgility |
 | `strPhase` | Serpentine Agility |
-| `textPhase` | #1 lower(s) their body to focus on mobilty. |
-| `textEnd` | #1 return(s) to an upgright position. |
+| `textPhase` | #1 lower(s) their body to focus on mobility. |
+| `textEnd` | #1 return(s) to an upright position. |
 | `gradient` | condition |
 | `invert` | False |
 | `detail` | A condition where you are focusing on your lower serpentine body to maximize your movement. |
@@ -201,12 +208,12 @@ Serpentine Agility is simple enough, it's a speed and evasion buff that gets can
 </details>
 
 <details>
-<summary>Serpent Constricted Condition Sheet Data</summary>
+<summary>状态 Serpent Constricted 的源表数据</summary>
 
-### Debuff Condition: Serpent Constricted
-Serpent Constriction is simple enough. Since they aren't able to really move, it lowers their speed, evasion, and accuracy.
+### 减益状态：Serpent Constricted（被缠绕）
+这个状态附加给被缠住的目标。目标几乎动不了，所以速度、闪避和命中都会降低。
 
-| ColumnId | Value |
+| 列名 | 值 |
 | ----------- | ----------- |
 | `id` | 89062105 |
 | `alias` | ConSerpentConstriction |
@@ -219,7 +226,7 @@ Serpent Constriction is simple enough. Since they aren't able to really move, it
 | `element` | ConSerpentConstriction |
 | `strPhase` | Serpent Constricted |
 | `textPhase` | #1 are/is constricted. |
-| `textEnd` | #1 are/is no longer constricted |
+| `textEnd` | #1 are/is no longer constricted. |
 | `gradient` | condition |
 | `invert` | False |
 | `detail` | A condition where you are being constricted violently. |
@@ -227,17 +234,18 @@ Serpent Constriction is simple enough. Since they aren't able to really move, it
 </details>
 
 <details>
-<summary>Serpent Constricting Condition Sheet Data</summary>
+<summary>状态 Serpent Constricting 的源表数据</summary>
 
-### Debuff Condition: Serpent Constricting
-Serpent Constricted is a condition that's added on the Naga themselves when the Naga uses Serpentine Constriction on a victim, limiting their own evasiveness and leaving them open to attack. However, since they're only using their lower body to hold them still, they can still strike at full speed with their humanoid parts.
-| ColumnId | Value |
+### 减益状态：Serpent Constricting（正在缠绕）
+娜迦对目标使用 Serpentine Constrict 时，这个状态附加给娜迦自己。她的闪避会降低，容易被攻击。不过她只用下半身缠住目标，上半身仍能全速攻击。
+
+| 列名 | 值 |
 | ----------- | ----------- |
 | `id` | 89062106 |
 | `alias` | ConSerpentConstricting |
 | `name` | Serpent Constricting |
 | `type` | ConSerpentConstricting |
-| `group` | Stance <!-- note: the C# class below overrides Type to Debuff, which takes priority over this column --> |
+| `group` | Debuff |
 | `duration` | 1 |
 | `elements` | DV,-100 |
 | `colors` | stance |
@@ -251,16 +259,34 @@ Serpent Constricted is a condition that's added on the Naga themselves when the 
 
 </details>
 
-## Coding: The Abilities and Conditions
+## 填写源表：添加能力的消息文本 {#adding-the-messages}
 
-These are a little more complex, and mostly tailored to my specific scenario. If you want to focus on the Feat itself rather than the abilities and the conditions, [skip this section.](#coding-the-feat)
+下一节的代码会在日志里显示四条消息，消息的文字按 `id` 查找。在 `Source.xlsx` 里添加 `Game` 工作表，从官方 `Lang` 文件的 `Game` 工作表复制前 3 行，再添加下面几行。如果缺少某个 `id`，日志里显示的就是 `id` 本身。
 
-I tried to be as thorough as possible in terms of adding extra comments to help explain what each line does.
+`#1` 和 `#2` 会换成角色的名字。这里的英文动词直接写，不要用 `(s)` 和 `are/is` 的形式。
 
 <details>
-<summary>Serpentine Agility Code</summary>
+<summary>Game 工作表数据</summary>
 
-The ConSerpentineAgility.cs class itself is pretty short.
+| `id` | `text` |
+| ----------- | ----------- |
+| `serpentine_constriction_start` | #1 coils around #2 and starts to constrict. |
+| `serpentine_constriction_damage` | #1 is being choked. |
+| `serpentine_constriction_escape` | #1 breaks free from #2. |
+| `serpentine_constriction_release` | #1 releases #2. |
+
+</details>
+
+## 编写代码：能力和状态 {#coding-the-abilities-and-conditions}
+
+这部分代码稍微复杂，而且大多针对我这个例子。如果你只想做专长，不做能力和状态，可以[跳过这一节](#coding-the-feat)。
+
+类名必须和源表里 `type` 列的值相同，命名空间可以随意取。
+
+<details>
+<summary>Serpentine Agility 的代码</summary>
+
+`ConSerpentineAgility.cs` 这个类很短。
 
 ```C#
 namespace MyMod.Stats;
@@ -269,20 +295,20 @@ public class ConSerpentineAgility : BaseBuff
 {
     public override ConditionType Type => ConditionType.Buff;
     
-    // Overriding TimeBased to be true allows this condition to tick on the global turn timer instead of individual ticks
+    // TimeBased 状态随游戏内的时间推进触发 Tick，而不是角色每回合触发一次。
     public override bool TimeBased => true;
     
-    // Since this is more of a "Toggle" ability, this hides the number that normally would show the duration.
+    // 这个能力更像“开关”，所以隐藏平时用来显示持续时间的数字。
     public override string TextDuration => "";
     
     public override void Tick()
     {
-        // I overrided the base Tick() function with an empty function. My reasoning is that this ability will remain active until the Naga actually performs a different action.
+        // 基类的 Tick() 会减少持续时间。这里留空，所以状态会一直持续到娜迦做出敌对行动为止。
     }
 }
 ```
 
-However, to complete its implementation, I will need to add a small Patch Class to cancel it when the user makes a hostile action. So I also add CharaPatches.cs with the following code.
+要在角色做出敌对行动时解除状态，还需要添加一个小的补丁类 `CharaPatches.cs`。插件调用 `Harmony.CreateAndPatchAll` 之后，补丁才会生效，插件模板的 `Plugin.cs` 已经写好了这一步。
 
 ```C#
 using HarmonyLib;
@@ -292,16 +318,16 @@ namespace MyMod.Patches;
 [HarmonyPatch(typeof(Chara))]
 internal class CharaPatches : EClass
 {
-    // Prefixes run before the specified original function, so when a character performs a hostile action, this function is called first.
+    // Prefix 在指定的原函数之前运行，所以角色做出敌对行动时会先调用这个函数。
     [HarmonyPatch(nameof(Chara.DoHostileAction))]
     [HarmonyPrefix]
     internal static bool DoHostileAction_Prefix(Chara __instance, Card _tg, bool immediate = false)
     {
-        // Naga - Cancel out Serpentine Agility upon doing a hostile action.
+        // 娜迦：做出敌对行动时解除 Serpentine Agility。
         ConSerpentineAgility serpentineAgility = __instance.GetCondition<ConSerpentineAgility>();
         serpentineAgility?.Kill();
 
-        // Returning true in a Prefix will resume execution of the original function.
+        // Prefix 返回 true 时，会继续执行原函数。
         return true;
     }
 }
@@ -309,8 +335,9 @@ internal class CharaPatches : EClass
 
 </details>
 <details>
-<summary>Serpentine Constricting and Constriction Code</summary>
-To reduce some duplicate code, I've created a HelperFunctioncs.cs class and dropped the following function into it.
+<summary>Serpent Constricting 和 Serpent Constricted 的代码</summary>
+
+两个状态都要用到同样的查找，所以我建了 `HelperFunctions.cs`，把下面的函数放在里面。
 
 ```C#
 using System.Linq;
@@ -320,21 +347,21 @@ namespace MyMod.Common;
 public static class HelperFunctions
 {    
     /// <summary>
-    /// This is a helper function to search for the carrier of the linked condition.
-    /// It is used both on the dealing and receiving end.
+    /// 查找带有关联状态的另一个角色。
+    /// 施加方和承受方都使用这个函数。
     /// </summary>
-    /// <param name="conditionCarrier">The character that has a condition that has a linked condition on another character.</param>
-    /// <param name="linkedUID">The UID of the character that is being looked for.</param>
-    /// <returns>If found, the character object that possesses the linked condition.</returns>
+    /// <param name="conditionCarrier">自身带有状态、且该状态与另一个角色的状态相关联的角色。</param>
+    /// <param name="linkedUID">要查找的角色的 UID。</param>
+    /// <returns>找到时返回带有关联状态的角色。</returns>
     internal static Chara? FindLinkedConditionCarrier(Chara conditionCarrier, int linkedUID)
     {
-        Chara linkedCarrier = null;
+        Chara? linkedCarrier = null;
         conditionCarrier.pos.ForeachNeighbor(delegate(Point p)
         {
-            // ForeachNeighbor actually also grabs the original position too, so skip it if it's the same position as the victim.
+            // ForeachNeighbor 也包含原位置，所以要跳过。
             if (!p.Equals(conditionCarrier.pos))
             {
-                // Look to see if any of the neighboring characters is the character linked.
+                // 检查相邻的角色中有没有关联的角色。
                 foreach (Chara potentialLink in p.Charas.Where(potentialLink => potentialLink.uid == linkedUID))
                 {
                     linkedCarrier = potentialLink;
@@ -348,7 +375,7 @@ public static class HelperFunctions
 }
 ```
 
-Let's start with Serpent Constriction
+`ConSerpentConstriction.cs` 是目标身上的状态。
 
 ```C#
 using Newtonsoft.Json;
@@ -357,21 +384,20 @@ namespace MyMod.Stats;
 
 public class ConSerpentConstriction : BaseDebuff
 {
-    // Similar to being suffocated, Prevent Regeneration while being constricted. 
+    // 和窒息类似，被缠绕时无法自然恢复。
     public override bool PreventRegen => true;
     
-    // Realistically, a Naga can only constrict a single target at a time.
-    // Using a JsonProperty, I am able to modify the condition to point towards a Unique Identifier.
-    // This way the condition can keep track of what character is being choked.
-    // Make sure when we add this condition that we set this property.
+    // 娜迦一次只能缠绕一个目标，所以状态里记下对方角色的唯一标识（uid）。
+    // 加上 JsonProperty 后，游戏会把这个值写入存档。
+    // 添加状态时，记得设置这个值。
     [JsonProperty(PropertyName = "L")] public int LinkedUID;
     
     public override ConditionType Type => ConditionType.Debuff;
     
-    // Since this is more of a "Toggle" ability, this hides the number that normally would show the duration.
+    // 这个能力更像“开关”，所以隐藏平时用来显示持续时间的数字。
     public override string TextDuration => "";
     
-    // When this Condition is removed, we want to remove the linked condition on the character doing the constricting.
+    // 这个状态解除时，同时解除施加缠绕的角色身上的关联状态。
     public override void OnRemoved()
     {
         Chara? linkedChara = HelperFunctions.FindLinkedConditionCarrier(owner, LinkedUID);
@@ -380,49 +406,48 @@ public class ConSerpentConstriction : BaseDebuff
 
     public override void Tick()
     {
-        // You're probably not going to be choking someone in the world map, so I'll end this condition if the owner is in the world map.
+        // 如果角色在世界地图上，就结束这个状态。
         if (EClass._zone.IsRegion)
         {
             this.Kill();
             return;
         }
         
-        // I want to give the victim a chance to escape.
-        // First, find the Naga currently constricting the target. We know this condition can only be applied in melee range, so I can simply look into the neighboring tiles.
+        // 给目标一个挣脱的机会。
+        // 先找到正在缠绕目标的娜迦。这个状态只能在近战距离内施加，所以只查相邻的格子。
         Chara? constrictor = HelperFunctions.FindLinkedConditionCarrier(owner, LinkedUID);
         
-        // If the victim is being choked by a nonexistent or Dead Naga, go ahead and remove this condition.
+        // 如果娜迦已经死亡或不再相邻，就解除这个状态。
         if (constrictor is not { IsAliveInCurrentZone: true })
         {
             this.Kill();
             return;
         }
         
-        // EClass.rnd simply returns a random number between 0 and the provided number
-        // EClass.rndHalf first divides the value in half, then adds a random number between 0 and the halved amount to the original half, guaranteeing half of the value at least.
-        // So this section basically pits the victim's strength against the constrictor's strength, where the constrictor has an advantage.
-        // Then, if if the victim has lower overall strength than their constrictor, they must win a 25% roll to escape.
+        // EClass.rnd(n) 返回 0 到 n - 1 的随机数。
+        // EClass.rndHalf(n) 返回 n 的一半，再加上一个小于这一半的随机数，所以结果至少是 n 的一半。
+        // 这里用双方的力量对抗，缠绕方占优势。
+        // 如果目标的力量不高于缠绕方，还要通过一次 25% 的判定才能挣脱。
         if (EClass.rnd(owner.Evalue(SKILL.STR)) > EClass.rndHalf(constrictor.Evalue(SKILL.STR)) &&
             (owner.Evalue(SKILL.STR) > constrictor.Evalue(SKILL.STR) || EClass.rnd(4) == 0))
         {
-            // They have successfully broken free! End this condition.
+            // 挣脱成功，结束这个状态。
             Msg.SayRaw("serpentine_constriction_escape".langGame(owner.NameSimple, constrictor.NameSimple));
             this.Kill();
         }
         else
         {
-            // Whoops, looks like they're still being choked. Real Shame.
-            // Force Apply ConEntangle to the victim.
+            // 仍然被缠住。强制给目标附加 ConEntangle（拘束），使其无法移动。
             owner.AddCondition<ConEntangle>(this.power, force: true);
             Msg.SayRaw("serpentine_constriction_damage".langGame(owner.NameSimple));
-            // They will take choking damage relevant to their Max HP.
+            // 按目标的最大 HP 造成伤害。
             owner.DamageHP(10 + owner.MaxHP / 20, AttackSource.Condition);   
         }
     }
 }
 ```
 
-Serpent Constricting is not as complicated as the victim condition and shares quite a bit of the same code.
+`ConSerpentConstricting.cs` 是娜迦身上的状态，有不少代码与上面相同。
 
 ```C#
 using Newtonsoft.Json;
@@ -431,20 +456,17 @@ namespace MyMod.Stats;
 
 public class ConSerpentConstricting : BaseDebuff
 {
-    // Realistically, a Naga can only constrict a single target at a time.
-    // Using a JsonProperty, I am able to modify the condition to point towards a Unique Identifier.
-    // This way the condition can keep track of what character is being choked.
-    // Make sure when we add this condition that we set this property.
+    // 目标的 uid。添加状态时，记得设置这个值。
     [JsonProperty(PropertyName = "L")] public int LinkedUID;
 
-    // The user can simply choose to stop constricting the target.
+    // 使用者可以自己停止缠绕。
     public override bool CanManualRemove => true;
 
     public override ConditionType Type => ConditionType.Debuff;
     
     public override string TextDuration => "";
 
-    // When this Condition is removed, we want to remove the linked condition on the Victim.
+    // 这个状态解除时，同时解除目标身上的关联状态。
     public override void OnRemoved()
     {
         Chara? linkedChara = HelperFunctions.FindLinkedConditionCarrier(owner, LinkedUID);
@@ -453,24 +475,25 @@ public class ConSerpentConstricting : BaseDebuff
     
     public override void Tick()
     {
-        // You're probably not going to be choking someone in the world map, so I'll end this condition if the owner is in the world map.
+        // 如果角色在世界地图上，就结束这个状态。
         if (EClass._zone.IsRegion)
         {
             this.Kill();
+            return;
         }
         
-        // Make sure the victim is still neighboring the Naga and hasn't teleported away or something.
+        // 确认目标仍与娜迦相邻，没有被传送走。
         Chara? victim = HelperFunctions.FindLinkedConditionCarrier(owner, LinkedUID);
         
-        // If the Naga is choking a nonexistent or dead character, go ahead and remove this condition.
+        // 如果目标已经死亡或不再相邻，就解除这个状态。
         if (victim is not { IsAliveInCurrentZone: true })
         {
             this.Kill();
             return;
         }
         
-        // Let's give the Naga a little bit of exp in the Serpentine Constrict ability for continually choking someone.
-        owner.elements.ModExp(89062103, 20f); // Constants.ActSerpentineConstriction
+        // 持续缠绕时，给娜迦的 Serpentine Constrict 能力增加少量经验。
+        owner.elements.ModExp(89062103, 20f); // Element 工作表里 ActSerpentineConstriction 的 id
     }
 }
 ```
@@ -479,7 +502,7 @@ public class ConSerpentConstricting : BaseDebuff
 
 
 <details>
-<summary>Serpentine Constriction Ability Code</summary>
+<summary>能力 Serpentine Constrict 的代码</summary>
 
 ```C#
 using MyMod.Common;
@@ -492,25 +515,24 @@ public class ActSerpentineConstriction : Ability
     
     public override bool CanPerform()
     {
-        // This ability must be used on a character target.
-        // We should not allow for Ouroboros where the Nagas decide to choke themselves...?
+        // TC 是能力的目标，CC 是能力的使用者。
+        // 目标必须是角色，而且不能是使用者自己。
         if (TC is not { isChara: true } || TC == CC)
         {
             return false;
         }
         
-        // We cannot have multiple Nagas choking the same individual.
-        // I realize now that having recursive choking is technically now a thing, but the thought of that makes me chuckle, so I'm leaving it in.
-        // However, we SHOULD allow it so that if the Naga is currently choking a foo, using the ability on them again will end the bondage.
+        // 不允许多个娜迦缠绕同一个角色。
+        // 不过，如果娜迦正缠着这个目标，再次使用能力会结束缠绕，所以要允许这种情况。
         ConSerpentConstriction existingConstriction = TC.GetCondition<ConSerpentConstriction>();
         return existingConstriction == null || existingConstriction.LinkedUID == CC.uid;
     }
     
     public override bool Perform()
     {
-        // If the Naga re-uses the ability on the same target, end the constriction and that's it.
         ConSerpentConstricting existingConstricting = CC.GetCondition<ConSerpentConstricting>();
         if (existingConstricting != null) {
+            // 对同一个目标再次使用能力时，只结束缠绕。
             if (existingConstricting.LinkedUID == TC.uid)
             {
                 CC.RemoveCondition<ConSerpentConstricting>();
@@ -519,21 +541,21 @@ public class ActSerpentineConstriction : Ability
             }
             else
             {
-                // We want to make sure the Naga isn't trying to choke multiple targets.
-                // If the user already has the Constricting Condition, and it isn't the target, remove the condition (which will end the existing link) and add a new one.
+                // 娜迦正缠着别的角色。先解除状态（原有的关联也会一起结束），再添加新的。
                 Chara? previousTarget = HelperFunctions.FindLinkedConditionCarrier(CC, existingConstricting.LinkedUID);
                 if (previousTarget != null) CC.Say("serpentine_constriction_release".langGame(CC.NameSimple, previousTarget.NameSimple));
                 CC.RemoveCondition<ConSerpentConstricting>();
             }
         }
         
-        // Add the Constriction Condition and the Linked UID, then add the Constricting Condition.
-        ConSerpentConstriction victimCondition = TC.Chara.AddCondition<ConSerpentConstriction>(this.GetPower(CC), force:true) as ConSerpentConstriction;
-        if (victimCondition != null)
+        // 给双方各添加一个状态，并记下对方的 uid。
+        if (TC.Chara.AddCondition<ConSerpentConstriction>(this.GetPower(CC), force: true) is ConSerpentConstriction victimCondition)
         {
             victimCondition.LinkedUID = CC.uid;
-            ConSerpentConstricting userCondition = CC.Chara.AddCondition<ConSerpentConstricting>(force: true) as ConSerpentConstricting;
-            userCondition.LinkedUID = TC.uid;
+            if (CC.AddCondition<ConSerpentConstricting>(force: true) is ConSerpentConstricting userCondition)
+            {
+                userCondition.LinkedUID = TC.uid;
+            }
             CC.Say("serpentine_constriction_start".langGame(CC.NameSimple, TC.NameSimple));
         }
         
@@ -543,60 +565,60 @@ public class ActSerpentineConstriction : Ability
 ```
 </details>
 
-## Coding: The Feat
-Create a new class file for your Feat.
+## 编写代码：专长 {#coding-the-feat}
+为专长新建一个类文件。
 
 <details>
-<summary>Template for MyFeat.cs</summary>
+<summary>MyFeat.cs 模板</summary>
 
 ```C#
-// The namespace is used to organize related code in your mod. Since this is an Elements class, it makes sense to add it under Elements.
+using System.Collections.Generic;
+
+// 命名空间用来整理模组里相关的代码。这是元素类，所以放在 Elements 下面。
 namespace MyMod.Elements;
 
-// Make sure to match the Type defined in the Sheet section above. It inherits off the base "Feat" class used in Elin.
+// 类名必须和 Element 工作表里 type 列的值一致。它继承自 Elin 的 Feat 类。
 public class MyFeat : Feat
 {
-    // I am overriding the Apply function to allow my mod to add functionality to my Feat. See Feat.cs in the base code to see what goes in there!
-    // int a - The amount of this Feat that will be applied to whoever is gaining/losing this feat. If a is negative, that means the feat is being removed.
-    // ElementContainer owner - The object that this feat is being applied to.
-    // bool hint - If this is meant to be called to show hint text or not for this feat.
+    // 重写 Apply 函数，为专长添加功能。本体的写法可以参考游戏代码里的 Feat.cs。
+    // int a - 角色获得或失去的专长等级。a 为负数时表示移除专长。
+    // ElementContainer owner - 专长所作用的对象。
+    // bool hint - 这次调用是否只为了显示专长的提示文字。
     public override List<string> Apply(int a, ElementContainer owner, bool hint = false)
     {
-        // For my purposes, I don't need any hint text outside the ones I defined in textPhase and textExtra above. So I go ahead and return immediately if this is a hint.
-        if (hint) return null;
+        // 基类函数会把源表里的 textExtra 显示为提示文字。我不需要其他提示文字，所以直接返回它的结果。
+        if (hint) return base.Apply(a, owner, hint);
         
-        // I add two skeleton sections, one to handle if I am adding the feat...
+        // 这里留出两段空框架，一段处理获得专长……
         if (a == 1)
         {
         }
-        // and one to handle if the feat is being removed.
+        // ……另一段处理移除专长。
         else if (a == -1)
         {
         }
 
-        return null;
+        return hints;
     }
 }
 ```
 
 </details>
 
-At this point, I will have another example that a lot of people might find helpful.
-With the advent of Slime, it is possible to gain a spell as an ability, thus bypassing the spellstock requirement.
-So if you want a specific Feat to add an unlimited use spell, this is also where we would add it.
+娜迦的专长会给角色两个种族能力。
 
-For Nagas, they are snakes after all, so to make them venemous, they will start with Poison Intonation (I know Poison isn't Venom, but I'm making do with what we got okay?)
+专长还会把一个魔法作为能力交给角色。这样添加的魔法不消耗魔法存量，所以想让专长提供可以无限使用的魔法时，也用这个办法。娜迦应该有毒，所以我让她们一开始就会“剧毒之歌”。
 
-I add a quick Constants class to make it look a little cleaner, then flesh out FeatNaga.cs to make it actually add the abilities to the character when they have the Feat.
+我把 id 放进 `Constants` 类，让代码更容易看懂，再写完 `FeatNaga.cs`。
 
 <details>
-<summary>Code for Constants.cs and FeatNaga.cs</summary>
+<summary>Constants.cs 和 FeatNaga.cs 的代码</summary>
 
 ```C#
 namespace MyMod.Common;
 public class Constants
 {
-    // Important thing to note, these 3 are the same Ids I've defined my rows with in the Elements Source.
+    // 这 3 个 id 和 Element 工作表里的相同。
     public const int FeatNaga = 89062101; 
     public const int ActSerpentineAgility = 89062102;
     public const int ActSerpentineConstriction = 89062103;
@@ -604,6 +626,7 @@ public class Constants
 ```
 
 ```C#
+using System.Collections.Generic;
 using MyMod.Common;
 namespace MyMod.Elements;
 
@@ -611,19 +634,19 @@ public class FeatNaga : Feat
 {
     public override List<string> Apply(int a, ElementContainer owner, bool hint = false)
     {
-        if (hint) return null;
+        if (hint) return base.Apply(a, owner, hint);
         
         if (a == 1)
         {
-            // Players and NPCs are slightly different when gaining abilities.
-            // The NPCs maintain a list of abilities they can use, while Players are dependent more on the Element Container.
-            // So when this Feat is added, I need to change the behavior on how it is applied to the character depending on whether the character is player controlled or not.
+            // 玩家和 NPC 获得能力的方式略有不同。
+            // NPC 有一份可用能力的列表，玩家则主要依靠 ElementContainer。
+            // 所以要先判断角色是不是玩家，再用不同的方式添加能力。
             if (owner.Chara.IsPC)
             {
                 if (!owner.Chara.HasElement(Constants.ActSerpentineConstriction)) owner.Chara.elements.ModBase(Constants.ActSerpentineConstriction, 1);
                 if (!owner.Chara.HasElement(Constants.ActSerpentineAgility)) owner.Chara.elements.ModBase(Constants.ActSerpentineAgility, 1);
 
-                // This is the process used to add a permanent spell to the PC.
+                // 给玩家添加永久魔法的步骤。
                 owner.Chara._listAbility ??= new List<int>();
                 owner.Chara._listAbility.Add(SPELL.weapon_Poison);
                 if (owner.Chara.elements.GetElement(SPELL.weapon_Poison) == null) owner.Chara.elements.ModBase(SPELL.weapon_Poison, 1);
@@ -632,56 +655,60 @@ public class FeatNaga : Feat
             {
                 if (!owner.Chara.ability.Has(Constants.ActSerpentineConstriction)) owner.Chara.ability.Add(Constants.ActSerpentineConstriction, 100, false);
                 if (!owner.Chara.ability.Has(Constants.ActSerpentineAgility)) owner.Chara.ability.Add(Constants.ActSerpentineAgility, 100, false);
-                owner.Chara.ability.Add(SPELL.weapon_Poison, 100, false);
+                if (!owner.Chara.ability.Has(SPELL.weapon_Poison)) owner.Chara.ability.Add(SPELL.weapon_Poison, 100, false);
             }
         }
         else if (a == -1)
         {
-            // Simillar to above, removing also requires me to remove it from different places.
+            // 和上面一样，移除时也要从不同的地方移除。
             if (owner.Chara.IsPC)
             {
                 owner.Chara.elements.Remove(Constants.ActSerpentineConstriction);
                 owner.Chara.elements.Remove(Constants.ActSerpentineAgility);
 
-                // This is the process to remove a permanent spell from the PC.
+                // 移除玩家的永久魔法的步骤。
                 owner.Chara._listAbility?.Remove(SPELL.weapon_Poison);
-                if (owner.Chara._listAbility?.Count == 0) owner.Chara._listAbility = (List<int>) null;
+                if (owner.Chara._listAbility?.Count == 0) owner.Chara._listAbility = null;
             }
             else
             {
                 if (owner.Chara.ability.Has(Constants.ActSerpentineConstriction)) owner.Chara.ability.Remove(Constants.ActSerpentineConstriction);
                 if (owner.Chara.ability.Has(Constants.ActSerpentineAgility)) owner.Chara.ability.Remove(Constants.ActSerpentineAgility);
+                if (owner.Chara.ability.Has(SPELL.weapon_Poison)) owner.Chara.ability.Remove(SPELL.weapon_Poison);
             }
         }
 
-        return null;
+        return hints;
     }
 }
 ```
 
 </details>
 
-## Sheet Editing: Creating a Custom Adventurer
+## 填写源表：创建自定义冒险者
 
-Now that we have a Custom Race Set up, let's bring it to life with a Custom Adventurer! Create and set up the Chara sheet in your Source.xlsx file, and start filling out your custom character. This part is mostly going to be your own imagination, but you still want to fill everything out properly. For this example, I'm going to add a Naga Bard, Sirimil.
+种族完成后，在 `Chara` 工作表里创建自定义冒险者。这部分大多由你自己设定。本例要添加的是娜迦乐师 Simiril。
 
-A very important column to call out is the `tag` column. You can read more details about the column [here](https://elin-modding-resources.github.io/Elin.Docs/articles/10_Source%20Sheets/character#spawn-setting).
-- addZone(specwing) will make my custom character spawn in the fairy city of Specwing.
-- addBio(simiril) will link a biography file I can include to flesh out her background a bit more.
-- addThing(instrument_violin) will give her a violin to start, which makes sense for a pianist.
-- addThing(cloak_feather#Normal) will give her a Feather Cloak.
-- addThing(sword_nagawhip) will give her a unique weapon I will define in the next section.
+`trait` 填 `AdventurerCustom`，角色就会成为冒险者。`tag` 列决定她出现在哪里、带着什么：
+- `addZone(specwing)`：让她出现在妖精之城斯普睿。
+- `addBio(simiril)`：关联传记文件 `bio_simiril.json`，用来补充她的背景。文件放在 `LangMod/EN/Data` 文件夹里。
+- `addThing(instrument_violin)`：给她一把小提琴。
+- `addEq(martial_chakram#Superior)`：为她装备一件优质品（`Superior`）圆月轮。
+- `addEq(cloak_feather#Normal)`：为她装备一件凡品（`Normal`）“羽”，这是背部装备。
+- `addThing(sword_nagawhip)`：给她一把专属武器，下一节会定义。
+
+`addEq` 会直接装备物品，`addThing` 只把物品放进她的背包。详见[生成配置](../../10_Source%20Sheets/character#生成配置)。
 
 <details>
-<summary>Custom Naga Adventurer: Sirimil</summary>
+<summary>自定义娜迦冒险者：Simiril</summary>
 
-| ColumnId | Value |
+| 列名 | 值 |
 | ----------- | ----------- |
-| `id` | sirimil |
+| `id` | simiril |
 | `_id` | 89062107 |
-| `name` | Sirimil |
+| `name` | Simiril |
 | `aka` | Mystic Mantra |
-| `renderData` | @chara |
+| `_idRenderData` | @chara |
 | `colorMod` | 0 |
 | `LV` | 40 |
 | `chance` | 0 |
@@ -695,7 +722,7 @@ A very important column to call out is the `tag` column. You can read more detai
 | `actCombat` | SongValor,ActGazeDim/50,SpSummonShadow/30 |
 | `elements` | weaponSword/20,music/40,evasion/10,evasionPlus/5,eyeofmind/5 |
 | `category` | chara |
-| `bio` | f/29/550/470/friendly|私|君 |
+| `bio` | f/29/550/470/friendly\|私\|君 |
 | `works` | Instrument |
 | `idText` | bard |
 
@@ -704,7 +731,7 @@ A very important column to call out is the `tag` column. You can read more detai
 <details>
 <summary>bio_simiril.json</summary>
 
-```
+```json
 {
     "BirthDay": 21,
     "BirthMonth": 6,
@@ -713,7 +740,7 @@ A very important column to call out is the `tag` column. You can read more detai
     "BirthLocation": "Kjaraht",
     "Mom": "Temple Guardian",
     "Dad": "Temple Guardian",
-    "Background": "A traveling musician from a far away desert region. Although initially people are frightened by her monstrous body, they are quickly won over when witnessing her enchanting performance of dance and song. Her presence is a welcome one for any bar, bringing up the spirits all the patrons.",
+    "Background": "A traveling musician from a far away desert region. Although initially people are frightened by her monstrous body, they are quickly won over when witnessing her enchanting performance of dance and song. Her presence is a welcome one for any bar, bringing up the spirits of all the patrons.",
     "FavFood": "yakiimo",
     "FavCategory": "booze",
     "LikeThing": "goods_charm",
@@ -723,20 +750,20 @@ A very important column to call out is the `tag` column. You can read more detai
 
 </details>
 
-## Sheet Editing: Creating a Custom Weapon for the Adventurer
+## 填写源表：为冒险者创建自定义武器
 
-Let's give our custom pianist a little more flair. I'm going to create a unique sword for her, a Naga Swordwhip.
+这把专属武器是名为 Naga Whipsword（娜迦蛇腹剑）的长剑，填在 `Thing` 工作表里。全部列的说明见[物品](../../10_Source%20Sheets/thing)。
 
 <details>
-<summary>Custom Weapon: Naga Whipsword</summary>
+<summary>自定义武器：Naga Whipsword</summary>
 
-| ColumnId | Value |
+| 列名 | 值 |
 | ----------- | ----------- |
 | `id` | sword_nagawhip |
 | `name` | Naga Whipsword |
 | `unknown` | serpent adorned sword |
 | `category` | sword |
-| `renderData` | @obj_S flat |
+| `_idRenderData` | @obj_S flat |
 | `colorMod` | 100 |
 | `recipeKey` | - |
 | `defMat` | steel |
@@ -755,23 +782,42 @@ Let's give our custom pianist a little more flair. I'm going to create a unique 
 
 </details>
 
-## Misc: Finishing Touches
+## 其他：收尾工作
 
-Create/Source some sprites for your work, and drop them all into the correct locations, then that actually should be it!
-Build your package and load Elin. After selecting Extra races and classes you should be able to see the newly made Naga class.
+为你的内容准备图片，放到下面的位置。`Portrait` 和 `Texture` 里的图片都是透明背景的 `.png` 文件，文件名要和源表里的 id 或 alias 对应。
+
+```txt:no-line-numbers
+Mod_Naga/
+  package.xml
+  preview.jpg
+  MyMod.dll                            ← 由 C# 项目构建
+  LangMod/EN/
+    Source.xlsx
+    Data/bio_simiril.json
+  Portrait/
+    UN_simiril.png                     ← 肖像，240×320
+  Texture/
+    simiril.png                        ← 角色精灵图
+    sword_nagawhip.png                 ← 物品精灵图
+    ActSerpentineAgility.png           ← 能力图标，48×48
+    ActSerpentineConstriction.png
+    ConSerpentineAgility.png           ← 状态图标，32×32
+    ConSerpentConstriction.png
+    ConSerpentConstricting.png
+```
+
+没有图标文件的能力和状态会显示默认图标。专长不需要图标。
+
+构建 C# 项目，然后启动 Elin。在创建角色的界面勾选 `追加种族与职业`，就可以选择新的娜迦种族。
 ![](./Assets/NagaRaceSelect.png)
 
-Upon selecting Naga and loading in your game, in your ability bar you should have all 3 of the abilities we wanted them to have.
+创建角色并进入游戏后，能力列表里会有两个种族能力和那个魔法。
 
 ![](./Assets/NagaAbilities.png)
 
 
-Then, head to Specwing, and you should be able to find your new custom adventurer hanging around!  
+然后前往斯普睿，你应该能找到新的冒险者。冒险者过一段时间会去别的地方，想让她一直留在斯普睿，就在 `tag` 列加上 `addFlag(StayHomeZone)`。除 `addZone` 外，本例的这些标签只在生成角色时生效。如果你的存档里已经有她了，请换一个存档测试。  
 ![](./Assets/NagaCustomAdventurer.png)
 ![](./Assets/NagaCustomAdventurerTalk.png)
 
-
-
-
-
-
+游戏第一次加载你的模组时，会把源表里的文本导出为 `SourceLocalization.json`，放在 `LangMod` 下与游戏语言对应的文件夹里，例如 `LangMod/CN`。这个文件里的文本优先于源表。如果之后修改了 `Source.xlsx` 里的名称或说明，游戏里仍显示旧文本，就删除这个文件并重启游戏。如果已经在文件里写了翻译，就直接修改文件。详见[翻译](../../10_Source%20Sheets/localization)。

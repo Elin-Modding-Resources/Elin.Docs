@@ -1,172 +1,148 @@
 ---
 title: Modding Cheatsheet
 author: Drakeny
-description: Quick and easy recurring knowledge for modders.
+description: File locations, source sheet links and common tasks for modders.
 date: 2024/12/8 2:53
 tags: Cheatsheet
 ---
 
 # Cheatsheet
 
-This article will be ever evolving, so its formatting may be a bit wonky.
+`<ElinGamePath>` on this page is the folder that opens when you right click Elin in Steam and go to `Properties` > `Installed Files` > `Browse...`.
 
-## Where is...?
-
-Need to know where a specific data from the game is? Here are your answers:
+## File Locations
 
 ### Game Log (Player.log)
 
 > [!Important] %localappdata%low/Lafrontier/Elin/Player.log
-> :::info In addition to the path above, you can also open it by following these steps:
-> In-game `ESC → Config → Other → Open error Log`
+> You can also open this folder from the game: `Esc` > `Config` > `Other` > `Open error log`.
 >
-> Locate the Player.log file in the folder.
-> :::
-> If someone asks you for Player.log, please send them the entire file instead of copying the text.
+> If someone asks you for Player.log, send them the entire file instead of copying the text.
 
 ### Graphical assets
 
 #### PCC related
 
 <!-- prettier-ignore -->
-> [!Important] (SteamPath)/Elin/Package/_Elona/Actor
-> The player's sprite, also known as the PCC.
+> [!Important] &lt;ElinGamePath&gt;/Package/_Elona/Actor/PCC
+> Parts of the player's sprite, also known as the PCC.
 
 #### Object/Character/Blocks/etc Sprites {#sprites}
 
 <!-- prettier-ignore -->
-> [!Important] (SteamPath)/Elin/Package/_Elona/Textures
-> ::: info Access all spritesheets in-game with these steps: `Esc > Tools > Texture Viewer`.
+> [!Important] &lt;ElinGamePath&gt;/Package/_Elona/Texture
+> To see all spritesheets in the game, open `Esc` > `Tool` > `Texture Viewer`. Point at a sprite to see its spritesheet name and tile number, such as `objC_2115`.
 >
-> You can also check their tile number in there
->
-> The tile numbers of characters in the base game of Elin correspond to the `tile` column in the `SourceChara` source sheet.
-> :::
+> For characters in the base game, the tile number is the value in the `tiles` column of the `Chara` sheet.
 
 #### Portraits {#portrait}
 
 <!-- prettier-ignore -->
-> [!Important] (SteamPath)/Elin/Package/_Elona/Portraits
+> [!Important] &lt;ElinGamePath&gt;/Package/_Elona/Portrait
 
 ### Game Data
 
-Elin records most of the game data in **Source Sheets**.
+Elin keeps most of its game data in **Source Sheets**.
 
-For detailed instructions on Source Sheets, please head over to the `Source Sheets` section in the Menu.
+For detailed instructions on Source Sheets, see the `Source Sheets` section in the Menu.
 
 #### Source Game
 
-> [!Important]Contains the sheets for:
-> `Elements`, `Formulas(Calc)`, `Stats`, `Checks`, `Factions`, `Religions`, `Zones`, `Zone Affixes`, `Quests`, `Areas`, `Home Resources`, `Research` and `Persons`.
+> [!Important] Contains the sheets:
+> `Element`, `Calc`, `Stat`, `Check`, `Faction`, `Religion`, `Zone`, `ZoneAffix`, `Quest`, `Area`, `HomeResource`, `Research` and `Person`.
 > <LinkCard t="SourceGame.xlsx" u="https://docs.google.com/spreadsheets/d/16-LkHtVqjuN9U0rripjBn-nYwyqqSGg_"/>
 
 #### Source Chara
 
-> [!Important]Contains the sheets for:
-> `Characters(Chara)`, `Barks (CharaText)`, `Tactics`, `Races`, `Jobs` and `Hobbies`.
+> [!Important] Contains the sheets:
+> `Chara`, `CharaText`, `Tactics`, `Race`, `Job` and `Hobby`.
 > <LinkCard t="SourceChara.xlsx" u="https://docs.google.com/spreadsheets/d/1CJqsXFF2FLlpPz710oCpNFYF4W_5yoVn"/>
 
 #### Source Card
 
-> [!Important] Contains the sheets for:
-> `Things`, `Foods`, `Recipes`, `SpawnLists`, `Categories`, `Collectables` and `KeyItems`.
+> [!Important] Contains the sheets:
+> `Thing`, `ThingV`, `Food`, `Recipe`, `SpawnList`, `Category`, `Collectible` and `KeyItem`.
 > <LinkCard t="SourceCard.xlsx" u="https://docs.google.com/spreadsheets/d/175DaEeB-8qU3N4iBTnaal1ZcP5SU6S_Z"/>
 
 #### Source Block
 
-> [!Important] Contains the sheets for:
-> `GlobalTiles`, `Blocks`, `Floors`, `Objs`, `Decos`, `CellEffects` and `Materials`.
+> [!Important] Contains the sheets:
+> `GlobalTile`, `Block`, `Floor`, `Obj`, `Deco`, `CellEffect` and `Material`.
 > <LinkCard t="SourceBlock.xlsx" u="https://docs.google.com/spreadsheets/d/13oxL_cQEqoTUlcWsjKZyNuAaITFGK56v"/>
 
 #### Exporting Source Sheets Manually
 
-> [!Important] Exporting Source Sheets Manually
-> When launched with the `-exportsource` parameter in Steam, Elin will automatically export the source sheet data into CSV files and save them to the (SteamPath)/Elin/SourceExport/(game version) directory.
->
-> ::: details Detailed Steps and Troubleshooting
-> 1. Right-click Elin in Steam, then click Properties
-> 2. Enter `-exportsource` in Launch Options
-> 3. After launching the game, CSV files will appear in the (SteamPath)/Elin/SourceExport/(game version) directory
->
-> Troubleshooting:
-> 
-> If the export fails, please try disabling all mods and restarting the game. The [Mod Viewer](#mod-viewer) allows you to disable all mods with one click.
-> 
-> If text appears garbled, please see [Opening CSV UTF-8 files correctly in Excel](https://support.microsoft.com/Excel/opening-csv-utf-8-files-correctly-in-excel)
-> :::
+The game can export the source sheet data of your current version as CSV files:
+
+1. Right click Elin in Steam and click `Properties`.
+2. Enter `-exportsource` in `Launch Options`.
+3. Launch the game. The CSV files appear in `<ElinGamePath>/SourceExport/<game version>`.
+
+The export also contains the rows added by your enabled mods. To get only the base game data, disable all mods and restart the game first. `Uncheck All` in the [Mod Viewer](#mod-viewer) disables them with one click.
+
+::: details Troubleshooting
+If the export fails, disable all mods and restart the game.
+
+If text appears garbled in Excel, see [Opening CSV UTF-8 files correctly in Excel](https://support.microsoft.com/Excel/opening-csv-utf-8-files-correctly-in-excel).
+:::
 
 ### Mod Files
 
 #### Mod Viewer
 
-> [!Important] Mod Viewer
-> :::info You can open the Mod Viewer by following these steps:
-> In-game `ESC → Tool → Mod Viewer`
+> [!Important] Esc > Tool > Mod Viewer
+> You can also open it from the title screen.
 >
-> After opening the Mod Viewer, click on a mod, then click `Open in explorer`
-> to find the mod files.
-> :::
-> Mod file names containing `[Local]` are local mods located in the package folder.
+> Click a mod, then click `Open in explorer` to find its files.
 >
-> Mods subscribed from the Workshop will be in the workshop folder.
+> Mods with `[Local]` in front of their name are local mods in `<ElinGamePath>/Package`.
+>
+> Mods subscribed from the Workshop are in `steamapps/workshop/content/2135150` of the same Steam library.
 
-## How do I...?
+## Common Tasks
 
 ### Add/Replace a portrait
 
 > [!Important] To add a new portrait:
-> Create a subfolder called `Portrait` in your mod folder and add your new portrait image.
+> Create a subfolder called `Portrait` in your mod folder and put your portrait image in it. The file name has to follow the naming rules:
 >
-> <LinkCard t="Portrait" u="15_Texture Mods/portraits.md" />
+> <LinkCard t="Portrait" u="/articles/15_Texture%20Mods/portraits" />
 
 > [!Important] To replace a portrait:
-> Create a subfolder called `Portrait` in your mod folder and add the image you want to replace with the name of the portrait you want to replace
+> Create a subfolder called `Portrait` in your mod folder and put your image in it, with the same file name as the portrait you want to replace.
 >
-> Eg.: `portrait/UN_adv_gaki.png` will replace the portrait of the adventurer Gaki.
->
-> <LinkCard t="Portrait" u="15_Texture Mods/portraits.md" />
+> For example, `Portrait/UN_adv_gaki.png` replaces the portrait of the adventurer Gaki.
 
 ### Replace a Sprite
 
-> [!Important] To replace a sprite: 
-> Use in game tool `Esc > Tools > Texture Viewer` .
->
-> Middle-click to zoom in, left-click and drag
+Sprites are the small images that the game uses to draw characters, items and map tiles.
 
-> [!Important] You can also replace a sprite by this:
-> Create a subfolder called `Texture Replace` in your mod folder and add the sprite image you want to replace using the name of the spritesheet and tile of the sprite you want to replace.
+> [!Important] To replace a sprite in your own game:
+> 1. Open `Esc` > `Tool` > `Texture Viewer`. Middle-click to zoom, and hold the left button and drag to move around.
+> 2. Find the sprite and note its name, such as `objC_2115`, which is the adventurer Gaki.
+> 3. Name your new image `objC_2115.png` and drag the file from its folder onto the game window.
 >
-> Eg.: `Texture Replace/objC_2115.png` will replace the sprite of the adventurer Gaki.
-> ::: info You can find the spritesheet names and tile numbers in [**Texture Viewer**](#sprites)  
+> To start from the original image, click the sprite and choose `Create Replacement`. The image is saved to `%localappdata%low/Lafrontier/Elin/User/Texture Replace`, where you can edit it.
 
-For the complete content, please head over to the `Texture Mods` section in the Menu.  <!--Menu=总目录=メニュー。Texture Mods=贴图模组=テクスチャMOD-->
+> [!Important] To replace a sprite in your mod:
+> Create a subfolder called `Texture Replace` in your mod folder and put the image in it. Name it after the spritesheet and tile number of the sprite, which you can find in the [Texture Viewer](#sprites).
+>
+> For example, `Texture Replace/objC_2115.png` replaces the sprite of the adventurer Gaki.
+
+For the complete content, see the `Texture Mods` section in the Menu.  <!--Menu=总目录=メニュー。Texture Mods=贴图模组=テクスチャ Mod-->
 
 ### Force update game and mods
 
-You can **verify integrity of game files** to force update Elin files and mods. Even if you have auto-update enabled, Steam might not update your mods, or files might be missing during an update, which can cause bugs.
+Even with auto-update enabled, Steam sometimes skips mod updates or misses files during an update, which can cause bugs. **Verify integrity of game files** to force an update of Elin and your mods:
 
-How to verify integrity:
-1. Close the game
-2. In Steam: `Right-click Elin -> Properties -> Installed Files -> Verify integrity of game files`
+1. Close the game.
+2. In Steam, right click Elin and go to `Properties` > `Installed Files` > `Verify integrity of game files`.
+3. Wait until the progress bar completes.
 
-Once the progress bar completes, your game and mods will be updated to the latest version. When encountering strange bugs, verifying integrity should be your first step.
+When you run into a strange bug, try this first.
 
 ### Making a mod
 
-#### ModMaker
+To create a mod folder, fill in `package.xml` and upload the mod, see [Elin Mod Package](./basic_mod). That page also introduces [ModMaker](https://modmaker.elin-modding.net/), a browser-based editor for Elin mods.
 
-[ModMaker](https://modmaker.elin-modding.net/) is a browser-based editor for Elin mods. It can create a new mod or open one you already have, and edit:
-+ Characters, races, jobs, talk lines and drama
-+ Things, food, recipes, religions and elements
-+ Materials, map tiles (Block, Floor, Obj) and zones
-+ Sprites, portraits, `.pref` files and the text for each language
-
-Note: ModMaker needs desktop Chrome or Edge. Neither browser can open folders inside Program Files, where Steam installs Elin by default. Move Elin to a Steam library on another drive, or edit the mod somewhere else and copy it into `Package` when you finish.
-
-#### Manually filling out Source Sheets
-
-Currently, ModMaker has limitations. When it has issues or lacks features, you can fill out Source Sheets manually.
-
-For details, please head over to [Basic Elin Sheet Modding and You](../2_Getting%20Started/sourcesheet_setup.md).
-
-You can also read articles in the `Making A Source Sheet Mod` section of the Menu.
+To fill out source sheets by hand, see [Basic Elin Sheet Modding and You](./sourcesheet_setup) and the `Making A Source Sheet Mod` section in the Menu.

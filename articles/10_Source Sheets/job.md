@@ -1,32 +1,42 @@
 ---
 title: Job
 author: Han
-description: Comments about columns of Job sheet.
+description: Reference for the Job source sheet columns.
 date: 2025/12/11 00:00
 tags: SourceSheet/Job
 ---
 
 # Job Sheet
 
-<LinkCard t="SourceChara/Job" u="https://docs.google.com/spreadsheets/d/1CJqsXFF2FLlpPz710oCpNFYF4W_5yoVn/edit?gid=1953808581#gid=1953808581" />
+<LinkCard t="SourceChara/Job" u="https://docs.google.com/spreadsheets/d/1CJqsXFF2FLlpPz710oCpNFYF4W_5yoVn/edit?gid=1273461943#gid=1273461943" />
 
-The Job Sheet is stored inside the Chara sheet; change the tab at the bottom.
+The Job sheet is a tab of the Chara sheet. Switch tabs at the bottom.
 
-When making source sheets, always copy the first 3 rows from official rows and start your data at the 4th row. Do not alter the column order.
+**When making source sheets, you must copy the first 3 rows of the official source sheet completely and start your data at the 4th row.**
+
+::: details About columns, empty rows and empty cells
+**Copy the whole official header row as-is.** Missing columns are filled with empty values, and the game logs a `#source ill-format` warning in Player.log. Reordered columns are matched by header name.
+
+**A row with an empty `id` ends the sheet.** Every row after it is skipped without a warning, so do not separate your data with blank rows.
+
+**An empty cell takes the default value from row 3**: `eleFire,eleCold,eleLightning` for `domain`. The other columns have no default; empty numbers count as `0`.
+
+You can change row 3 of your own sheet to set defaults for all of its rows.
+:::
 
 ## Sheet Columns
 
 |Column|Type|Description|
 |-|-|-|
-|id|string|Unique identifier that distinguishes this entry from every other entry on the Source sheet. If the ID matches a vanilla entry's or another mod's entry's ID, the last sheet to load will override all the others. This value cannot have any spaces or special characters in it.|
-|name_JP|string|The name of this job in Japanese.|
-|name|string|The name of this job in English. Other languages use SourceLocalization.json.|
-|playable|integer|Whether players can pick this job during character creation, using the same rule as the Race sheet. `1`: available by default. `2`–`6`: requires the "extra races" option. `7`–`8`: requires the "all races" option. `9`: never selectable.|
-|STR/END/DEX/PER/LER/WIL/MAG/CHA/SPD|integer|Additional attribute parameters added to the character from this job.|
-|ratio|—|Macro to approximate the job strength; unused in-game. Leave blank.|
-|elements|elements|Inherent elements added to this job. Used to add job feats and base skill bonuses. Format: `element_alias/value`.|
-|weapon|string[]|A list of weapon **categories**; one is drawn at random when equipment is generated. For example, a default NPC with the warrior class gets one of `sword`, `axe`, `blunt`, `polearm`, `scythe`. **These are item categories, not item IDs.** An unknown category fails while equipment is being generated. This column only matters when the character generates equipment at all, i.e. when the race's `EQ` column or the character sheet's `equip` column is non-empty.|
-|equip|string|Ranged weapon loadout. Only three values actually do anything, and they are **case-sensitive** and lowercase: `archer` (bow/crossbow), `inquisitor` and `gunner` (gun); `none` makes the job spawn with no equipment at all. Everything else is decided by the `weapon` column and the race's EQ, not by this one.|
-|domain|elements|Which domains this job starts with, given as element aliases (e.g. `eleFire,eleCold,eleLightning`). The domain mechanic **only applies to the player character**; for NPCs the column is display-only (shown in their character window). Only the element aliases are read; any values written after them are ignored. **Leaving it blank does not mean no domains**: the column defaults to `eleFire,eleCold,eleLightning`.|
-|detail_JP|string|The details/backstory of this job in Japanese.|
-|detail|string|The details/backstory of this job in English.|
+|id|string|Unique ID of the job. If it matches the ID of a base game entry or another mod's entry, the last sheet to load replaces the others. Do not use spaces; use snake_case instead, e.g. `mymod_job_baker`.|
+|name_JP|string|Name of the job in Japanese.|
+|name|string|Name of the job in English. Other languages use [SourceLocalization.json](./localization).|
+|playable|int|Whether players can pick this job during character creation. `1`: always. `2`–`6` or blank: only with "Extra Races and Classes" checked on the character creation screen. `7`–`8`: only with "Extended extra races and classes" turned on in the game settings. `9`: never. Adventurers get a random job with a value of `4` or lower.|
+|STR/END/DEX/PER/LER/WIL/MAG/CHA/SPD|int|Values added to the race's column of the same name.|
+|ratio|—|Formula that estimates the strength of the job. The game does not read it, so leave it blank.|
+|elements|string|Feats and skills of the job, from the alias column of the [Element sheet](./element), comma-separated. Add `/N` for the level (default `1`), e.g. `weaponSword/6,tactics/4,featWarrior/2`.|
+|weapon|string[]|Weapon **categories**, comma-separated. The game picks one at random when it generates the character's equipment, e.g. `sword,axe,blunt,polearm,scythe`. Enter IDs from the `Category` sheet, not item IDs; an unknown category causes an exception when the character is created. The column only works for characters that generate equipment, which requires a value in the race's `EQ` column or the character's `equip` column.|
+|equip|string|Ranged weapon of the job. `archer` adds a bow or crossbow, and `inquisitor` or `gunner` adds a gun. `none` generates no equipment at all, including what the `weapon` column lists. Any other value, such as `warrior`, adds no ranged weapon. Values are **case-sensitive**.|
+|domain|string|Domains the player starts with, as aliases of magical elements, e.g. `eleFire,eleCold,eleLightning`. **List at least 3**; with fewer, the window for changing domains causes an exception. Blank uses the default value from row 3. For NPCs, the domains are only shown in the character window and have no effect.|
+|detail_JP|string|Description of the job in Japanese.|
+|detail|string|Description of the job in English.|

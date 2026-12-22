@@ -1,25 +1,100 @@
 ---
 title: Editing Sources at Runtime
 author: Mr Pops Alot
-description: Editing Thing and Race sources at runtime using Harmony patches.
+description: Editing Thing and Race sources at runtime using events or Harmony patches.
 date: 2025/11/16 21:00
 tags: Guide/Patch/C#
 ---
 # Editing Sources at Runtime
 
+Sometimes you want to change a Thing (or a row of another source sheet) only when a certain mod option is enabled, or patch an existing Thing so that it integrates into your mod. You can override the row with an XLSX sheet, but an override replaces the whole row. It conflicts with other mods that override the same row, and it can break the Thing when Noa changes the original.
 
-Sometimes you want your Thing (or other source) to only be added when a certain mod option is enabled, or if you want to patch an existing Thing so that it integrates into your mod. You can override the entry with an XLSX edit, but this can conflict with mods that also override the source with their own edits, as well the possibility of the Thing or other element breaking when Noa changes things.
+Editing only the values you need at runtime avoids both problems.
 
-A patch that changes the Thing's sources at runtime is hence preferred.
+## Editing a Thing
 
-# Patching
+Subscribe to the [`EVENT.SourceImported`](../5_Elin%20API/modutil.md#source) event in `Awake()` and edit the row in the handler. The game publishes this event at startup, after the sheets of the game and **all** mods are imported, so no mod sheet overwrites your edit. You do not need Harmony.
 
-You can patch `SourceManager.Init` with a prefix that can edit the Thing you want to edit. `SourceManager` inits its sources after `OnStartCore`, and before `Start`, so the patch has to be injected on Awake.
+This plugin renames the bone item and changes its price, but only when its mod option is on:
 
-> [!Note]
-> The base game now also publishes the `EVENT.SourceImporting` / `EVENT.SourceImported` events (see [ModUtil & Events](../5_Elin%20API/modutil)). Subscribing to `EVENT.SourceImported` needs no Harmony at all, runs after **all** sheets (including other mods') are imported and initialized, and re-runs whenever sources are reloaded — prefer it for new code. A prefix on `SourceManager.Init` only sees base-game rows, because mod sheets are imported inside `Init` itself.
+```cs
+using BepInEx;
+using BepInEx.Configuration;
 
-You can make a method that uses attributes and has a Prepare method, which only inits the patch if it returns true.
+[BepInPlugin("author.example", "Example", "1.0.0")]
+public class ExamplePlugin : BaseUnityPlugin
+{
+    private ConfigEntry<bool> configEditBone = null!;
+
+    private void Awake()
+    {
+        configEditBone = Config.Bind("General", "EditBone", true, "Rename the bone item. Takes effect after a restart.");
+        BaseModManager.SubscribeEvent(EVENT.SourceImported, EditThings);
+    }
+
+    private void EditThings()
+    {
+        if (!configEditBone.Value) return; //Only edit if the option is enabled
+        SourceThing.Row row = EMono.sources.things.rows.Find((SourceThing.Row x) => x.id == "bone"); //the row with the id "bone"
+        if (row == null) return; //the game no longer has this id
+        //Your changes here
+        row.name = "Things"; //Example change, renames the bone item to "Things"
+        row.value = 500; //Example change, sets the base price to 500
+    }
+}
+```
+
+Changing the option does not run the handler again, so the change takes effect after the game restarts. See [Custom Configurations](../2_Getting%20Started/Script%20Mods/creating_custom_configurations.md) for more about options.
+
+The event is published again when sources are reloaded, for example with the console command `mod.load_sources`. Assign fixed values as above. Something like `row.value += 100` would add up with each reload.
+
+`name` is the English name. Japanese uses `name_JP`. Other languages use `name_L`, which the game fills from the language pack after the sheets are imported. To change it, edit the row in an [`EVENT.SourceLangSet`](../5_Elin%20API/modutil.md#source) handler.
+
+To change the enchantments or attributes of a Thing, edit `elementMap`, a dictionary from element ID to value. The game has already read the `elements` column by then.
+
+Items from the `Food` and `ThingV` sheets are in `sources.things.rows` as well. `sources.foods.rows` and `sources.thingV.rows` are empty.
+
+## Testing
+Set the game language to English and load a save. Open the console from `Esc` > `Other` > `Console`, enter `Cheat` to enable cheats, then spawn the edited item with `Spawn bone`.
+
+![spawning](./assets/Screenshot_20251111_121412.png)
+![spawning](./assets/Screenshot_20251111_121421.png)
+
+The name of the Thing was changed to "Things".
+
+If a change does not show up, check that you edited the right row. Some items have two similar ids. For example, the poop that appears at your home base is `_poop`, but there is also a row `poop`.
+
+## Race Editing
+Races are edited like Things, with `SourceRace` rows instead of `SourceThing` rows. The attributes, skills and feats of a race are in `elementMap`:
+
+```cs
+private void Awake()
+{
+    BaseModManager.SubscribeEvent(EVENT.SourceImported, () =>
+    {
+        SourceRace.Row c = EMono.sources.races.rows.Find((SourceRace.Row x) => x.id == "mifu"); //the row with the id "mifu"
+        if (c == null) return;
+        //Your changes here
+        c.elementMap[1512] = 3; //Add Sharp Eye mutation level 3
+        c.name = "test race"; //Rename race to "test race"
+        c.playable = 1; //Show the race without enabling Extra Races and Classes
+    });
+}
+```
+
+With the game in English, start a new game and open the race list during character creation. The new name, the added Sharp Eye and the `playable` change are all visible.
+
+![](./assets/Screenshot_20251116_204729.png)
+
+## Editing before mod sheets are imported
+
+Use a Harmony prefix on `SourceManager.Init` only when the edit has to be in place before the sheets of mods are imported:
+
++ You add a new row to `rows`. A row added in an `EVENT.SourceImported` handler cannot be found by its id, because the id lookup is already built.
++ You edit a column that the game converts during the import, such as `elements`, `_idRenderData` or `_tileType`.
+
+The prefix only sees the rows of the base game. If a mod sheet overrides the same row, your edit is lost.
+
 ```cs
 [HarmonyPatch]
 internal class PatchSomeRows
@@ -35,50 +110,19 @@ internal class PatchSomeRows
     [HarmonyPatch(typeof(SourceManager), nameof(SourceManager.Init))]
     internal static void Thingy()
     {
-        SourceManager sources = EMono.sources; //defines our sources variable, which is usually in EMono. There's also Core.Instance.
-        SourceThing.Row row = sources.things.rows.Find((SourceThing.Row x) => x.id == "bone"); // Gets our row and tries to find an item with the id "bone"
+        SourceManager sources = EMono.sources; //all source sheets of the game
+        SourceThing.Row row = sources.things.rows.Find((SourceThing.Row x) => x.id == "bone"); //the row with the id "bone"
+        if (row == null) return; //the game no longer has this id
         //Your changes here
-        row.name = "Things"; //Example change, renames the bone item to "Things"
-        return;
+        row._idRenderData = "obj_S"; //Example change, draws the bone item slightly higher
     }
 }
 ```
 
-## Alternatives
+Replace `HasModConfigOptionEnabled` with your own config entry. Harmony only applies the patch when `Prepare` returns `true`. Without a mod option, leave `Prepare` out.
 
-An alternative way is to put the patch on the plugin's `Awake()` method, usually when `PatchAll()` is on `Start` or `OnStartCore` instead of `Awake`. There are two ways to do this
+The game calls `SourceManager.Init` after `OnStartCore()` and before `Start()`, so apply the patch in `Awake()` or `OnStartCore()`, after you bind the config entry:
 
-### Alternative 1
-Use Reflection to get the method to patch and the patching method. This defines a prefix with a low priority and is ran after CWL. 
-```cs
-private void Awake()
-{
-    var harmonyPrefix = new HarmonyMethod(SymbolExtensions.GetMethodInfo(() => SourceManagerPrefix.ExampleMethod()))
-    {
-        priority = Priority.Low,
-    };
-    harmony.Patch(AccessTools.Method(typeof(SourceManager), "Init"), prefix: harmonyPrefix);
-}
-```
-We can now make our patching method
-
-```cs
-class SourceManagerPrefix
-{
-    public static void ExampleMethod()
-    {
-        SourceManager sources = EMono.sources; //defines our sources variable, which is usually in EMono. There's also Core.Instance.
-        SourceThing.Row row = sources.things.rows.Find((SourceThing.Row x) => x.id == "bone"); // Gets our row and tries to find an item with the id "bone"
-
-        //Your changes here
-        row.name = "Things"; //Example change, renames the bone item to "Things"
-        return;
-    }
-}
-```
-
-### Alternative 2
-Use CreateAndPatchAll. This uses the same method from before.
 ```cs
 private void Awake()
 {
@@ -86,38 +130,4 @@ private void Awake()
 }
 ```
 
-## Testing
-We can test the patch by opening the game in debug mode and using the ingame console to spawn the patched object (`spawn bone` in this case).
-
-![spawning](assets/Screenshot_20251111_121412.png)
-![spawning](assets/Screenshot_20251111_121421.png)
-
-As you can see, the name of the Thing was changed to "Things".
-
-Note that some Things, such as `poop` may not be editable. Food (`SourceFood`) is also not editable this way
-
-# Race Editing
-Races can be edited also like Things — instead of SourceThing rows, you use SourceRace rows.
-
-One caveat: **derived data such as `elementMap` cannot be edited from a prefix.** `elementMap` is rebuilt from the `elements` column by `SourceRace.OnInit` during `Init` — before the first `Init` it is still `null`, and after it your prefix edit would be overwritten. Subscribe to `EVENT.SourceImported` instead, which fires after all sources are initialized and re-fires on every source reload:
-
-```cs
-private void Awake()
-{
-    BaseModManager.SubscribeEvent(EVENT.SourceImported, () =>
-    {
-        SourceManager sources = EMono.sources;
-        SourceRace.Row c = sources.races.rows.Find((SourceRace.Row x) => x.id == "mifu"); // Gets our row and tries to find a race with the id "mifu"
-        //Your changes here
-        c.elementMap.Add(1512, 3);// Add Sharp Eye mutation level 3
-        c.name = "test race";// Rename race to "test race"
-        c.playable = 1;// Set race so that its shown without extra races enabled.
-    });
-}
-```
-
-Plain serialized fields (`name`, `playable`, …) can still be edited from a `SourceManager.Init` prefix like Things above; only the runtime-derived fields need the event.
-
-You can go and make a new game to display the race overview during character creation. As you can see, the rename, Element addition, and playable flag changes were applied.
-
-![](/articles/50_Patching/assets/Screenshot_20251116_204729.png)
+To run after the prefixes that other mods put on the same method, add `[HarmonyPriority(Priority.Low)]` to `Thingy`.

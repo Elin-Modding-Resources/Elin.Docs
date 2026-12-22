@@ -1,58 +1,69 @@
 ---
-title: Code Matcher and You
+title: CodeMatcher
 author: DK
-description: Basic usage of CodeMatcher to make your transpiling life easier.
+description: 在 transpiler 补丁中用 CodeMatcher 查找和编辑 IL 指令。
 date: 2024/11/27 01:01
 tags: Guide/Transpiler
 ---
 
 # CodeMatcher
 
-To make a **`Transpiler`** patch, first we need to find where to patch inside the IL instructions. Since it's an `IEnumerable<CodeInstruction>`, we can simply iterate it and compare the IL instruction to our needs. Read about the basic usage here:
+编写 `Transpiler` 补丁时，要先在 IL 指令中找到修改位置。`CodeMatcher` 负责查找，并用游标记录找到的位置。基本用法见：
 
 <LinkCard t="HarmonyX, CodeMatcher" u="https://github.com/BepInEx/HarmonyX/wiki/Transpiler-helpers#codematcher"/>
 
-## Match Direction
+## 匹配方向
 
-`CodeMatcher` offers two basic match directions, `Forward` and `Backwards`, as the name suggests, they match accordingly **from current position**.
+匹配**从当前位置**开始，包括当前位置的指令：
++ `MatchStartForward()` 和 `MatchEndForward()` 向方法末尾查找。
++ `MatchStartBackwards()` 和 `MatchEndBackwards()` 向方法开头查找。
 
-It's important to note that current position starts at `0`(at the beginning), and will be at the last matched position. If you start your code match with a `MatchBackwards()`, you won't match anything - because there's nothing before position `0`. You'll need to use `End()` to set the position to the end of the IL instructions.
+初始位置是 `0`，即第一条指令。匹配成功后，位置移到匹配到的指令。要从方法末尾开始查找，先调用 `End()`，否则向开头查找时，位置 `0` 之前没有指令可查。
 
-## Start/End
+## 起点/终点
 
-You can use `MatchStart()` or `MatchEnd()` to set the cursor position when a match qualifies. `MatchStart()` will set the cursor to the beginning of the match group, `MatchEnd()` will be at the end.
+`MatchStart` 开头的方法把游标放在匹配到的第一条指令上，`MatchEnd` 开头的方法放在最后一条指令上。
 ```cs{1,4}
-ldc.i4.5 <<- MatchStart()
+ldc.i4.5 // <- MatchStartForward()
 div
 sub
-ldc.i4.1 <<- MatchEnd()
+ldc.i4.1 // <- MatchEndForward()
 ```
 
-You may also use `Advance(n)` to move the cursor position with an offset.
+也可以用 `Advance(n)` 按偏移量移动游标。
 
 ## CodeMatch
 
-A series of `CodeMatch` will describe the IL instructions we want to match, you can refer to the usage linked above. Here's a simple rundown:
+用一组 `CodeMatch` 描述要匹配的 IL 指令。每条指令有一个操作码（opcode），有的还带操作数（operand）：
 ```cs
-// match opcode only
+// 只匹配操作码
 new CodeMatch(OpCodes.Call);
-// match opcode and operand
+// 匹配操作码和操作数
 new CodeMatch(OpCodes.Call, methodInfo);
-// match using predicate
+// 用条件函数匹配
 new CodeMatch(o => o.opcode == OpCodes.Call && 
                    o.operand.ToString().Contains(methodName));
 ```
 
-## Instruction
+::: warning 匹配失败
+匹配不到时，游标会移到方法之外。之后调用 `SetInstruction()` 和 `RemoveInstruction()` 会抛出 `ArgumentOutOfRangeException`，而向末尾查找失败后调用 `InsertAndAdvance()`，指令会加到方法末尾之后。游戏更新改动了目标方法时，可能出现这种情况。
 
-Your custom IL instructions are constructed as `CodeInstruction`:
+在匹配之后加上 `ThrowIfInvalid()`，可以得到明确的错误信息：
+```cs
+.ThrowIfInvalid("cannot find the target call")
+```
+:::
+
+## 指令
+
+用 `CodeInstruction` 创建自己的 IL 指令：
 ```cs
 new CodeInstruction(OpCodes.Call, myMethodInfo);
 ```
 
-## Branching
+## 分支
 
-If you want to setup IL branches, including but not limited to `Br`, `Brfalse`, `Brtrue`, you'll need to pass in `ILGenerator` to the `CodeMatcher` constructor. This argument is provided by Harmony:
+要添加 `Br`、`Brfalse`、`Brtrue` 等 IL 分支，需要把 `ILGenerator` 传给 `CodeMatcher` 的构造函数。在 transpiler 方法中加上这个参数，Harmony 就会提供它：
 ```cs
 internal static IEnumerable<CodeInstruction> Transpiler(
     IEnumerable<CodeInstruction> instructions, ILGenerator generator)
@@ -62,22 +73,24 @@ internal static IEnumerable<CodeInstruction> Transpiler(
 }
 ```
 
-::: warning NullRefException
-If you do not pass in the `ILGenerator` provided by Harmony to the `CodeMatcher`, any label/branch related methods will throw `NullRefException`.
+::: warning NullReferenceException
+没有传入 `ILGenerator` 时，`CreateLabel()`、`InsertBranch()` 等创建标签或分支的方法会抛出 `NullReferenceException`。
 :::
 
-### Create Label
+### 创建标签
 
-To create a label at the current cursor position:
+标签标记分支要跳转到的指令。在当前游标位置创建标签：
 ```cs
 return new CodeMatcher(instructions, generator)
     .CreateLabel(out var label) // [!code focus]
     .InstructionEnumeration();
 ```
 
-### Consume Label
+### 使用标签
 
-Depending on the situation, you may need to match the label related instructions first to setup the label, then match the target instructions to consume the label.
+先创建标签，再在分支指令中使用它。如果分支和跳转目标不在同一处，先匹配跳转目标并创建标签，再匹配要插入分支的位置。第二次匹配从跳转目标处开始，如果分支位置更靠前，先调用 `Start()` 回到方法开头。
+
+下面的例子修改 `PCC.Build(PCCState, bool)`。`RebuildSprites` 是静态方法，接收 `PCC`，返回 `bool`。返回 `false` 时，分支跳转到标签处，继续执行原代码；返回 `true` 时，由 `Ret` 结束方法：
 ```cs
 return new CodeMatcher(instructions, generator)
     .MatchStartForward( // [!code focus]
@@ -97,13 +110,13 @@ return new CodeMatcher(instructions, generator)
     .InstructionEnumeration();
 ```
 
-### Match a Branch
+### 匹配分支
 
-Sometimes you see decompiled IL instructions like these:
+反编译器显示的分支指令可能是短格式：
 ```cs
 brtrue.s
 brfalse.s
 br.s
 ```
 
-These branching instructions are shown in short form. However, when you use Harmony Transpilers, they're replace them with `brtrue`, `brfalse`, and `br` at runtime. So if you cannot qualify a match for a branch instruction, replace your `CodeMatch` with the long form instead.
+transpiler 收到指令之前，Harmony 已经把它们换成长格式 `brtrue`、`brfalse` 和 `br`。因此 `CodeMatch` 中要写长格式，例如 `OpCodes.Brtrue`。

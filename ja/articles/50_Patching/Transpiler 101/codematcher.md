@@ -1,58 +1,69 @@
 ---
-title: Code Matcher and You
+title: CodeMatcher
 author: DK
-description: Basic usage of CodeMatcher to make your transpiling life easier.
+description: Transpiler パッチで CodeMatcher を使って IL 命令を検索、編集する方法
 date: 2024/11/27 01:01
 tags: Guide/Transpiler
 ---
 
 # CodeMatcher
 
-To make a **`Transpiler`** patch, first we need to find where to patch inside the IL instructions. Since it's an `IEnumerable<CodeInstruction>`, we can simply iterate it and compare the IL instruction to our needs. Read about the basic usage here:
+`Transpiler` パッチでは、まず IL 命令の中から変更する位置を見つける必要があります。`CodeMatcher` は、この検索を行い、見つけた位置にカーソルを置きます。基本的な使い方は、次のページを参照してください。
 
 <LinkCard t="HarmonyX, CodeMatcher" u="https://github.com/BepInEx/HarmonyX/wiki/Transpiler-helpers#codematcher"/>
 
-## Match Direction
+## 検索方向
 
-`CodeMatcher` offers two basic match directions, `Forward` and `Backwards`, as the name suggests, they match accordingly **from current position**.
+検索は**現在の位置から**始まり、その位置の命令も対象に含まれます。
++ `MatchStartForward()` と `MatchEndForward()` は、メソッドの末尾に向かって検索します。
++ `MatchStartBackwards()` と `MatchEndBackwards()` は、メソッドの先頭に向かって検索します。
 
-It's important to note that current position starts at `0`(at the beginning), and will be at the last matched position. If you start your code match with a `MatchBackwards()`, you won't match anything - because there's nothing before position `0`. You'll need to use `End()` to set the position to the end of the IL instructions.
+最初の位置は `0`（先頭の命令）で、一致する命令が見つかると、その位置に移動します。メソッドの末尾から検索するには、先に `End()` を呼び出します。呼び出さずに先頭に向かって検索しても、位置 `0` より前には検索できる命令がありません。
 
-## Start/End
+## 先頭/末尾
 
-You can use `MatchStart()` or `MatchEnd()` to set the cursor position when a match qualifies. `MatchStart()` will set the cursor to the beginning of the match group, `MatchEnd()` will be at the end.
+`MatchStart` で始まるメソッドは、一致した命令のうち、最初の命令にカーソルを置きます。`MatchEnd` で始まるメソッドは、最後の命令にカーソルを置きます。
 ```cs{1,4}
-ldc.i4.5 <<- MatchStart()
+ldc.i4.5 // <- MatchStartForward()
 div
 sub
-ldc.i4.1 <<- MatchEnd()
+ldc.i4.1 // <- MatchEndForward()
 ```
 
-You may also use `Advance(n)` to move the cursor position with an offset.
+`Advance(n)` を使うと、オフセットを指定してカーソルを移動することもできます。
 
 ## CodeMatch
 
-A series of `CodeMatch` will describe the IL instructions we want to match, you can refer to the usage linked above. Here's a simple rundown:
+検索する IL 命令は、一連の `CodeMatch` で指定します。各命令にはオペコード（opcode）が 1 つあり、オペランド（operand）が付くこともあります。
 ```cs
-// match opcode only
+// オペコードだけで照合する
 new CodeMatch(OpCodes.Call);
-// match opcode and operand
+// オペコードとオペランドで照合する
 new CodeMatch(OpCodes.Call, methodInfo);
-// match using predicate
+// 条件を判定する関数で照合する
 new CodeMatch(o => o.opcode == OpCodes.Call && 
                    o.operand.ToString().Contains(methodName));
 ```
 
-## Instruction
+::: warning 一致する命令がない場合
+一致する命令がないと、カーソルはメソッドの範囲外に移動します。その後で `SetInstruction()` や `RemoveInstruction()` を呼び出すと、`ArgumentOutOfRangeException` が発生します。一方、末尾に向かう検索が失敗した後に `InsertAndAdvance()` を呼び出すと、命令がメソッドの末尾の後ろに追加されます。ゲームの更新で対象メソッドが変わると、この状態になることがあります。
 
-Your custom IL instructions are constructed as `CodeInstruction`:
+検索の後に `ThrowIfInvalid()` を追加すると、原因のわかりやすいエラーメッセージが得られます。
+```cs
+.ThrowIfInvalid("cannot find the target call")
+```
+:::
+
+## 命令
+
+`CodeInstruction` で、独自の IL 命令を作成します。
 ```cs
 new CodeInstruction(OpCodes.Call, myMethodInfo);
 ```
 
-## Branching
+## 分岐
 
-If you want to setup IL branches, including but not limited to `Br`, `Brfalse`, `Brtrue`, you'll need to pass in `ILGenerator` to the `CodeMatcher` constructor. This argument is provided by Harmony:
+`Br`、`Brfalse`、`Brtrue` などの IL の分岐を追加するには、`CodeMatcher` のコンストラクタに `ILGenerator` を渡します。Transpiler メソッドのパラメータに追加すると、Harmony が `ILGenerator` を渡してくれます。
 ```cs
 internal static IEnumerable<CodeInstruction> Transpiler(
     IEnumerable<CodeInstruction> instructions, ILGenerator generator)
@@ -62,22 +73,24 @@ internal static IEnumerable<CodeInstruction> Transpiler(
 }
 ```
 
-::: warning NullRefException
-If you do not pass in the `ILGenerator` provided by Harmony to the `CodeMatcher`, any label/branch related methods will throw `NullRefException`.
+::: warning NullReferenceException
+`ILGenerator` を渡していない場合、`CreateLabel()` や `InsertBranch()` など、ラベルや分岐を作成するメソッドは `NullReferenceException` を投げます。
 :::
 
-### Create Label
+### ラベルの作成
 
-To create a label at the current cursor position:
+ラベルは、分岐のジャンプ先になる命令を示します。現在のカーソル位置にラベルを作成するには、次のようにします。
 ```cs
 return new CodeMatcher(instructions, generator)
     .CreateLabel(out var label) // [!code focus]
     .InstructionEnumeration();
 ```
 
-### Consume Label
+### ラベルの使用
 
-Depending on the situation, you may need to match the label related instructions first to setup the label, then match the target instructions to consume the label.
+先にラベルを作成してから、分岐命令で使います。分岐とジャンプ先が別の場所にある場合は、まずジャンプ先を検索してラベルを作成し、次に分岐を入れる場所を検索します。2 回目の検索はジャンプ先から始まるので、分岐を入れる場所がジャンプ先より前にある場合は、検索の前に `Start()` を呼び出します。
+
+次の例では、`PCC.Build(PCCState, bool)` にパッチを当てます。`RebuildSprites` は、`PCC` を受け取って `bool` を返す static メソッドです。`false` を返すと、分岐がラベルにジャンプし、元のコードが続けて実行されます。`true` を返すと、`Ret` でメソッドが終了します。
 ```cs
 return new CodeMatcher(instructions, generator)
     .MatchStartForward( // [!code focus]
@@ -97,13 +110,13 @@ return new CodeMatcher(instructions, generator)
     .InstructionEnumeration();
 ```
 
-### Match a Branch
+### 分岐の検索
 
-Sometimes you see decompiled IL instructions like these:
+デコンパイラでは、分岐命令が短い形式で表示されることがあります。
 ```cs
 brtrue.s
 brfalse.s
 br.s
 ```
 
-These branching instructions are shown in short form. However, when you use Harmony Transpilers, they're replace them with `brtrue`, `brfalse`, and `br` at runtime. So if you cannot qualify a match for a branch instruction, replace your `CodeMatch` with the long form instead.
+Harmony は、Transpiler に命令を渡す前に、これらを長い形式の `brtrue`、`brfalse`、`br` に置き換えます。そのため、`CodeMatch` には `OpCodes.Brtrue` のように長い形式を書いてください。

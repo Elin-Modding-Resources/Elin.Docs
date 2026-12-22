@@ -1,25 +1,27 @@
 ---
-title: Common Patching
+title: よく使うパッチ
 author: DK
-description: Common patching practices
+description: Harmony パッチの基本的な書き方
 date: 2025/9/23 17:00
 tags: Guide/Patch/C#
 ---
 
-# Harmony Patch
+# Harmony パッチ
 
-... is very well documented here:
+Harmony を使うと、ゲームのメソッドの前後で自分のメソッドを実行し、ゲームの動作を実行時に変更できます。すべての機能は公式ドキュメントで説明されています。
 
 <LinkCard t="Harmony Patching" u="https://harmony.pardeike.net/articles/patching.html"/>
 
-But how do you actually use it?
+このページでは、Elin での例を使って、よく使う機能を説明します。
 
-> note: the code here may be personal flavored.
+> 注：ここに載せているコードには、筆者個人の書き方が含まれていることがあります。
 
-## Patch Class
+## パッチクラス
 
-First, you'll need to define a patch class to hold the patches:
+まず、パッチをまとめるパッチクラスを定義します。
 ```cs
+using HarmonyLib;
+
 [HarmonyPatch]
 internal class MakeTwoEggsPatch
 {
@@ -29,13 +31,21 @@ internal class MakeTwoEggsPatch
 }
 ```
 
-The `[HarmonyPatch]` attribute makes Harmony able to find this class during `*PatchAll()`. If you omit this attribute, you'll need to use `CreateAndPatchAll(typeof(MakeTwoEggsPatch))` manually.
+次に、プラグインの `Awake()` メソッドでパッチを当てます。
+```cs
+private void Awake()
+{
+    new Harmony("your.unique.modguid").PatchAll();
+}
+```
 
-## Target Method
+`PatchAll()` は、DLL 内で `[HarmonyPatch]` アトリビュート（属性）が付いているすべてのクラスのパッチを当てます。アトリビュートを付けていないクラスのパッチは、自分で `Harmony.CreateAndPatchAll(typeof(MakeTwoEggsPatch))` を呼び出して当てます。
 
-Once you find the method you want to patch, you may use another `[HarmonyPatch]` to set this information. In this example, we want to patch `Card.MakeEgg()` to always drop 2 eggs instead of 1.
+## 対象メソッド
 
-Target method:
+パッチを当てたいメソッドが見つかったら、別の `[HarmonyPatch]` で、そのメソッドを対象に指定します。この例では、`Card.MakeEgg()` にパッチを当てて、卵を 1 個ではなく毎回 2 個落とすようにします。
+
+対象メソッド：
 ```cs
 class Card
 {
@@ -47,7 +57,7 @@ class Card
 }
 ```
 
-Our patch:
+パッチ：
 ```cs
 [HarmonyPatch]
 internal class MakeTwoEggsPatch
@@ -59,28 +69,28 @@ internal class MakeTwoEggsPatch
 }
 ```
 
-We pass the method declaring type, which is `typeof(Card)`, and method name, which is `nameof(Card.MakeEgg)` to another `[HarmonyPatch]` attribute on our patch method here. Our patch method should be `static`. 
+パッチメソッドに付ける `[HarmonyPatch]` には、対象メソッドを宣言している型 `typeof(Card)` と、メソッド名 `nameof(Card.MakeEgg)` を渡します。パッチメソッドは `static` でなければなりません。パッチの種類をまだ指定していないので、この時点では何も起こりません。
 
 ::: tip
-Note that the usage of `nameof(Card.MakeEgg)` is optional as you can also use literal string `"MakeEgg"` directly, however, using `nameof()` ensures compile time correctness - if the target method changes name, then you won't be able to compile and know immediately.  
+メソッド名は、`"MakeEgg"` のように文字列で書くこともできます。`nameof()` を使うと、対象メソッドの名前が変わったときにコンパイルエラーになるので、変更にすぐ気づけます。
 
-`nameof()` also requires the target method's access level to be public.
+`nameof()` を使えるのは、自分のコードから対象メソッドにアクセスできる場合だけです。private メソッドには文字列を使ってください。
 :::
 
-## Patch Type
+## パッチの種類
 
-There are two types of patching here:
+このページでは、2 種類のパッチを扱います。
 
-### Prefix Patch
+### Prefix パッチ
 
-A **Prefix** patch runs **before** the original method is executed.  
-* Altering the parameters passed into the original method.
-* Skipping the original method entirely by returning `false`.
-* Setting a custom return value by the original method.
+Prefix パッチは、元のメソッドの前に実行されます。次のことができます。
+* 元のメソッドに渡される引数を変更する。
+* `false` を返して、元のメソッドをスキップする。
+* 元のメソッドをスキップするときに、戻り値を自分で設定する。
 
-You can create a **Prefix** patch by defining a method with the `[HarmonyPrefix]` attribute. You can access the original method's arguments by including parameters with matching names and exact types or derived types in your prefix method.
+パッチメソッドに `[HarmonyPrefix]` アトリビュートを付けます。元のメソッドの引数を読み取るには、名前と型が同じパラメータをパッチメソッドに追加します。型は、元の型の基底型でもかまいません。
 
-Here's an example where we change the parameter `int num` to `2` instead of `1`.
+次の例では、パラメータ `int num` を `1` から `2` に変更します。
 
 ```cs
 [HarmonyPatch]
@@ -90,43 +100,46 @@ internal class MakeTwoEggsPatch
     [HarmonyPatch(typeof(Card), nameof(Card.MakeEgg))]
     internal static void DropTwoEggsInstead(ref int num)
     {
-        num = 2;   
+        num = 2;
     }
 }
 ```
 
-In this example, the `ref int num` parameter gices us the original parameter `int num`. Since we are **assigning** a new value for it, we need to use `ref` to pass it as reference.
+`num` は、元のメソッドのパラメータ `int num` です。新しい値を代入するので、`ref` が必要です。`ref` を付けないと、パッチメソッド内のコピーが変わるだけです。
 
 -----
 
-Another type of **Prefix** patch is skipping the original method execution. Let's return a tax bill instead of eggs:
+Prefix パッチで元のメソッドをスキップすることもできます。次の例では、卵の代わりに税金請求書を落とします。
 
 ```cs
 [HarmonyPatch]
-internal class MakeTwoEggsPatch
+internal class DropTaxBillPatch
 {
     [HarmonyPrefix]
     [HarmonyPatch(typeof(Card), nameof(Card.MakeEgg))]
-    internal static bool DropTaxBillInstead(ref Thing __result)
+    internal static bool DropTaxBillInstead(Card __instance, bool effect, bool addToZone, ref Thing __result)
     {
-        __result = ThingGen.Create("bill_tax");
+        var bill = ThingGen.Create("bill_tax");
+        __result = addToZone ? __instance.GiveBirth(bill, effect) : bill;
         return false;
     }
 }
 ```
 
-By returning `false`, we are skipping the original method. You can also return `true` to resume.
+`false` を返すと、元のメソッドはスキップされます。`true` を返すと、元のメソッドは通常どおり実行されます。
 
-### Postfix Patch
+`__instance` は、メソッドが呼び出されたオブジェクトです。ここでは、卵を産む `Card` を指します。`__result` は、呼び出し元が受け取る戻り値です。スキップした元のメソッドの処理は一切実行されないので、税金請求書をマップに置く処理はパッチに書く必要があります。`GiveBirth` は、`MakeEgg` が卵を置くときに使っているメソッドです。
 
-A **Postfix** patch runs **after** the original method has executed.  
-* Reading or modifying the return value of the original method.
-* Running code after the original method's logic has completed.
-* Accessing the original parameters after the method has finished.
+### Postfix パッチ
 
-You create a **Postfix** patch using the `[HarmonyPostfix]` attribute. To access the return value, you include a parameter named `__result` with the same type as the original method's return value.
+Postfix パッチは、元のメソッドの後に実行されます。次のことができます。
+* 元のメソッドの戻り値を読み取る、または変更する。
+* 元のメソッドが終わった後にコードを実行する。
+* 元のメソッドの引数を読み取る。
 
-Here's an example of a postfix patch that sets the egg created number to `2`.
+パッチメソッドに `[HarmonyPostfix]` アトリビュートを付けます。戻り値にアクセスするには、`__result` という名前のパラメータを追加し、型を元のメソッドの戻り値と同じにします。
+
+次の Postfix パッチは、卵の数を `2` に設定します。
 
 ```cs
 [HarmonyPatch]
@@ -141,41 +154,54 @@ internal class MakeTwoEggsPatch
 }
 ```
 
-In this example, `Thing __result` gives us access to the return value of the original method, which is the egg. Since we are not **assigning** a new value to it, and `Thing` is a `class` which is passed by reference, we can safely access and modifies its members without needing to use `ref`.
+`__result` は、元のメソッドが返した卵です。`Thing` はクラスなので、`ref` がなくてもメンバーを変更できます。
+
+この時点で、卵はすでにマップ上にあります。卵が同じマスにある卵のスタックにまとめられた場合、`__result` はもうマップ上に存在しないため、`SetNum(2)` を呼び出しても見た目には何も変わりません。Prefix の書き方は、どちらの場合にも有効です。
 
 -----
 
-To achieve the same effect of `DropTaxBillInstead` with a **Postfix**, we can also do it like this:
+Postfix パッチで戻り値を置き換えることもできます。
 ```cs
 [HarmonyPatch]
-internal class MakeTwoEggsPatch
+internal class DropTaxBillPatch
 {
     [HarmonyPostfix]
     [HarmonyPatch(typeof(Card), nameof(Card.MakeEgg))]
-    internal static void DropTaxBillInstead(ref Thing __result)
+    internal static void DropTaxBillInstead(Card __instance, bool addToZone, ref Thing __result)
     {
-        __result = ThingGen.Create("bill_tax");
+        __result.Destroy();
+        var bill = ThingGen.Create("bill_tax");
+        __result = addToZone ? __instance.GiveBirth(bill, false) : bill;
     }
 }
 ```
 
-Because we are **assigning** a new value to the original value, we use `ref` here, this is regardless of it being a reference type or not.
+`__result` に新しい値を代入するには、型がクラスであっても `ref` が必要です。元のメソッドがすでに卵を落としているので、パッチはまずその卵を取り除きます。スタックにまとめられた卵は、マップに残ります。卵がまったく生まれないようにするには、Prefix の書き方を使ってください。
 
-## Ambigous Patch
+## 対象があいまいなパッチ
 
-Methods can have overloads, which means by using only the type and method name may not work for some methods that have overloads.  
+1 つのクラスに、同じ名前のメソッドが複数あることがあります。これをオーバーロードと呼びます。この場合は、型とメソッド名だけでは対象が 1 つに決まらず、パッチを当てるときに Harmony が `Ambiguous match` という例外を投げます。
 
-For example, `Card.MakeFoodFrom(string)` and `Card.MakeFoodFrom(Card)` are two overloads that have the same declaring type and method name. In this case, when we define the `[HarmonyPatch]` attribute, we need to pass the parameter types array to distinguish them:
+たとえば、`Card` には `MakeFoodFrom(string)` と `MakeFoodFrom(Card, bool)` の両方があります。`[HarmonyPatch]` にパラメータの型を渡すと、どちらかを選べます。デフォルト値のあるパラメータも含めて、すべての型を並べてください。
 
 ```cs
 [HarmonyPatch]
-internal class MakeTwoEggsPatch
+internal class MakeFoodPatch
 {
     [HarmonyPostfix]
     [HarmonyPatch(typeof(Card), nameof(Card.MakeFoodFrom), typeof(string))]
     internal static void MakeFoodFromString(string _id)
     {
-        // do something
+        // ここに処理を書く
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(Card), nameof(Card.MakeFoodFrom), typeof(Card), typeof(bool))]
+    internal static void MakeFoodFromCard(Card c)
+    {
+        // ここに処理を書く
     }
 }
 ```
+
+ゲームの stable ブランチと nightly ブランチでパラメータが異なる場合は、[パッチ対象を探す](../5_Elin%20API/dynamic.md#パッチ対象を探す)を参照してください。

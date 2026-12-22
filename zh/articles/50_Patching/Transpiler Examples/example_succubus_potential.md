@@ -1,99 +1,107 @@
 ---
-title: "Example: Succubus EXP"
+title: "示例：魅魔的潜能"
 author: DK
-description: "Transpiler example: how to modify succubus exp gained from fucking."
+description: "Transpiler 示例：修改魅魔与他人同寝时获得的潜能。"
 date: 2024/11/27 02:01
 tags: Guide/Transpiler
 ---
 
-# Customizing Succubus EXP
+# 自定义魅魔的潜能
 
-Say you want to customize the EXP gained from sleeping with others as a succubus, you locate the responsible method:
-```cs{8-14}
-// Elin, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
-// AI_Fuck
-internal static void <Finish>g__SuccubusExp|21_0(Chara c, Chara tg)
+拥有月夜的眷属专长（元素 `1216`）的角色，与他人同寝时会获得临时潜能。要自定义获得的数值，先找到负责计算的方法：
+```cs{9-11}
+// AI_Fuck.Finish()
+void SuccubusExp(Chara c, Chara tg)
 {
-	if (!c.HasElement(1216)) {
-		return;
-	}
-	foreach (Element item in tg.elements.ListBestAttributes()) {
-		if (c.elements.ValueWithoutLink(item.id) < item.ValueWithoutLink) {
-			c.elements.ModTempPotential(item.id, 1 + EClass.rnd(item.ValueWithoutLink - c.elements.ValueWithoutLink(item.id) / 5 + 1));
-			c.Say("succubus_exp", c, item.Name.ToLower());
-			break;
-		}
-	}
+    if (!c.HasElement(1216) || c.isDead) {
+        return;
+    }
+    foreach (Element item in tg.elements.ListBestAttributes()) {
+        if (c.elements.ValueWithoutLink(item.id) < item.ValueWithoutLink) {
+            c.elements.ModTempPotential(item.id, Mathf.Min(
+                EClass.rnd(item.ValueWithoutLink - c.elements.ValueWithoutLink(item.id) / 5), 
+                (variation == Variation.MotherMilk) ? 100 : 500));
+            c.Say("succubus_exp", c, item.Name.ToLower());
+            break;
+        }
+    }
 }
 ```
 
-The logic here is simple, we go through the target's best attributes and find one that's higher than ours, then gain said attribute's potential accordingly. 
+它从高到低遍历对方的主能力，找到第一项高于自己的，然后增加该项主能力的潜能。
+
+`SuccubusExp` 是声明在 `AI_Fuck.Finish()` 内部的局部函数。编译器会把它变成单独的方法，名称是 `<Finish>g__SuccubusExp|30_1`。
 
 ## C#
 
-The final potential gained is calculated as follow:
+获得的潜能按以下公式计算：
 ```cs:no-line-numbers
-1 + EClass.rnd(item.ValueWithoutLink - c.elements.ValueWithoutLink(item.id) / 5 + 1)
+Mathf.Min(
+    EClass.rnd(item.ValueWithoutLink - c.elements.ValueWithoutLink(item.id) / 5), 
+    (variation == Variation.MotherMilk) ? 100 : 500)
 ```
 
-So how do we multiply this value by an arbitrary amount? One may think to completely rewrite this method and modify the formula, or use one of other aforementioned workarounds.
+要给这个值乘上倍率，可以重写整个方法并修改公式。用 transpiler 只需要插入一次调用。
 
-## IL with C#
+## 对照 C# 看 IL
 
-Let's take a peek at this method's decompiled IL instructions, example with ILSpy:
-![il](../assets/il.png)
+反编译器的 C# 视图只把这个方法显示在 `Finish()` 内部。要在 ILSpy 中查看它的 IL 指令，在语言列表中选择 `IL with C#`，展开 `AI_Fuck`，再打开名称包含 `g__SuccubusExp|` 的方法。这里省略了其他成员：
+```txt:no-line-numbers{3}
+AI_Fuck
+  <Finish>g__StaminaCost|30_0(Chara, Chara) : int
+  <Finish>g__SuccubusExp|30_1(Chara, Chara) : void  // <- 打开这个
+  Finish() : void
+  ShouldAllyAttack(Chara) : bool
+```
 
-Now you see a whole bunch of random things, don't worry, follow the comments and locate the following:
+其中的 `g__SuccubusExp|` 来自源代码：`g__` 表示局部函数，`SuccubusExp` 是它的名称。`|` 后面的数字由编译器分配，可能随游戏更新改变。
+
+根据 C# 注释找到这几条指令：
 ```cs:no-line-numbers
-// truncated for brevity
-call int32 EClass::rnd(int32)
-add
+// 省略其他代码
+call int32 [UnityEngine.CoreModule]UnityEngine.Mathf::Min(int32, int32)
 ldc.i4.0
-callvirt inst class Element ElementContainer::ModTempPotential(int32, int32, int32)
+callvirt instance class Element ElementContainer::ModTempPotential(int32, int32, int32)
 ```
 
-As you can see, this is the call to `c.elements.ModTempPotential(int ele, int v, int threshMsg = 0)`, in this specific use case, the 1st argument will be `item.id`, the 2nd will be the actual value gained, the 3rd will be default value `0`.
+这是对 `c.elements.ModTempPotential(int ele, int v, int threshMsg = 0)` 的调用。这里第 1 个参数是 `item.id`，第 2 个是获得的数值，第 3 个是默认值 `0`。
 
-## Calling Convention
+## 调用约定
 
-We've found out where to the patch, now let's figure out the how.
+调用约定的详细说明见 [Transpiler 入门](../Transpiler%20101/transpiler_walkthrough#调用约定)。
 
-For more information about the calling convention, checkout the [Transpiler Walkthrough](../Transpiler%20101/transpiler_walkthrough).
+调用 `ModTempPotential(int ele, int v, int threshMsg = 0)` 时，栈上有 4 个参数：
 
-In this case, when the call to `ModTempPotential(int ele, int v, int threshMsg = 0)` happens, there are 4 arguments on the stack:
-
-|index|name|type|value|
+|序号|名称|类型|值|
 |-|-|-|-|
 |3|threshMsg|int32|`0`|
-|2|v|int32|calculated|
+|2|v|int32|计算结果|
 |1|ele|int32|`item.id`|
 |0|`this`|ElementContainer|`c.elements`|
 
-The IL line above the call is `ldc.i4.0`, it means **load constant 4-byte-int(int32) of 0**, which corresponds to the 3rd argument `int threshMsg = 0`.
+调用上方的一行 IL 是 `ldc.i4.0`，意思是 **load constant 4-byte-int (int32) of 0**，即压入常量 `0`，对应第 3 个参数 `int threshMsg = 0`。
 ```cs:no-line-numbers
-call int32 EClass::rnd(int32)
-add
+call int32 [UnityEngine.CoreModule]UnityEngine.Mathf::Min(int32, int32)
 ```
 
-Going up we see a call to `EClass.rnd()` and an `add` that adds the previous value to the number returned from `EClass.rnd()`, and the final result will be left on the stack, serving as our 2nd argument `int v`. 
+再往上是对 `Mathf.Min()` 的调用。它的返回值留在栈上，作为第 2 个参数 `int v`。
 
-This is our target value, by modifying this value before it gets consumed by the `ModTempPotential()`, we can achieve the custom potential gain behaviour.
+这就是要修改的值，需要在 `ModTempPotential()` 把它从栈上取走之前修改。
 
-## Solution
+## 解决方法
 
-We now know the calling convention, so the ideal way to solve this is inserting a call to our method that takes the original value, and returns a modified value.
+插入对我们自己的方法的调用，它接收原来的值，返回修改后的值。
 
-Our modified IL instructions would look like this:
+修改后的 IL 指令如下：
 ```cs
-call int32 EClass::rnd(int32)
-add
-// now v is on the stack top
-// <- insert a call here, v is consumed
-// return modified_v on the stack top
+call int32 [UnityEngine.CoreModule]UnityEngine.Mathf::Min(int32, int32)
+// 此时 v 在栈顶
+// <- 在这里插入调用，取走 v
+// 返回修改后的 v，留在栈顶
 ldc.i4.0
 ```
 
-With our method looking like this:
+我们的方法如下：
 ```cs
 static int ModPotential(int original) 
 {
@@ -101,16 +109,19 @@ static int ModPotential(int original)
 }
 ```
 
-::: warning Static Method
-Remember to use static methods, so it does not require a hidden `this` argument.
+::: warning 静态方法
+必须使用静态方法，这样就不需要隐藏的 `this` 参数。
 :::
 
-## Implement
+## 实现
 
-First we declare a basic **`Transpiler`** patch:
+先声明一个基本的 **`Transpiler`** 补丁。`TargetMethod()` 按 `g__SuccubusExp|` 这个片段查找目标，数字改变后仍能找到：
 ```cs
-// in a patch class
-[HarmonyPatch(typeof(AI_Fuck), "<Finish>g__SuccubusExp|21_0")]
+// 写在补丁类中
+internal static MethodInfo TargetMethod() => AccessTools
+    .GetDeclaredMethods(typeof(AI_Fuck))
+    .Single(m => m.Name.Contains("g__SuccubusExp|"));
+
 internal static IEnumerable<CodeInstruction> Transpiler(
     IEnumerable<CodeInstruction> instructions)
 {
@@ -119,55 +130,62 @@ internal static IEnumerable<CodeInstruction> Transpiler(
 }
 ```
 
-### Match 
+补丁类需要 `[HarmonyPatch]`，但不用在这个特性（Attribute）里写目标方法，因为 `TargetMethod()` 已经提供了。
 
-We already know where in the IL instructions to patch, so we use a `CodeMatcher` to locate the line:
+::: warning 没有匹配或有多个匹配
+`Single()` 要求正好有一个匹配。没有方法匹配时，它抛出 `Sequence contains no matching element`。有多个方法匹配时，它抛出 `Sequence contains more than one matching element`。两种情况下这个补丁类都不会生效，`PatchAll()` 也会中止，不再处理后面的补丁类。这时在反编译器中查看当前的方法，再修改条件。
+
+`Single()` 需要 `using System.Linq;`。
+:::
+
+### 匹配
+
+已经知道要修改的位置，用 `CodeMatcher` 定位这一行。`Mathf.Min` 有多个重载，所以 `AccessTools.Method` 还需要写明参数类型：
 ```cs
 return new CodeMatcher(instructions)
     .MatchEndForward( // [!code focus]
         new CodeMatch(OpCodes.Call, AccessTools.Method( // [!code focus]
-            typeof(EClass), // [!code focus]
-            nameof(EClass.rnd))), // [!code focus] 
-        new CodeMatch(OpCodes.Add), // [!code focus]
+            typeof(Mathf), // [!code focus]
+            nameof(Mathf.Min), // [!code focus]
+            [typeof(int), typeof(int)])), // [!code focus]
         new CodeMatch(OpCodes.Ldc_I4_0)) // [!code focus]
     .InstructionEnumeration();
 ```
 
-This is a match for:
+它匹配的是：
 ```cs
-call int32 EClass::rnd(int32)
-add
+call int32 [UnityEngine.CoreModule]UnityEngine.Mathf::Min(int32, int32)
 ldc.i4.0
 ```
 
-`MatchEndForward()` will set the current IL cursor at the line `ldc.i4.0`.
+`MatchEndForward()` 把游标放在 `ldc.i4.0` 这一行。
 
-### Call
+### 调用
 
-After matching, we can now insert a call before the line `ldc.i4.0`, so we can return the modified value as 2nd argument(`int v`) before the 3rd argument gets pushed onto the stack.
+匹配之后，在 `ldc.i4.0` 之前插入调用。它在第 3 个参数压入栈之前，修改第 2 个参数（`int v`）。
 
 ```cs
 return new CodeMatcher(instructions)
     .MatchEndForward(
         new CodeMatch(OpCodes.Call, AccessTools.Method(
-            typeof(EClass),
-            nameof(EClass.rnd))),
-        new CodeMatch(OpCodes.Add),
+            typeof(Mathf),
+            nameof(Mathf.Min),
+            [typeof(int), typeof(int)])),
         new CodeMatch(OpCodes.Ldc_I4_0))
     .InsertAndAdvance( // [!code focus]
         Transpilers.EmitDelegate(ModPotential)) // [!code focus]
     .InstructionEnumeration();
 
-// somewhere  // [!code focus]
+// 放在补丁类中  // [!code focus]
 internal static int ModPotential(int original)  // [!code focus]
 {  // [!code focus]
     return original * 2;  // [!code focus]
 }  // [!code focus]
 ```
 
-`Transpilers.EmitDelegate(func)` is a helper for writing call instruction, and also supports delegates.
+`Transpilers.EmitDelegate(func)` 是创建 call 指令的辅助方法，也可以传入 lambda。
 
-::: details Another Way to Write CodeInstruction.Call 
+::: details CodeInstruction.Call 的另一种写法
 ```cs
 new CodeInstruction(OpCodes.Call, AccessTools.Method(
     typeof(ThisPatchClass), 
@@ -175,31 +193,36 @@ new CodeInstruction(OpCodes.Call, AccessTools.Method(
 ```
 :::
 
-## Voilà
+## 完整补丁
 
-The complete patch:
 ```cs
-// in a patch class
-[HarmonyPatch(typeof(AI_Fuck), "<Finish>g__SuccubusExp|21_0")]
-internal static IEnumerable<CodeInstruction> Transpiler(
-    IEnumerable<CodeInstruction> instructions)
+[HarmonyPatch]
+internal class SuccubusPotentialPatch
 {
-    return new CodeMatcher(instructions)
-        .MatchEndForward(
-            new CodeMatch(OpCodes.Call, AccessTools.Method(
-                typeof(EClass),
-                nameof(EClass.rnd))),
-            new CodeMatch(OpCodes.Add),
-            new CodeMatch(OpCodes.Ldc_I4_0))
-        .InsertAndAdvance(
-            Transpilers.EmitDelegate(ModPotential))
-        .InstructionEnumeration();
-}
+    internal static MethodInfo TargetMethod() => AccessTools
+        .GetDeclaredMethods(typeof(AI_Fuck))
+        .Single(m => m.Name.Contains("g__SuccubusExp|"));
 
-internal static int ModPotential(int original) 
-{
-    return original * 2;
+    internal static IEnumerable<CodeInstruction> Transpiler(
+        IEnumerable<CodeInstruction> instructions)
+    {
+        return new CodeMatcher(instructions)
+            .MatchEndForward(
+                new CodeMatch(OpCodes.Call, AccessTools.Method(
+                    typeof(Mathf),
+                    nameof(Mathf.Min),
+                    [typeof(int), typeof(int)])),
+                new CodeMatch(OpCodes.Ldc_I4_0))
+            .InsertAndAdvance(
+                Transpilers.EmitDelegate(ModPotential))
+            .InstructionEnumeration();
+    }
+
+    internal static int ModPotential(int original) 
+    {
+        return original * 2;
+    }
 }
 ```
 
-That's it! You may now customize succubus exp gained from fucking people.
+现在获得的潜能翻倍。修改 `ModPotential()` 即可使用自己的公式。每项主能力的临时潜能上限是 `1000`。

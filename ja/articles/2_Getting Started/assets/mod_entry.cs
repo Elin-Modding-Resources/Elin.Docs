@@ -16,7 +16,7 @@ internal class MyElinMod : BaseUnityPlugin
 {
     private void Awake()
     {
-        Logger.LogInfo("My mod...loaded?!")
+        Logger.LogInfo("My mod...loaded?!");
     }
 }
 // #endregion plugin_snippet
@@ -31,7 +31,7 @@ internal class MyElinMod : BaseUnityPlugin
     {
         Instance = this;
 
-        Log("My mod...loaded?!")
+        Log("My mod...loaded?!");
     }
 
     internal static void Log(object payload)
